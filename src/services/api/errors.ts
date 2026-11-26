@@ -75,7 +75,21 @@ const UNPAID_INCIDENT_MESSAGE =
 const SCOPE_REQUIRED_MESSAGE =
   'Este acceso de soporte no incluye archivos ni exportes: para verlos, pedí otro acceso con ese alcance';
 
+/**
+ * Los 401 con los que la API rechaza una cuenta (`code` del `AuthGuard` del back). El texto de la API es el mismo para
+ * las tres aplicaciones; acá se dice lo que le sirve a quien quiso entrar al panel.
+ */
+export const AUTH_REJECTION_MESSAGES: Readonly<Record<string, string>> = {
+  INVALID_CLIENT_SOURCE_ROLE: 'Esta cuenta es de cliente o de chofer: usá la app. El panel es para administradores',
+  ACCOUNT_BLOCKED: 'Tu cuenta está bloqueada. Contactá al administrador',
+  USER_NOT_FOUND:
+    'No hay una cuenta del panel con ese correo. Si recién te dieron de alta, pedile al administrador que la revise',
+  USER_WITHOUT_ROLE: 'Tu cuenta todavía no tiene un rol asignado. Contactá al administrador',
+  ADMIN_WITHOUT_DISTRIBUTOR: 'Tu cuenta no tiene una empresa asignada. Contactá al administrador',
+};
+
 const friendly = (status: number | null, messages: string[], code?: string | null): string[] => {
+  if (status === 401 && code && code in AUTH_REJECTION_MESSAGES) return [AUTH_REJECTION_MESSAGES[code]];
   if (code === 'SUPPORT_SCOPE_REQUIRED') return [SCOPE_REQUIRED_MESSAGE];
   if (code === MODULE_DISABLED_CODE) return [MODULE_DISABLED_MESSAGE];
   // Un 429 con `code` es una regla del negocio con su texto (`ATTACHMENT_DAILY_LIMIT`, `CHAT_RATE_LIMITED`): se muestra

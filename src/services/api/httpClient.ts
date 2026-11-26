@@ -19,7 +19,7 @@ declare module 'axios' {
     /**
      * Las llamadas de identidad (¿quién es este token?) y las del propio modo soporte no
      * van con `X-Support-Session`: una sesión de soporte que terminó no puede tirar abajo
-     * el login ni la consulta que pregunta justamente si terminó. Ver `getAdmin`.
+     * el login ni la consulta que pregunta justamente si terminó. Ver `openSession`.
      */
     skipSupportSession?: boolean;
     /**

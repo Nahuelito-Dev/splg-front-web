@@ -26,6 +26,13 @@ describe('useLogout', () => {
     expect(localStorage.getItem('token')).toBeNull();
   });
 
+  it('conserva el identificador del navegador: la API cierra la misma sesión que abrió', async () => {
+    localStorage.setItem('deviceId', 'navegador-1');
+    localStorage.setItem('token', 'x');
+    await renderHook(() => useLogout()).result.current();
+    expect(localStorage.getItem('deviceId')).toBe('navegador-1');
+  });
+
   it('vacía la caché de datos: el que entre después no ve los de esta cuenta', async () => {
     queryClient.setQueryData(['adminNotifications', 'list', {}], { items: [{ id: 'x' }], total: 1 });
     await renderHook(() => useLogout()).result.current();

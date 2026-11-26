@@ -9,15 +9,15 @@ import {
 } from '../firebase/sessionErrors';
 import { store } from '../store/store';
 import { errorMessage } from '../services/api/errors';
-import { getAdmin } from '../services/api/auth';
+import { openSession } from '../services/api/auth';
 import { ownedCompany } from '../services/api/ownedCompany';
 import { queryClient } from '../services/queries/queryClient';
 import { login, logOut, type LoginPayload } from '../store/auth/authSlice';
 import { useAppDispatch, useAppSelector } from './reduxHooks';
 
 /**
- * Sincroniza la sesión con Firebase: si hay usuario, valida contra la API que
- * tenga rol de administrador antes de dejarlo entrar al panel.
+ * Sincroniza la sesión con Firebase: si hay usuario, abre la sesión en la API
+ * (que valida que la cuenta sea de un administrador) antes de dejarlo entrar al panel.
  */
 export const useCheckAuth = () => {
   const { status } = useAppSelector((state) => state.auth);
@@ -51,13 +51,13 @@ export const useCheckAuth = () => {
             dispatch(logOut({ errorMessage: SESSION_EXPIRED_MESSAGE }));
             return;
           }
-          // Vital para el interceptor: sin esto, la llamada a getAdmin se rechaza.
+          // Vital para el interceptor: sin esto, la llamada que abre la sesión se rechaza.
           localStorage.setItem('token', token);
 
           const { uid, email, displayName } = user;
           // Lo elegido por otra cuenta en este navegador se borra antes de la primera request de esta.
           ownedCompany.syncIdentity(uid);
-          const { userId, fullName, role } = await getAdmin(email ?? '');
+          const { userId, fullName, role } = await openSession();
 
           const payload: LoginPayload = { uid, userId, email, displayName, fullName, role };
           dispatch(login(payload));

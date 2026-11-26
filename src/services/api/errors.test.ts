@@ -93,6 +93,40 @@ describe('toApiError', () => {
     expect(toApiError(axiosError(404, { message: 'no' })).invalidId).toBe(false);
   });
 
+  it.each([
+    [
+      'INVALID_CLIENT_SOURCE_ROLE',
+      'Esta cuenta es de cliente o de chofer: usá la app. El panel es para administradores',
+    ],
+    ['ACCOUNT_BLOCKED', 'Tu cuenta está bloqueada. Contactá al administrador'],
+    [
+      'USER_NOT_FOUND',
+      'No hay una cuenta del panel con ese correo. Si recién te dieron de alta, pedile al administrador que la revise',
+    ],
+    ['USER_WITHOUT_ROLE', 'Tu cuenta todavía no tiene un rol asignado. Contactá al administrador'],
+    ['ADMIN_WITHOUT_DISTRIBUTOR', 'Tu cuenta no tiene una empresa asignada. Contactá al administrador'],
+  ])('el 401 %s dice el motivo real, no el texto genérico de la API', (code, message) => {
+    const error = toApiError(
+      axiosError(401, { message: 'Usuario inexistente o sin un rol válido para esta aplicación', code }),
+    );
+    expect(error.message).toBe(message);
+    expect(error.code).toBe(code);
+    expect(error.status).toBe(401);
+  });
+
+  it('un 401 sin código, o con uno que no es de la cuenta, conserva el texto de la API', () => {
+    expect(toApiError(axiosError(401, { message: 'Falta el token de acceso', code: 'MISSING_TOKEN' })).message).toBe(
+      'Falta el token de acceso',
+    );
+    expect(toApiError(axiosError(401, { message: 'Token inválido' })).message).toBe('Token inválido');
+  });
+
+  it('el código de cuenta sólo se traduce en un 401', () => {
+    expect(toApiError(axiosError(403, { message: 'Otro motivo', code: 'ACCOUNT_BLOCKED' })).message).toBe(
+      'Otro motivo',
+    );
+  });
+
   it('sin respuesta es un problema de conexión', () => {
     expect(errorMessage(axiosError(null))).toBe('No se pudo conectar con el servidor');
   });

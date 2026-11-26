@@ -2598,6 +2598,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/auth/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * El usuario de la sesión
+     * @description El usuario del token, con su rol, su perfil (cliente o chofer) y sus direcciones: lo mismo que devolvía `GET /users/email/:email` para la cuenta propia. El usuario sale del token (por su `firebase_uid`), nunca de un parámetro: no hay forma de pedir el de otro.
+     */
+    get: operations['AuthV3Controller_me'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/auth/session': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Abrir la sesión después de ingresar con Firebase
+     * @description El paso de ingreso de las tres aplicaciones: se llama después del `signIn` de Firebase (y se puede llamar en cada arranque). Crea la sesión del dispositivo o reusa la que ya está abierta (una por `deviceId`; sin `deviceId`, una por usuario y aplicación), asienta el `Ingreso` en la auditoría (una vez por cada inicio de sesión de Firebase, no por cada llamada), sincroniza `email_verified` desde el token y devuelve el usuario. La sesión vence a los 30 días sin uso. Cupo: 20 por minuto.
+     */
+    post: operations['AuthV3Controller_session'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/auth/logout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cerrar la sesión
+     * @description Se llama antes del `signOut` de Firebase. Cierra la sesión del dispositivo, asienta la `Salida` en la auditoría y, si `notificationToken` es el token de push que la cuenta tiene guardado, lo desvincula. Con `revokeAll` cierra todas las sesiones de la cuenta y revoca sus refresh tokens (los otros dispositivos tienen que volver a ingresar cuando venza su token, como mucho en una hora). Es idempotente: repetirla responde 200 con `closedSessions: 0`. Cupo: 20 por minuto.
+     */
+    post: operations['AuthV3Controller_logout'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/audit': {
     parameters: {
       query?: never;
@@ -16286,6 +16346,59 @@ export interface components {
        */
       expiresIn: number;
       user: components['schemas']['UsuarioAutenticadoDto'];
+    };
+    AbrirSesionDto: {
+      /**
+       * @description Identificador estable del dispositivo o del navegador, generado por el cliente (8 a 128 caracteres: letras, números y `. _ : -`). Sin él, la sesión es una sola por usuario y aplicación.
+       * @example 0b6f7d2e-5a43-4c5e-9a2b-7f1d3c9e8a10
+       */
+      deviceId?: string;
+    };
+    SesionDelDispositivoDto: {
+      /** Format: uuid */
+      sessionId: string;
+      /** @enum {string} */
+      clientSource: 'panel-app' | 'delivery-app' | 'customer-app';
+      /** @description El `deviceId` con el que se abrió; `null` si no se mandó. */
+      deviceId: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description Último uso. Se actualiza como mucho cada 5 minutos.
+       */
+      lastSeenAt: string;
+      /**
+       * Format: date-time
+       * @description Vence a los 30 días sin uso.
+       */
+      expiresAt: string;
+    };
+    SesionAbiertaDto: {
+      /** @enum {string} */
+      status: 'AUTHENTICATED';
+      /** @description El usuario de la sesión: lo mismo que `GET /v3/auth/me`. */
+      user: components['schemas']['UserResponseDto'];
+      session: components['schemas']['SesionDelDispositivoDto'];
+    };
+    CerrarSesionDto: {
+      /**
+       * @description Identificador estable del dispositivo o del navegador, generado por el cliente (8 a 128 caracteres: letras, números y `. _ : -`). Sin él, la sesión es una sola por usuario y aplicación.
+       * @example 0b6f7d2e-5a43-4c5e-9a2b-7f1d3c9e8a10
+       */
+      deviceId?: string;
+      /** @description Token de notificaciones push de este dispositivo. Si es el que la cuenta tiene guardado, se desvincula. */
+      notificationToken?: string;
+      /** @description Salir de todos los dispositivos: cierra todas las sesiones abiertas de la cuenta y revoca sus refresh tokens. Sin el campo, sale sólo de este. */
+      revokeAll?: boolean;
+    };
+    SesionCerradaDto: {
+      /** @description Sesiones que se cerraron (0 si ya estaba cerrada: la salida es idempotente). */
+      closedSessions: number;
+      /** @description Se desvinculó el token de notificaciones push del dispositivo. */
+      pushTokenUnlinked: boolean;
+      /** @description Se revocaron los refresh tokens de la cuenta (`revokeAll`). */
+      tokensRevoked: boolean;
     };
     AsientoDeAuditoriaDto: {
       /** Format: uuid */
@@ -34121,9 +34234,9 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        ownerType: components['schemas']['AttachmentOwnerType'];
         /** @description UUID del dueño */
         ownerId: string;
+        ownerType: components['schemas']['AttachmentOwnerType'];
       };
       cookie?: never;
     };
@@ -34172,9 +34285,9 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        ownerType: components['schemas']['AttachmentOwnerType'];
         /** @description UUID del dueño */
         ownerId: string;
+        ownerType: components['schemas']['AttachmentOwnerType'];
       };
       cookie?: never;
     };
@@ -39695,6 +39808,134 @@ export interface operations {
         content?: never;
       };
       /** @description El proveedor de acceso no responde: probar de nuevo en unos minutos */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AuthV3Controller_me: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserResponseDto'];
+        };
+      };
+      /** @description Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Demasiados pedidos */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AuthV3Controller_session: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AbrirSesionDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SesionAbiertaDto'];
+        };
+      };
+      /** @description `deviceId` inválido o un campo que no existe */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Demasiados pedidos */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AuthV3Controller_logout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CerrarSesionDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SesionCerradaDto'];
+        };
+      };
+      /** @description `deviceId`, `notificationToken` o `revokeAll` inválidos, o un campo que no existe */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Demasiados pedidos */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Con `revokeAll`: las sesiones se cerraron pero el proveedor de acceso no respondió para revocar los tokens. Se puede reintentar */
       503: {
         headers: {
           [name: string]: unknown;

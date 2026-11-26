@@ -3,6 +3,7 @@ import type { components } from './schema';
 
 type S = components['schemas'];
 
+export type AbrirSesionBody = S['AbrirSesionDto'];
 export type AcceptInvitationBody = S['AcceptInvitationDto'];
 export type AcceptInvitation = S['AcceptInvitationResponseDto'];
 export type ActivePerPosition = S['ActivePerPositionDto'];
@@ -99,6 +100,7 @@ export type CashSession = S['CashSessionResponseDto'];
 export type CashTransfer = S['CashTransferResponseDto'];
 export type Catalogo = S['CatalogoDto'];
 export type CatalogoPublico = S['CatalogoPublicoDto'];
+export type CerrarSesionBody = S['CerrarSesionDto'];
 export type ChangeEmailBody = S['ChangeEmailDto'];
 export type ChangeOrderAddressBody = S['ChangeOrderAddressDto'];
 export type ChargeTrafficFineBody = S['ChargeTrafficFineDto'];
@@ -766,6 +768,9 @@ export type SendStaffMessageBody = S['SendStaffMessageDto'];
 export type SendTestNotificationBody = S['SendTestNotificationDto'];
 export type Sender = S['SenderDto'];
 export type ServiceTime = S['ServiceTimeDto'];
+export type SesionAbierta = S['SesionAbiertaDto'];
+export type SesionCerrada = S['SesionCerradaDto'];
+export type SesionDelDispositivo = S['SesionDelDispositivoDto'];
 export type SesionIniciada = S['SesionIniciadaDto'];
 export type SetCompanyModuleBody = S['SetCompanyModuleDto'];
 export type SetConversationLabelsBody = S['SetConversationLabelsDto'];

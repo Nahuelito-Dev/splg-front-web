@@ -10,12 +10,13 @@ const { onAuthStateChanged, clear } = vi.hoisted(() => ({
 vi.mock('firebase/auth', () => ({ onAuthStateChanged }));
 vi.mock('../firebase/config', () => ({ FirebaseAuth: {} }));
 vi.mock('../services/queries/queryClient', () => ({ queryClient: { clear } }));
-const getAdmin = vi.hoisted(() => vi.fn());
-vi.mock('../services/api/auth', () => ({ getAdmin }));
+const openSession = vi.hoisted(() => vi.fn());
+vi.mock('../services/api/auth', () => ({ openSession }));
 
 import { store } from '../store/store';
 import { NO_CONNECTION_MESSAGE, SESSION_EXPIRED_MESSAGE } from '../firebase/sessionErrors';
 import { checkingCredentials, logOut } from '../store/auth';
+import { ApiError } from '../services/api/errors';
 import { ownedCompany } from '../services/api/ownedCompany';
 import { useCheckAuth } from './useCheckAuth';
 
@@ -32,7 +33,7 @@ const wrapper = ({ children }: { children: ReactNode }) => <Provider store={stor
 beforeEach(() => {
   onAuthStateChanged.mockReset();
   clear.mockReset();
-  getAdmin.mockReset();
+  openSession.mockReset();
   localStorage.clear();
   store.dispatch(checkingCredentials());
 });
@@ -61,7 +62,7 @@ describe('useCheckAuth', () => {
 
   it('con usuario de Firebase y el token viejo, renueva y sigue sin ir al login', async () => {
     localStorage.setItem('token', 'viejo');
-    getAdmin.mockResolvedValue({ fullName: 'Ana', role: 'admin', blocked: false });
+    openSession.mockResolvedValue({ fullName: 'Ana', role: 'admin' });
     renderHook(() => useCheckAuth(), { wrapper });
     const user = { uid: 'u', email: 'a@b.c', displayName: 'Ana', getIdToken: vi.fn().mockResolvedValue('nuevo') };
     onAuthStateChanged.mock.calls[0][1](user);
@@ -93,6 +94,28 @@ describe('useCheckAuth', () => {
     expect(store.getState().auth.errorMessage).toBe(NO_CONNECTION_MESSAGE);
   });
 
+  it('al abrir el panel con sesión guardada abre la sesión en la API (no lee la cuenta por correo)', async () => {
+    openSession.mockResolvedValue({ userId: 'u-1', fullName: 'Ana', role: 'admin' });
+    renderHook(() => useCheckAuth(), { wrapper });
+    onAuthStateChanged.mock.calls[0][1](firebaseUser('uid-a'));
+    await waitFor(() => expect(store.getState().auth.status).toBe('authenticated'));
+    expect(openSession).toHaveBeenCalledTimes(1);
+    expect(openSession).toHaveBeenCalledWith();
+    expect(store.getState().auth).toMatchObject({ uid: 'uid-a', userId: 'u-1', fullName: 'Ana', role: 'admin' });
+  });
+
+  it('si la API rechaza la cuenta, vuelve al login con el motivo que da la API', async () => {
+    openSession.mockRejectedValue(
+      new ApiError(401, ['Esta cuenta es de cliente o de chofer: usá la app. El panel es para administradores']),
+    );
+    renderHook(() => useCheckAuth(), { wrapper });
+    onAuthStateChanged.mock.calls[0][1](firebaseUser('uid-a'));
+    await waitFor(() => expect(store.getState().auth.status).toBe('not-authenticated'));
+    expect(store.getState().auth.errorMessage).toBe(
+      'Esta cuenta es de cliente o de chofer: usá la app. El panel es para administradores',
+    );
+  });
+
   it('un cierre ya despachado con su aviso no lo pisa el cambio de estado de Firebase', () => {
     store.dispatch(logOut({ errorMessage: 'La cuenta está bloqueada.' }));
     renderHook(() => useCheckAuth(), { wrapper });
@@ -102,7 +125,7 @@ describe('useCheckAuth', () => {
 
   it('con expireTimestamp vencido y usuario de Firebase, no hay logout: manda Firebase', async () => {
     localStorage.setItem('expireTimestamp', String(Date.now() - 3600_000));
-    getAdmin.mockResolvedValue({ fullName: 'Ana', role: 'admin', blocked: false });
+    openSession.mockResolvedValue({ fullName: 'Ana', role: 'admin' });
     renderHook(() => useCheckAuth(), { wrapper });
     const user = { uid: 'u', email: 'a@b.c', displayName: 'Ana', getIdToken: vi.fn().mockResolvedValue('nuevo') };
     onAuthStateChanged.mock.calls[0][1](user);
@@ -112,10 +135,10 @@ describe('useCheckAuth', () => {
   describe('empresa propia atada a la identidad', () => {
     it('si entra otra cuenta, se borra lo elegido por la anterior antes de la primera request', async () => {
       ownedCompany.enter(OWN, 'uid-a');
-      getAdmin.mockImplementation(() => {
-        // Ya en la primera request (getAdmin) no queda nada de la otra cuenta.
+      openSession.mockImplementation(() => {
+        // Ya en la primera request (openSession) no queda nada de la otra cuenta.
         expect(ownedCompany.getStored()).toBeNull();
-        return Promise.resolve({ fullName: 'B', role: 'super_admin', blocked: false });
+        return Promise.resolve({ fullName: 'B', role: 'super_admin' });
       });
       renderHook(() => useCheckAuth(), { wrapper });
       onAuthStateChanged.mock.calls[0][1](firebaseUser('uid-b'));
@@ -125,7 +148,7 @@ describe('useCheckAuth', () => {
 
     it('la misma cuenta la conserva al recargar', async () => {
       ownedCompany.enter(OWN, 'uid-a');
-      getAdmin.mockResolvedValue({ fullName: 'A', role: 'super_admin', blocked: false });
+      openSession.mockResolvedValue({ fullName: 'A', role: 'super_admin' });
       renderHook(() => useCheckAuth(), { wrapper });
       onAuthStateChanged.mock.calls[0][1](firebaseUser('uid-a'));
       await waitFor(() => expect(store.getState().auth.status).toBe('authenticated'));
@@ -141,7 +164,7 @@ describe('useCheckAuth', () => {
 
     it('si falla la validación del login, se borra', async () => {
       ownedCompany.enter(OWN, 'uid-a');
-      getAdmin.mockRejectedValue(new Error('rol inválido'));
+      openSession.mockRejectedValue(new Error('rol inválido'));
       renderHook(() => useCheckAuth(), { wrapper });
       onAuthStateChanged.mock.calls[0][1](firebaseUser('uid-a'));
       await waitFor(() => expect(store.getState().auth.status).toBe('not-authenticated'));
