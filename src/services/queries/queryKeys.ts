@@ -30,6 +30,7 @@ export const queryKeys = {
   companyTheme: resource('companyTheme'),
   coverageZones: resource('coverageZones'),
   customers: resource('customers'),
+  customerVetos: resource('customerVetos'),
   cylinderRecovery: resource('cylinderRecovery'),
   cylinders: resource('cylinders'),
   deliveries: resource('deliveries'),

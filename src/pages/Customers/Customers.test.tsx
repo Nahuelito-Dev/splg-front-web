@@ -25,6 +25,8 @@ vi.mock('../../services/queries/customers', () => ({
   useRestoreCustomer: () => ({ mutate: restore.mutate }),
   useRemovedCustomers: (...args: unknown[]) => removed(...args) as unknown,
   useRemovedCustomerCount: () => 4,
+  useVetoCustomer: () => ({ mutate: vi.fn(), isPending: false }),
+  useLiftCustomerVeto: () => ({ mutate: vi.fn() }),
 }));
 vi.mock('../../utils/notifications', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

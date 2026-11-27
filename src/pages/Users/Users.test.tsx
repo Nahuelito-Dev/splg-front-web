@@ -15,6 +15,7 @@ vi.mock('../../services/queries/users', () => ({
   useUserRoleCounts: () => ({ all: 31, admin: 1, super_admin: 1, delivery: 5, customer: 24 }),
   useBlockUser: () => ({ mutate: vi.fn() }),
   useDeleteUser: () => ({ mutate: vi.fn() }),
+  useRestoreUser: () => ({ mutate: vi.fn() }),
 }));
 vi.mock('./components/UserEditModal', () => ({ UserEditModal: () => null }));
 vi.mock('./components/FindUserByPhoneModal', () => ({ FindUserByPhoneModal: () => null }));

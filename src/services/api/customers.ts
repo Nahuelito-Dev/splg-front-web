@@ -1,7 +1,7 @@
 import { env } from '../../config/env';
 import { http, toPage, toQuery, type Page, type PageParams } from './httpClient';
 import { registerUser, type AccountFields } from './registration';
-import type { Customer, Message, User } from './types';
+import type { Customer, Message, User, VetarClienteBody, VetoDeCliente } from './types';
 
 /** Estado de la cuenta que acepta `?status=` de GET /customers. */
 export type CustomerStatus = 'active' | 'blocked';
@@ -75,3 +75,21 @@ export const restoreCustomerInDistributor = async (id: string): Promise<Message>
 
 /** Alta desde el panel: POST /users con rol customer. */
 export const createCustomer = (account: AccountFields): Promise<User> => registerUser('customer', account);
+
+/** POST /v3/customers/:id/veto: la empresa veta al cliente con un motivo. 409 si ya está vetado. */
+export const vetoCustomer = async (id: string, body: VetarClienteBody): Promise<VetoDeCliente> => {
+  const { data } = await http.post<VetoDeCliente>(`/customers/${id}/veto`, body, { baseURL: env.apiUrlV3 });
+  return data;
+};
+
+/** DELETE /v3/customers/:id/veto: levanta el veto vigente (queda en la historia). 409 si no estaba vetado. */
+export const liftCustomerVeto = async (id: string): Promise<VetoDeCliente> => {
+  const { data } = await http.delete<VetoDeCliente>(`/customers/${id}/veto`, { baseURL: env.apiUrlV3 });
+  return data;
+};
+
+/** GET /v3/customers/:id/vetos: la historia de vetos del cliente en esta empresa, del más nuevo al más viejo. */
+export const listCustomerVetos = async (id: string): Promise<VetoDeCliente[]> => {
+  const { data } = await http.get<VetoDeCliente[]>(`/customers/${id}/vetos`, { baseURL: env.apiUrlV3 });
+  return data;
+};

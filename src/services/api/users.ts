@@ -1,3 +1,4 @@
+import { env } from '../../config/env';
 import { http, toQuery, type Page, type PageParams } from './httpClient';
 import type { paths } from './schema';
 import type {
@@ -74,5 +75,15 @@ export const getUserByPhone = async (phoneNumber: string): Promise<User | null> 
  */
 export const checkUserExists = async (body: CheckUserExistsBody): Promise<UsuarioExiste> => {
   const { data } = await http.post<UsuarioExiste>('/users/check-exists', body);
+  return data;
+};
+
+/**
+ * POST /v3/users/:id/restore: deshace la baja de un chofer o de un administrador de la empresa (vuelve la cuenta, sus
+ * perfiles, el legajo y la cuenta de acceso). 403 si es un cliente o una cuenta que la empresa no restaura, 409 si no
+ * está de baja o el plan ya está en su tope, 503 si el servicio de ingreso no responde.
+ */
+export const restoreUser = async (id: string): Promise<User> => {
+  const { data } = await http.post<User>(`/users/${id}/restore`, undefined, { baseURL: env.apiUrlV3 });
   return data;
 };

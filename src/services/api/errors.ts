@@ -88,7 +88,30 @@ export const AUTH_REJECTION_MESSAGES: Readonly<Record<string, string>> = {
   ADMIN_WITHOUT_DISTRIBUTOR: 'Tu cuenta no tiene una empresa asignada. Contactá al administrador',
 };
 
+/**
+ * Reglas del negocio del veto, los topes del plan y la restauración de una baja (`code` del back, estable). El panel dice
+ * lo que le sirve a quien opera; el texto del back es el respaldo para el resto de los códigos.
+ */
+export const ACCOUNT_RULE_MESSAGES: Readonly<Record<string, string>> = {
+  CUSTOMER_ALREADY_VETOED: 'Este cliente ya está vetado: se actualizó la ficha',
+  CUSTOMER_NOT_VETOED: 'Este cliente ya no está vetado: se actualizó la ficha',
+  PLAN_LIMIT_REACHED:
+    'Tu plan ya llegó al máximo de choferes o administradores. Para sumar a alguien, dá de baja a otro o pedí un plan mayor',
+  CUSTOMER_RESTORE_NOT_ALLOWED:
+    'Las cuentas de clientes no se restauran desde el panel: el cliente es de la plataforma y compra en varias empresas',
+  COMPANY_ACCOUNT_RESTORE_NOT_ALLOWED: 'Las cuentas de una empresa las restaura su administrador, no la plataforma',
+  USER_NOT_DELETED: 'Esta cuenta no está dada de baja: se actualizó la lista',
+  USER_RESTORE_CONFLICT: 'El correo o el teléfono de esta cuenta ya los usa otra cuenta activa: no se puede restaurar',
+  AUTH_PROVIDER_UNAVAILABLE:
+    'No se pudo habilitar la cuenta de acceso (el servicio de ingreso no respondió). La cuenta sigue dada de baja: reintentá en un momento',
+  AUTH_ACCOUNT_MISSING:
+    'La cuenta de acceso ya no existe en el servicio de ingreso: no se puede restaurar. Hay que dar de alta a la persona de nuevo',
+};
+
 const friendly = (status: number | null, messages: string[], code?: string | null): string[] => {
+  if (code && code in ACCOUNT_RULE_MESSAGES && (status === 403 || status === 409 || status === 503)) {
+    return [ACCOUNT_RULE_MESSAGES[code]];
+  }
   if (status === 401 && code && code in AUTH_REJECTION_MESSAGES) return [AUTH_REJECTION_MESSAGES[code]];
   if (code === 'SUPPORT_SCOPE_REQUIRED') return [SCOPE_REQUIRED_MESSAGE];
   if (code === MODULE_DISABLED_CODE) return [MODULE_DISABLED_MESSAGE];

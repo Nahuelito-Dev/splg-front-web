@@ -3524,6 +3524,65 @@
                 ]
             }
         },
+        "/api/v3/users/{id}/restore": {
+            "post": {
+                "description": "Deshace la baja lógica y devuelve todo lo que apagó con la misma fecha: el usuario, sus perfiles, su legajo (vuelve como estaba, vinculado a la cuenta) y el vehículo que liberó; la cuenta de acceso se rehabilita. Lo hace el administrador de la empresa sobre sus choferes (`personal.gestionar`) y sus administradores (`administradores.gestionar`, con las mismas reglas que la baja). Las cuentas de clientes no se restauran por acá: son de la plataforma y compran en varias empresas (`CUSTOMER_RESTORE_NOT_ALLOWED`). El administrador general no restaura cuentas de una empresa. Restaurar un chofer o administrador cuenta para el tope de su plan. El radar de despacho no se toca: el chofer vuelve a él cuando su app informa su posición. Responde el usuario restaurado.",
+                "operationId": "UsersController_restore",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "User UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar el personal (`personal.gestionar`) ni para gestionar los administradores (`administradores.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    },
+                    "404": {
+                        "description": "No existe o es de otra distribuidora"
+                    },
+                    "409": {
+                        "description": "No está dado de baja (`USER_NOT_DELETED`); la empresa ya tiene el máximo de choferes o administradores de su plan (`PLAN_LIMIT_REACHED`); su correo o teléfono ya los usa otra cuenta activa (`USER_RESTORE_CONFLICT`); su cuenta de acceso ya no existe en el proveedor y reintentar no lo arregla (`AUTH_ACCOUNT_MISSING`)"
+                    },
+                    "503": {
+                        "description": "No se pudo habilitar la cuenta de acceso: la cuenta sigue dada de baja, reintentá (`AUTH_PROVIDER_UNAVAILABLE`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Restaurar un usuario dado de baja",
+                "tags": [
+                    "Users"
+                ]
+            }
+        },
         "/api/v1/users/{id}/block": {
             "patch": {
                 "description": "Nadie se bloquea a sí mismo, y no se bloquea al último administrador activo de una distribuidora ni al último super administrador.",
@@ -5021,20 +5080,20 @@
                 "operationId": "AttachmentController_upload",
                 "parameters": [
                     {
+                        "name": "ownerType",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "$ref": "#/components/schemas/AttachmentOwnerType"
+                        }
+                    },
+                    {
                         "name": "ownerId",
                         "required": true,
                         "in": "path",
                         "description": "UUID del dueño",
                         "schema": {
                             "type": "string"
-                        }
-                    },
-                    {
-                        "name": "ownerType",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "$ref": "#/components/schemas/AttachmentOwnerType"
                         }
                     }
                 ],
@@ -5108,20 +5167,20 @@
                 "operationId": "AttachmentController_list",
                 "parameters": [
                     {
+                        "name": "ownerType",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "$ref": "#/components/schemas/AttachmentOwnerType"
+                        }
+                    },
+                    {
                         "name": "ownerId",
                         "required": true,
                         "in": "path",
                         "description": "UUID del dueño",
                         "schema": {
                             "type": "string"
-                        }
-                    },
-                    {
-                        "name": "ownerType",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "$ref": "#/components/schemas/AttachmentOwnerType"
                         }
                     }
                 ],
@@ -8686,7 +8745,7 @@
                         "description": "El usuario o la distribuidora (distributor_id) no existe"
                     },
                     "409": {
-                        "description": "El usuario ya tiene perfil de administrador"
+                        "description": "El usuario ya tiene perfil de administrador · la empresa ya tiene el máximo de administradores de su plan (`PLAN_LIMIT_REACHED`)"
                     }
                 },
                 "security": [
@@ -20447,7 +20506,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/RegistrarClienteDto"
+                                "$ref": "#/components/schemas/RegistrarClienteConConsentimientoDto"
                             }
                         }
                     }
@@ -20464,10 +20523,10 @@
                         }
                     },
                     "400": {
-                        "description": "Datos inválidos"
+                        "description": "Datos inválidos; `acceptedTerms` o `acceptedPrivacy` en `false` o una versión sin aceptar (`TERMS_NOT_ACCEPTED`, `PRIVACY_NOT_ACCEPTED`)"
                     },
                     "409": {
-                        "description": "Email o teléfono ya en uso"
+                        "description": "Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`)"
                     },
                     "429": {
                         "description": "Demasiadas altas seguidas"
@@ -20490,7 +20549,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/RegistrarClienteDto"
+                                "$ref": "#/components/schemas/RegistrarClienteConConsentimientoDto"
                             }
                         }
                     }
@@ -20507,10 +20566,10 @@
                         }
                     },
                     "400": {
-                        "description": "Datos inválidos (p. ej.: Correo electrónico: tiene que ser un correo electrónico válido; Contraseña: tiene que tener al menos 6 caracteres)"
+                        "description": "Datos inválidos (p. ej.: Correo electrónico: tiene que ser un correo electrónico válido; Contraseña: tiene que tener al menos 6 caracteres); consentimiento rechazado (`TERMS_NOT_ACCEPTED`, `PRIVACY_NOT_ACCEPTED`)"
                     },
                     "409": {
-                        "description": "Email o teléfono ya en uso"
+                        "description": "Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`)"
                     },
                     "429": {
                         "description": "Demasiadas altas seguidas"
@@ -20519,6 +20578,76 @@
                 "summary": "Registrarse como cliente (ruta anterior de /auth/registro)",
                 "tags": [
                     "Registro",
+                    "Auth"
+                ]
+            }
+        },
+        "/api/v3/auth/legal-versions": {
+            "get": {
+                "description": "Lo que tiene que aceptar un alta v3 (`termsVersion`, `privacyVersion`). Pública: la app la consulta antes de mostrar el formulario, así una versión nueva de los legales no la deja sin poder registrar.",
+                "operationId": "RegistroV3Controller_versionesLegales",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VersionesLegalesDto"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Demasiadas consultas seguidas"
+                    }
+                },
+                "summary": "Versiones vigentes de los términos y de la privacidad",
+                "tags": [
+                    "RegistroV3",
+                    "Auth"
+                ]
+            }
+        },
+        "/api/v3/auth/registro": {
+            "post": {
+                "description": "Igual que `POST /auth/registro` pero con el consentimiento obligatorio (Ley 25.326): `acceptedTerms` y `acceptedPrivacy` en `true`, con las versiones vigentes. El consentimiento queda asentado (versión, fecha, IP y agente) en la misma transacción del alta. Después del alta se envía el correo de verificación, que no bloquea el uso de la cuenta.",
+                "operationId": "RegistroV3Controller_registrarCliente",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegistrarClienteV3Dto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Datos inválidos; no aceptó los términos (`TERMS_NOT_ACCEPTED`) o la privacidad (`PRIVACY_NOT_ACCEPTED`)"
+                    },
+                    "409": {
+                        "description": "Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`; el cuerpo trae `currentVersion`)"
+                    },
+                    "429": {
+                        "description": "Demasiadas altas seguidas"
+                    }
+                },
+                "summary": "Registrarse como cliente aceptando términos y privacidad",
+                "tags": [
+                    "RegistroV3",
                     "Auth"
                 ]
             }
@@ -21133,6 +21262,173 @@
                     }
                 ],
                 "summary": "Reactivar al cliente dado de baja en la distribuidora",
+                "tags": [
+                    "Customers"
+                ]
+            }
+        },
+        "/api/v3/customers/{id}/veto": {
+            "post": {
+                "description": "Desde ahí el cliente no puede operar con esta empresa: cada ruta de cliente con su `X-Distributor`, y todo pedido, cotización, opción de entrega, invitación de recompra o edición de un pedido nuevo o viejo con ella, responde 403 `CUSTOMER_VETOED_IN_DISTRIBUTOR`. Sobre pedidos ya hechos puede cancelar y reclamar, no editar. Con otras empresas y con el catálogo público opera normal. No toca su cuenta ni sus pedidos. El motivo es obligatorio y queda en la historia y en la auditoría.",
+                "operationId": "CustomerVetoController_vetar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Customer UUID (`customer_id`)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VetarClienteDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VetoDeClienteDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID, falta la distribuidora (`MISSING_DISTRIBUTOR`) o el motivo falta, está vacío o pasa de 500 caracteres"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar los clientes (`clientes.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    },
+                    "404": {
+                        "description": "El cliente no existe o no es de esta distribuidora"
+                    },
+                    "409": {
+                        "description": "Ya está vetado (`CUSTOMER_ALREADY_VETOED`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Vetar al cliente en la distribuidora",
+                "tags": [
+                    "Customers"
+                ]
+            },
+            "delete": {
+                "description": "Borrado lógico: el veto queda en la historia con quién lo puso, cuándo, por qué y quién lo levantó. Responde el veto levantado. Se puede levantar aunque el cliente ya no esté en la cartera de la empresa.",
+                "operationId": "CustomerVetoController_levantar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Customer UUID (`customer_id`)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VetoDeClienteDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID o falta la distribuidora"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar los clientes (`clientes.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    },
+                    "404": {
+                        "description": "El cliente no existe o no es de esta distribuidora"
+                    },
+                    "409": {
+                        "description": "No está vetado (`CUSTOMER_NOT_VETOED`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Levantar el veto del cliente en la distribuidora",
+                "tags": [
+                    "Customers"
+                ]
+            }
+        },
+        "/api/v3/customers/{id}/vetos": {
+            "get": {
+                "description": "Del más nuevo al más viejo; el vigente es el que tiene `liftedAt` en null.",
+                "operationId": "CustomerVetoController_historial",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Customer UUID (`customer_id`)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/VetoDeClienteDto"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID o falta la distribuidora"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver los clientes (`clientes.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    },
+                    "404": {
+                        "description": "El cliente no existe o no es de esta distribuidora"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Historia de vetos del cliente en la distribuidora",
                 "tags": [
                     "Customers"
                 ]
@@ -39808,20 +40104,6 @@
                 "operationId": "ImportController_template",
                 "parameters": [
                     {
-                        "name": "format",
-                        "required": false,
-                        "in": "query",
-                        "description": "Formato de la plantilla",
-                        "schema": {
-                            "default": "xlsx",
-                            "type": "string",
-                            "enum": [
-                                "xlsx",
-                                "csv"
-                            ]
-                        }
-                    },
-                    {
                         "name": "recurso",
                         "required": true,
                         "in": "path",
@@ -39833,6 +40115,20 @@
                                 "proveedores"
                             ],
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "format",
+                        "required": false,
+                        "in": "query",
+                        "description": "Formato de la plantilla",
+                        "schema": {
+                            "default": "xlsx",
+                            "type": "string",
+                            "enum": [
+                                "xlsx",
+                                "csv"
+                            ]
                         }
                     }
                 ],
@@ -51334,6 +51630,60 @@
                     "deletedAt"
                 ]
             },
+            "VetoDeClienteDto": {
+                "type": "object",
+                "properties": {
+                    "vetoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "La cuenta del cliente"
+                    },
+                    "distributorId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "example": "Amenazó al chofer en la última entrega"
+                    },
+                    "vetoedByUserId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "Quién lo puso; null si esa cuenta ya no existe"
+                    },
+                    "vetoedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "liftedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "Cuándo se levantó; null mientras está vigente"
+                    },
+                    "liftedByUserId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "Quién lo levantó; null si sigue vigente"
+                    }
+                },
+                "required": [
+                    "vetoId",
+                    "userId",
+                    "distributorId",
+                    "reason",
+                    "vetoedByUserId",
+                    "vetoedAt",
+                    "liftedAt",
+                    "liftedByUserId"
+                ]
+            },
             "CustomerResponseDto": {
                 "type": "object",
                 "properties": {
@@ -51383,6 +51733,19 @@
                         "format": "date-time",
                         "nullable": true,
                         "description": "Fecha estimada de su próxima recompra"
+                    },
+                    "vetoed": {
+                        "type": "boolean",
+                        "description": "Si la distribuidora en contexto lo tiene vetado (`CUSTOMER_VETOED_IN_DISTRIBUTOR`). Sólo viene para un administrador con su distribuidora en contexto; sin ella, el campo no se envía."
+                    },
+                    "veto": {
+                        "nullable": true,
+                        "description": "El veto vigente de la distribuidora (motivo, quién y cuándo); null si no está vetado. Misma condición que `vetoed`.",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/VetoDeClienteDto"
+                            }
+                        ]
                     },
                     "user": {
                         "$ref": "#/components/schemas/UserResponseDto"
@@ -65636,7 +65999,7 @@
                     "quantityPerMonth"
                 ]
             },
-            "RegistrarClienteDto": {
+            "RegistrarClienteConConsentimientoDto": {
                 "type": "object",
                 "properties": {
                     "email": {
@@ -65672,6 +66035,24 @@
                                 "$ref": "#/components/schemas/DeclareConsumptionDto"
                             }
                         ]
+                    },
+                    "acceptedTerms": {
+                        "type": "boolean",
+                        "description": "Aceptó los términos y condiciones. Con `true`, `termsVersion` tiene que ser la vigente"
+                    },
+                    "termsVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Versión de los términos que aceptó"
+                    },
+                    "acceptedPrivacy": {
+                        "type": "boolean",
+                        "description": "Aceptó la política de privacidad. Con `true`, `privacyVersion` tiene que ser la vigente"
+                    },
+                    "privacyVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Versión de la política de privacidad que aceptó"
                     }
                 },
                 "required": [
@@ -65822,6 +66203,88 @@
                     "rol"
                 ]
             },
+            "VersionesLegalesDto": {
+                "type": "object",
+                "properties": {
+                    "termsVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Términos y condiciones"
+                    },
+                    "privacyVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Política de privacidad"
+                    }
+                },
+                "required": [
+                    "termsVersion",
+                    "privacyVersion"
+                ]
+            },
+            "RegistrarClienteV3Dto": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "example": "ana@correo.com"
+                    },
+                    "password": {
+                        "type": "string",
+                        "example": "Ejemplo2026x",
+                        "minLength": 8,
+                        "description": "De 8 a 128 caracteres, con una mayúscula, una minúscula y un número; no puede ser una contraseña común"
+                    },
+                    "full_name": {
+                        "type": "string",
+                        "example": "Ana Pérez"
+                    },
+                    "phone_number": {
+                        "type": "string",
+                        "example": "+5493764000000"
+                    },
+                    "lat_lang": {
+                        "type": "string",
+                        "description": "Ubicación inicial \"lat,lng\""
+                    },
+                    "notification_token": {
+                        "type": "string",
+                        "description": "Token FCM del dispositivo"
+                    },
+                    "consumption": {
+                        "description": "Cliente: consumo promedio mensual (CU-143). Si se omite, el registro sigue igual y el dato queda vacío",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeclareConsumptionDto"
+                            }
+                        ]
+                    },
+                    "acceptedTerms": {
+                        "type": "boolean",
+                        "description": "Tiene que ser `true`, si no: 400 `TERMS_NOT_ACCEPTED`"
+                    },
+                    "termsVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Versión vigente de los términos (`TERMS_VERSION`); otra: 409 `TERMS_VERSION_OUTDATED`"
+                    },
+                    "acceptedPrivacy": {
+                        "type": "boolean",
+                        "description": "Tiene que ser `true`, si no: 400 `PRIVACY_NOT_ACCEPTED`"
+                    },
+                    "privacyVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Versión vigente de la política de privacidad (`PRIVACY_VERSION`); otra: 409 `PRIVACY_VERSION_OUTDATED`"
+                    }
+                },
+                "required": [
+                    "email",
+                    "password",
+                    "full_name",
+                    "phone_number"
+                ]
+            },
             "GrantEmployeeAccountDto": {
                 "type": "object",
                 "properties": {
@@ -65870,6 +66333,20 @@
                 },
                 "required": [
                     "latLng"
+                ]
+            },
+            "VetarClienteDto": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "example": "Amenazó al chofer en la última entrega",
+                        "maxLength": 500,
+                        "description": "Por qué se veta al cliente. Queda en la historia del veto y en la auditoría."
+                    }
+                },
+                "required": [
+                    "reason"
                 ]
             },
             "ConsumptionResponseDto": {

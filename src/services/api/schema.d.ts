@@ -831,6 +831,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/users/{id}/restore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Restaurar un usuario dado de baja
+     * @description Deshace la baja lógica y devuelve todo lo que apagó con la misma fecha: el usuario, sus perfiles, su legajo (vuelve como estaba, vinculado a la cuenta) y el vehículo que liberó; la cuenta de acceso se rehabilita. Lo hace el administrador de la empresa sobre sus choferes (`personal.gestionar`) y sus administradores (`administradores.gestionar`, con las mismas reglas que la baja). Las cuentas de clientes no se restauran por acá: son de la plataforma y compran en varias empresas (`CUSTOMER_RESTORE_NOT_ALLOWED`). El administrador general no restaura cuentas de una empresa. Restaurar un chofer o administrador cuenta para el tope de su plan. El radar de despacho no se toca: el chofer vuelve a él cuando su app informa su posición. Responde el usuario restaurado.
+     */
+    post: operations['UsersController_restore'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/users/{id}/block': {
     parameters: {
       query?: never;
@@ -4843,6 +4863,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/auth/legal-versions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Versiones vigentes de los términos y de la privacidad
+     * @description Lo que tiene que aceptar un alta v3 (`termsVersion`, `privacyVersion`). Pública: la app la consulta antes de mostrar el formulario, así una versión nueva de los legales no la deja sin poder registrar.
+     */
+    get: operations['RegistroV3Controller_versionesLegales'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/auth/registro': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Registrarse como cliente aceptando términos y privacidad
+     * @description Igual que `POST /auth/registro` pero con el consentimiento obligatorio (Ley 25.326): `acceptedTerms` y `acceptedPrivacy` en `true`, con las versiones vigentes. El consentimiento queda asentado (versión, fecha, IP y agente) en la misma transacción del alta. Después del alta se envía el correo de verificación, que no bloquea el uso de la cuenta.
+     */
+    post: operations['RegistroV3Controller_registrarCliente'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/employees/{id}/account': {
     parameters: {
       query?: never;
@@ -4963,6 +5023,50 @@ export interface paths {
     post: operations['CustomersController_restoreInDistributor'];
     /** Dar de baja al cliente en la distribuidora (no toca su cuenta ni sus pedidos) */
     delete: operations['CustomersController_removeFromDistributor'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/customers/{id}/veto': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Vetar al cliente en la distribuidora
+     * @description Desde ahí el cliente no puede operar con esta empresa: cada ruta de cliente con su `X-Distributor`, y todo pedido, cotización, opción de entrega, invitación de recompra o edición de un pedido nuevo o viejo con ella, responde 403 `CUSTOMER_VETOED_IN_DISTRIBUTOR`. Sobre pedidos ya hechos puede cancelar y reclamar, no editar. Con otras empresas y con el catálogo público opera normal. No toca su cuenta ni sus pedidos. El motivo es obligatorio y queda en la historia y en la auditoría.
+     */
+    post: operations['CustomerVetoController_vetar'];
+    /**
+     * Levantar el veto del cliente en la distribuidora
+     * @description Borrado lógico: el veto queda en la historia con quién lo puso, cuándo, por qué y quién lo levantó. Responde el veto levantado. Se puede levantar aunque el cliente ya no esté en la cartera de la empresa.
+     */
+    delete: operations['CustomerVetoController_levantar'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/customers/{id}/vetos': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Historia de vetos del cliente en la distribuidora
+     * @description Del más nuevo al más viejo; el vigente es el que tiene `liftedAt` en null.
+     */
+    get: operations['CustomerVetoController_historial'];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -13589,6 +13693,36 @@ export interface components {
       /** @description La persona, con su rol: sale en las lecturas del panel */
       user?: components['schemas']['UserResponseDto'];
     };
+    VetoDeClienteDto: {
+      /** Format: uuid */
+      vetoId: string;
+      /**
+       * Format: uuid
+       * @description La cuenta del cliente
+       */
+      userId: string;
+      /** Format: uuid */
+      distributorId: string;
+      /** @example Amenazó al chofer en la última entrega */
+      reason: string;
+      /**
+       * Format: uuid
+       * @description Quién lo puso; null si esa cuenta ya no existe
+       */
+      vetoedByUserId: string | null;
+      /** Format: date-time */
+      vetoedAt: string;
+      /**
+       * Format: date-time
+       * @description Cuándo se levantó; null mientras está vigente
+       */
+      liftedAt: string | null;
+      /**
+       * Format: uuid
+       * @description Quién lo levantó; null si sigue vigente
+       */
+      liftedByUserId: string | null;
+    };
     CustomerResponseDto: {
       /** Format: uuid */
       customer_id: string;
@@ -13620,6 +13754,10 @@ export interface components {
        * @description Fecha estimada de su próxima recompra
        */
       nextRepurchaseEstimateAt: string | null;
+      /** @description Si la distribuidora en contexto lo tiene vetado (`CUSTOMER_VETOED_IN_DISTRIBUTOR`). Sólo viene para un administrador con su distribuidora en contexto; sin ella, el campo no se envía. */
+      vetoed?: boolean;
+      /** @description El veto vigente de la distribuidora (motivo, quién y cuándo); null si no está vetado. Misma condición que `vetoed`. */
+      veto?: components['schemas']['VetoDeClienteDto'] | null;
       user?: components['schemas']['UserResponseDto'];
     };
     UserResponseDto: {
@@ -19588,7 +19726,7 @@ export interface components {
        */
       confirmOutOfRange: boolean;
     };
-    RegistrarClienteDto: {
+    RegistrarClienteConConsentimientoDto: {
       /** @example ana@correo.com */
       email: string;
       /**
@@ -19606,6 +19744,20 @@ export interface components {
       notification_token?: string;
       /** @description Cliente: consumo promedio mensual (CU-143). Si se omite, el registro sigue igual y el dato queda vacío */
       consumption?: components['schemas']['DeclareConsumptionDto'];
+      /** @description Aceptó los términos y condiciones. Con `true`, `termsVersion` tiene que ser la vigente */
+      acceptedTerms?: boolean;
+      /**
+       * @description Versión de los términos que aceptó
+       * @example 2026-11-17
+       */
+      termsVersion?: string;
+      /** @description Aceptó la política de privacidad. Con `true`, `privacyVersion` tiene que ser la vigente */
+      acceptedPrivacy?: boolean;
+      /**
+       * @description Versión de la política de privacidad que aceptó
+       * @example 2026-11-17
+       */
+      privacyVersion?: string;
     };
     LegajoDeChoferDto: {
       /**
@@ -19688,6 +19840,51 @@ export interface components {
       /** @description Chofer: datos del legajo que se crea con la cuenta, en la misma transacción */
       legajo?: components['schemas']['LegajoDeChoferDto'];
     };
+    VersionesLegalesDto: {
+      /**
+       * @description Términos y condiciones
+       * @example 2026-11-17
+       */
+      termsVersion: string;
+      /**
+       * @description Política de privacidad
+       * @example 2026-11-17
+       */
+      privacyVersion: string;
+    };
+    RegistrarClienteV3Dto: {
+      /** @example ana@correo.com */
+      email: string;
+      /**
+       * @description De 8 a 128 caracteres, con una mayúscula, una minúscula y un número; no puede ser una contraseña común
+       * @example Ejemplo2026x
+       */
+      password: string;
+      /** @example Ana Pérez */
+      full_name: string;
+      /** @example +5493764000000 */
+      phone_number: string;
+      /** @description Ubicación inicial "lat,lng" */
+      lat_lang?: string;
+      /** @description Token FCM del dispositivo */
+      notification_token?: string;
+      /** @description Cliente: consumo promedio mensual (CU-143). Si se omite, el registro sigue igual y el dato queda vacío */
+      consumption?: components['schemas']['DeclareConsumptionDto'];
+      /** @description Tiene que ser `true`, si no: 400 `TERMS_NOT_ACCEPTED` */
+      acceptedTerms?: boolean;
+      /**
+       * @description Versión vigente de los términos (`TERMS_VERSION`); otra: 409 `TERMS_VERSION_OUTDATED`
+       * @example 2026-11-17
+       */
+      termsVersion?: string;
+      /** @description Tiene que ser `true`, si no: 400 `PRIVACY_NOT_ACCEPTED` */
+      acceptedPrivacy?: boolean;
+      /**
+       * @description Versión vigente de la política de privacidad (`PRIVACY_VERSION`); otra: 409 `PRIVACY_VERSION_OUTDATED`
+       * @example 2026-11-17
+       */
+      privacyVersion?: string;
+    };
     GrantEmployeeAccountDto: {
       /** @example ana@correo.com */
       email: string;
@@ -19714,6 +19911,13 @@ export interface components {
        * @example -27.3671,-55.8961
        */
       latLng: string;
+    };
+    VetarClienteDto: {
+      /**
+       * @description Por qué se veta al cliente. Queda en la historia del veto y en la auditoría.
+       * @example Amenazó al chofer en la última entrega
+       */
+      reason: string;
     };
     ConsumptionResponseDto: {
       /**
@@ -33033,6 +33237,70 @@ export interface operations {
       };
     };
   };
+  UsersController_restore: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description User UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserResponseDto'];
+        };
+      };
+      /** @description El id no es un UUID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar el personal (`personal.gestionar`) ni para gestionar los administradores (`administradores.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No existe o es de otra distribuidora */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No está dado de baja (`USER_NOT_DELETED`); la empresa ya tiene el máximo de choferes o administradores de su plan (`PLAN_LIMIT_REACHED`); su correo o teléfono ya los usa otra cuenta activa (`USER_RESTORE_CONFLICT`); su cuenta de acceso ya no existe en el proveedor y reintentar no lo arregla (`AUTH_ACCOUNT_MISSING`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No se pudo habilitar la cuenta de acceso: la cuenta sigue dada de baja, reintentá (`AUTH_PROVIDER_UNAVAILABLE`) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   UsersController_blockUser: {
     parameters: {
       query?: never;
@@ -34234,9 +34502,9 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
+        ownerType: components['schemas']['AttachmentOwnerType'];
         /** @description UUID del dueño */
         ownerId: string;
-        ownerType: components['schemas']['AttachmentOwnerType'];
       };
       cookie?: never;
     };
@@ -34285,9 +34553,9 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
+        ownerType: components['schemas']['AttachmentOwnerType'];
         /** @description UUID del dueño */
         ownerId: string;
-        ownerType: components['schemas']['AttachmentOwnerType'];
       };
       cookie?: never;
     };
@@ -37471,7 +37739,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description El usuario ya tiene perfil de administrador */
+      /** @description El usuario ya tiene perfil de administrador · la empresa ya tiene el máximo de administradores de su plan (`PLAN_LIMIT_REACHED`) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -47594,7 +47862,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['RegistrarClienteDto'];
+        'application/json': components['schemas']['RegistrarClienteConConsentimientoDto'];
       };
     };
     responses: {
@@ -47606,14 +47874,14 @@ export interface operations {
           'application/json': components['schemas']['UserResponseDto'];
         };
       };
-      /** @description Datos inválidos */
+      /** @description Datos inválidos; `acceptedTerms` o `acceptedPrivacy` en `false` o una versión sin aceptar (`TERMS_NOT_ACCEPTED`, `PRIVACY_NOT_ACCEPTED`) */
       400: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Email o teléfono ya en uso */
+      /** @description Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -47638,7 +47906,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['RegistrarClienteDto'];
+        'application/json': components['schemas']['RegistrarClienteConConsentimientoDto'];
       };
     };
     responses: {
@@ -47650,14 +47918,84 @@ export interface operations {
           'application/json': components['schemas']['UserResponseDto'];
         };
       };
-      /** @description Datos inválidos (p. ej.: Correo electrónico: tiene que ser un correo electrónico válido; Contraseña: tiene que tener al menos 6 caracteres) */
+      /** @description Datos inválidos (p. ej.: Correo electrónico: tiene que ser un correo electrónico válido; Contraseña: tiene que tener al menos 6 caracteres); consentimiento rechazado (`TERMS_NOT_ACCEPTED`, `PRIVACY_NOT_ACCEPTED`) */
       400: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Email o teléfono ya en uso */
+      /** @description Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Demasiadas altas seguidas */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RegistroV3Controller_versionesLegales: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VersionesLegalesDto'];
+        };
+      };
+      /** @description Demasiadas consultas seguidas */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RegistroV3Controller_registrarCliente: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RegistrarClienteV3Dto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserResponseDto'];
+        };
+      };
+      /** @description Datos inválidos; no aceptó los términos (`TERMS_NOT_ACCEPTED`) o la privacidad (`PRIVACY_NOT_ACCEPTED`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`; el cuerpo trae `currentVersion`) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -48181,6 +48519,174 @@ export interface operations {
       };
       /** @description Tiene pedidos en curso */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CustomerVetoController_vetar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Customer UUID (`customer_id`) */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VetarClienteDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VetoDeClienteDto'];
+        };
+      };
+      /** @description El id no es un UUID, falta la distribuidora (`MISSING_DISTRIBUTOR`) o el motivo falta, está vacío o pasa de 500 caracteres */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar los clientes (`clientes.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El cliente no existe o no es de esta distribuidora */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Ya está vetado (`CUSTOMER_ALREADY_VETOED`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CustomerVetoController_levantar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Customer UUID (`customer_id`) */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VetoDeClienteDto'];
+        };
+      };
+      /** @description El id no es un UUID o falta la distribuidora */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar los clientes (`clientes.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El cliente no existe o no es de esta distribuidora */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No está vetado (`CUSTOMER_NOT_VETOED`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CustomerVetoController_historial: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Customer UUID (`customer_id`) */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VetoDeClienteDto'][];
+        };
+      };
+      /** @description El id no es un UUID o falta la distribuidora */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver los clientes (`clientes.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El cliente no existe o no es de esta distribuidora */
+      404: {
         headers: {
           [name: string]: unknown;
         };

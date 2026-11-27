@@ -36,6 +36,7 @@ import { RemovedCustomersTable } from './components/RemovedCustomersTable';
 import { removalConfirmation, restoreConfirmation, removalError } from './customerRemoval';
 import { CUSTOMER_SEGMENTS, CUSTOMER_SEGMENT_LABELS, type CustomerSegment } from './customerSegments';
 import { asText, csvDateTime } from '../../utils/csv';
+import { useVetoActions } from './useVetoActions';
 
 type FormState = { open: false } | { open: true; customer: Customer | null };
 
@@ -81,6 +82,7 @@ export const Customers = () => {
     if (!loading && total > 0 && rows.length === 0 && pagination.page > 0) setFilters({ page: '1' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, total, rows.length, pagination.page]);
+  const vetoActions = useVetoActions();
   const removeCustomer = useRemoveCustomer();
   const restoreCustomer = useRestoreCustomer();
 
@@ -236,6 +238,15 @@ export const Customers = () => {
                 onPageChange={clearSelection}
                 onDelete={(customer) => void handleDelete(customer)}
                 deleteBlockedReason={operateHint}
+                veto={
+                  vetoActions.visible
+                    ? {
+                        onVeto: vetoActions.requestVeto,
+                        onLift: vetoActions.requestLift,
+                        blockedReason: vetoActions.blockedReason,
+                      }
+                    : undefined
+                }
               />
             </>
           )}
@@ -247,6 +258,7 @@ export const Customers = () => {
         onClose={() => setForm({ open: false })}
         customer={form.open ? form.customer : null}
       />
+      {vetoActions.modal}
       <FindCustomerByUserModal open={findingByUser} onClose={() => setFindingByUser(false)} />
     </PageContainer>
   );

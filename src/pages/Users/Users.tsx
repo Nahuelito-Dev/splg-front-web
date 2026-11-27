@@ -28,6 +28,8 @@ import { confirm, notify } from '../../utils/notifications';
 import { FindUserByPhoneModal } from './components/FindUserByPhoneModal';
 import { UserEditModal } from './components/UserEditModal';
 import { UsersTable } from './components/UsersTable';
+import { isDistributorStaff } from './userScope';
+import { useUndoRemoval } from './useUndoRemoval';
 
 const ROLE_TABS: { id: UserRoleTab; label: string }[] = [
   { id: 'all', label: 'Todos' },
@@ -67,6 +69,7 @@ export const Users = () => {
   }, [data, isFetching, pagination.page]);
   const blockUser = useBlockUser();
   const deleteUser = useDeleteUser();
+  const offerUndo = useUndoRemoval();
 
   const handleSearch = (value: string) => {
     setFilters({ q: value, page: '1' });
@@ -108,7 +111,10 @@ export const Users = () => {
     });
     if (!confirmed) return;
     deleteUser.mutate(user.user_id, {
-      onSuccess: () => notify.success('Usuario dado de baja'),
+      onSuccess: () =>
+        isDistributorStaff(user)
+          ? offerUndo('Usuario dado de baja', user.user_id, user.full_name ?? 'La cuenta')
+          : notify.success('Usuario dado de baja'),
       onError: notify.error,
     });
   };

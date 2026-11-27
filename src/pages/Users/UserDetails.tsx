@@ -31,6 +31,7 @@ import { UserAccountCard } from './components/details/UserAccountCard';
 import { UserRoleDetails } from './components/details/UserRoleDetails';
 import { roleLabel } from './roleLabel';
 import { isDistributorStaff } from './userScope';
+import { useUndoRemoval } from './useUndoRemoval';
 import { formatDate } from '../../utils/format';
 
 const TABS: ProfileTabItem[] = [
@@ -51,6 +52,7 @@ export const UserDetails = () => {
   const [editing, setEditing] = useState(false);
   const blockUser = useBlockUser();
   const deleteUser = useDeleteUser();
+  const offerUndo = useUndoRemoval();
 
   const canManage = Boolean(user) && (canManageCustomerAccounts || !user?.customer);
   // Sobre la cuenta de un chofer o admin de empresa, el administrador general necesita «Ver como»: la API contesta 400.
@@ -90,7 +92,8 @@ export const UserDetails = () => {
     if (!confirmed) return;
     deleteUser.mutate(user.user_id, {
       onSuccess: () => {
-        notify.success('Usuario dado de baja');
+        if (isDistributorStaff(user)) offerUndo('Usuario dado de baja', user.user_id, user.full_name ?? 'La cuenta');
+        else notify.success('Usuario dado de baja');
         navigate('/users');
       },
       onError: notify.error,

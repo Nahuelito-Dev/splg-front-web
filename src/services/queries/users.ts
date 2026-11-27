@@ -13,6 +13,7 @@ import {
   getUserByEmail,
   getUserByPhone,
   listUsers,
+  restoreUser,
   updateUserAccount,
   type UserRoleFilter,
 } from '../api/users';
@@ -28,8 +29,8 @@ const keys = queryKeys.users;
  */
 const invalidateAccountViews = (queryClient: QueryClient) =>
   Promise.all(
-    [keys.all, queryKeys.customers.all, queryKeys.deliveries.all].map((queryKey) =>
-      queryClient.invalidateQueries({ queryKey }),
+    [keys.all, queryKeys.customers.all, queryKeys.deliveries.all, queryKeys.admins.all, queryKeys.employees.all].map(
+      (queryKey) => queryClient.invalidateQueries({ queryKey }),
     ),
   );
 
@@ -71,6 +72,16 @@ export const useDeleteUser = () => {
   return useMutation({
     mutationFn: (id: string) => deleteUser(id),
     onSuccess: () => invalidateAccountViews(queryClient),
+  });
+};
+
+/** Restaura un chofer o un administrador dado de baja: vuelve a las listas, a su legajo y a sus topes del plan. */
+export const useRestoreUser = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => restoreUser(id),
+    // Siempre, también si falló (un 409 es que la lista estaba vieja o el plan está en su tope).
+    onSettled: () => invalidateAccountViews(queryClient),
   });
 };
 

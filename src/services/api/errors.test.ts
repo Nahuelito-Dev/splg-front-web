@@ -1,6 +1,6 @@
 import { AxiosError, AxiosHeaders } from 'axios';
 import { describe, expect, it } from 'vitest';
-import { ApiError, errorMessage, toApiError, toApiErrorFromBlob } from './errors';
+import { ACCOUNT_RULE_MESSAGES, ApiError, errorMessage, toApiError, toApiErrorFromBlob } from './errors';
 
 const axiosError = (status: number | null, data?: unknown) => {
   const error = new AxiosError('fallo');
@@ -134,6 +134,41 @@ describe('toApiError', () => {
   it('cualquier otra cosa no rompe', () => {
     expect(errorMessage('texto')).toBe('Error inesperado');
     expect(errorMessage(new Error('x'))).toBe('x');
+  });
+});
+
+describe('reglas de veto, topes del plan y restauración (code del back)', () => {
+  const cases: [number, string][] = [
+    [409, 'CUSTOMER_ALREADY_VETOED'],
+    [409, 'CUSTOMER_NOT_VETOED'],
+    [409, 'PLAN_LIMIT_REACHED'],
+    [403, 'CUSTOMER_RESTORE_NOT_ALLOWED'],
+    [403, 'COMPANY_ACCOUNT_RESTORE_NOT_ALLOWED'],
+    [409, 'USER_NOT_DELETED'],
+    [409, 'USER_RESTORE_CONFLICT'],
+    [503, 'AUTH_PROVIDER_UNAVAILABLE'],
+    [409, 'AUTH_ACCOUNT_MISSING'],
+  ];
+
+  it.each(cases)('el %i %s se explica con el texto del panel y conserva el code', (status, code) => {
+    const error = toApiError(axiosError(status, { message: 'texto del back', code }));
+    expect(error.code).toBe(code);
+    expect(error.status).toBe(status);
+    expect(error.messages).toEqual([ACCOUNT_RULE_MESSAGES[code]]);
+  });
+
+  it('el tope del plan dice que el plan llegó al máximo y qué hacer', () => {
+    const error = toApiError(axiosError(409, { message: 'x', code: 'PLAN_LIMIT_REACHED' }));
+    expect(errorMessage(error)).toMatch(/plan ya llegó al máximo/);
+  });
+
+  it('un 503 de Firebase aclara que la cuenta sigue dada de baja y que se puede reintentar', () => {
+    const error = toApiError(axiosError(503, { message: 'x', code: 'AUTH_PROVIDER_UNAVAILABLE' }));
+    expect(errorMessage(error)).toMatch(/sigue dada de baja.*reintentá/);
+  });
+
+  it('un 409 sin esos códigos conserva el texto del back', () => {
+    expect(errorMessage(toApiError(axiosError(409, { message: 'Ya existe', code: 'OTRO' })))).toBe('Ya existe');
   });
 });
 

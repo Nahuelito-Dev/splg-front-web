@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { MapPin, PencilLine, Trash2 } from 'lucide-react';
+import { Ban, MapPin, PencilLine, ShieldCheck, Trash2 } from 'lucide-react';
 import {
   AuditHistoryLink,
   Avatar,
@@ -49,7 +49,10 @@ import { CustomerOrders } from './components/details/CustomerOrders';
 import { MessageButton } from '../../features/chat/inbox/MessageButton';
 import { CustomerRepurchase } from './components/details/CustomerRepurchase';
 import { CustomerSummary } from './components/details/CustomerSummary';
+import { CustomerVetoCard } from './components/details/CustomerVetoCard';
 import { removalConfirmation, removalError } from './customerRemoval';
+import { currentVeto } from './vetoRules';
+import { useVetoActions } from './useVetoActions';
 import { daysLeftText } from './Repurchase/repurchaseLabels';
 
 /** El texto sale del valor real en centavos: un saldo de $ 0,004 se muestra $ 0,00 y está al día. */
@@ -67,6 +70,7 @@ export const CustomerDetails = () => {
   const { canManageCustomerAccounts, needsDistributor, operateHint } = usePermissions();
   const { data: customer, isPending, error, refetch } = useCustomer(id);
   const removeCustomer = useRemoveCustomer();
+  const vetoActions = useVetoActions();
   const [editing, setEditing] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
   const [claimId, setClaimId] = useState<string | null>(null);
@@ -211,6 +215,28 @@ export const CustomerDetails = () => {
                   Editar cuenta
                 </Button>
               )}
+              {vetoActions.visible &&
+                (customer.vetoed ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<ShieldCheck />}
+                    blockedReason={vetoActions.blockedReason}
+                    onClick={() => vetoActions.requestLift(customer)}
+                  >
+                    Levantar veto
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<Ban />}
+                    blockedReason={vetoActions.blockedReason}
+                    onClick={() => vetoActions.requestVeto(customer)}
+                  >
+                    Vetar
+                  </Button>
+                ))}
               <Button
                 variant="danger"
                 size="sm"
@@ -247,6 +273,7 @@ export const CustomerDetails = () => {
               <>
                 <Badge label={roleLabel(customer.user?.role?.type)} />
                 {customer.user?.blocked && <Badge label={{ text: 'Cuenta bloqueada', tone: 'danger' }} />}
+                {customer.vetoed && <Badge label={{ text: 'Vetado', tone: 'danger' }} />}
               </>
             }
             actions={
@@ -271,7 +298,15 @@ export const CustomerDetails = () => {
                   className="max-w-md"
                 />
               </Card>
+              {customer.vetoed && currentVeto(customer) && (
+                <Card className="border-danger p-4">
+                  <p className="text-sm font-semibold text-danger">Vetado en esta distribuidora</p>
+                  <p className="mt-1 break-words text-sm text-ink-2">Motivo: {currentVeto(customer)?.reason}</p>
+                  <p className="text-xs text-muted">Desde el {formatDate(currentVeto(customer)?.vetoedAt)}</p>
+                </Card>
+              )}
               <CustomerSummary customer={customer} />
+              <CustomerVetoCard customerId={customer.customer_id} />
             </div>
           </ProfileTabPanel>
           <ProfileTabPanel tabKey="orders" value={tab}>
@@ -335,6 +370,7 @@ export const CustomerDetails = () => {
         </>
       )}
 
+      {vetoActions.modal}
       <CustomerFormModal open={editing} onClose={() => setEditing(false)} customer={customer ?? null} />
     </PageContainer>
   );

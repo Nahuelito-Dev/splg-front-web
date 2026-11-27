@@ -1,8 +1,9 @@
 import type { GridColDef, GridPaginationModel } from '@mui/x-data-grid';
 import { useMemo } from 'react';
+import { Ban, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { FROM_LIST_STATE } from '../../../hooks';
-import { DataTable, EmptyState, IdentityCell, RowActions } from '../../../common/components/ui';
+import { Badge, DataTable, EmptyState, IdentityCell, RowActions } from '../../../common/components/ui';
 import type { Customer } from '../../../services/api/types';
 import { formatDate } from '../../../utils/format';
 
@@ -20,6 +21,8 @@ interface Props {
   onDelete?: (customer: Customer) => void;
   /** Por qué la baja no se puede hoy (administrador general sin distribuidora elegida). */
   deleteBlockedReason?: string;
+  /** Vetar o levantar el veto del cliente (sólo el administrador de la empresa; sin esto la fila no ofrece el veto). */
+  veto?: { onVeto: (customer: Customer) => void; onLift: (customer: Customer) => void; blockedReason?: string };
   /** Selección múltiple para exportar lo marcado; sin esto la tabla no dibuja casillas. */
   selection?: { ids: string[]; onChange: (ids: string[]) => void };
   /** Avisa que se cambió de página, p. ej. para soltar la selección. */
@@ -36,6 +39,7 @@ export const CustomersTable = ({
   onEdit,
   onDelete,
   deleteBlockedReason,
+  veto,
   selection,
   onPageChange,
 }: Props) => {
@@ -49,12 +53,15 @@ export const CustomersTable = ({
         minWidth: 220,
         valueGetter: ({ row }) => row.user?.full_name ?? '',
         renderCell: ({ row }) => (
-          <IdentityCell
-            title={row.user?.full_name ?? 'Sin nombre'}
-            subtitle={row.user?.email ?? undefined}
-            avatarName={row.user?.full_name ?? '?'}
-            photo={{ kind: 'user', id: row.user_id, url: row.user?.photoUrl }}
-          />
+          <div className="flex min-w-0 items-center gap-2">
+            <IdentityCell
+              title={row.user?.full_name ?? 'Sin nombre'}
+              subtitle={row.user?.email ?? undefined}
+              avatarName={row.user?.full_name ?? '?'}
+              photo={{ kind: 'user', id: row.user_id, url: row.user?.photoUrl }}
+            />
+            {row.vetoed && <Badge label={{ text: 'Vetado', tone: 'danger' }} />}
+          </div>
         ),
       },
       {
@@ -91,11 +98,31 @@ export const CustomersTable = ({
             onDelete={onDelete && (() => onDelete(row))}
             deleteBlockedReason={onDelete ? deleteBlockedReason : undefined}
             deleteLabel="Dar de baja"
+            actions={
+              veto
+                ? [
+                    row.vetoed
+                      ? {
+                          label: 'Levantar veto',
+                          icon: ShieldCheck,
+                          blockedReason: veto.blockedReason,
+                          onClick: () => veto.onLift(row),
+                        }
+                      : {
+                          label: 'Vetar',
+                          icon: Ban,
+                          tone: 'danger' as const,
+                          blockedReason: veto.blockedReason,
+                          onClick: () => veto.onVeto(row),
+                        },
+                  ]
+                : undefined
+            }
           />
         ),
       },
     ],
-    [navigate, onEdit, onDelete, deleteBlockedReason],
+    [navigate, onEdit, onDelete, deleteBlockedReason, veto],
   );
 
   return (
