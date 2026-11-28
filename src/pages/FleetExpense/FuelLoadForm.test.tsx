@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { Route } from 'react-router-dom';
 import { renderRoutes } from '../../test/renderRoutes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../../test/fixedClock';
 import { failed, loading, mutation, ok } from '../../test/pageTest';
 import type { FuelLoad } from '../../services/api/types';
 

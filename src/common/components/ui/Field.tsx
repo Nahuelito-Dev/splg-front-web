@@ -355,7 +355,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(({ label, hi
         id={fieldId}
         type="checkbox"
         className={cx(
-          'mt-0.5 h-4 w-4 rounded border-outline accent-[theme(colors.primary.DEFAULT)] focus:ring-primary',
+          'mt-0.5 h-4 w-4 shrink-0 rounded border-outline accent-[theme(colors.primary.DEFAULT)] focus:ring-primary',
           className,
         )}
         {...rest}

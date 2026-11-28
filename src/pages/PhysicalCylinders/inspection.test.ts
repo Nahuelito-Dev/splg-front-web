@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import '../../test/fixedClock';
 import { buildInspectionBody, daysLabel, inspectionSchema, todayDay } from './inspection';
 
 const valid = { inspectedAt: '2026-10-01', result: 'approved', nextDueAt: '2031-10-01', notes: '' } as const;

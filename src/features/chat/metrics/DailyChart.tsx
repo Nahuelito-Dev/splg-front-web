@@ -83,25 +83,28 @@ export const DailyChart = ({ daily, height = 280 }: { daily: ChatDailyPoint[]; h
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <table className="sr-only">
-        <caption>Conversaciones nuevas y mediana de la primera respuesta por día</caption>
-        <thead>
-          <tr>
-            <th scope="col">Día</th>
-            <th scope="col">Conversaciones nuevas</th>
-            <th scope="col">Primera respuesta (mediana, min hábiles)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {daily.map((point) => (
-            <tr key={point.date}>
-              <th scope="row">{formatDay(point.date)}</th>
-              <td>{formatNumber(point.newConversations)}</td>
-              <td>{formatMetricMinutes(point.firstResponseMedianMinutes)}</td>
+      {/* Un `<table>` no recorta con `overflow`: el contenedor `sr-only` lo contiene y no desborda a 320 px. */}
+      <div className="sr-only">
+        <table>
+          <caption>Conversaciones nuevas y mediana de la primera respuesta por día</caption>
+          <thead>
+            <tr>
+              <th scope="col">Día</th>
+              <th scope="col">Conversaciones nuevas</th>
+              <th scope="col">Primera respuesta (mediana, min hábiles)</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {daily.map((point) => (
+              <tr key={point.date}>
+                <th scope="row">{formatDay(point.date)}</th>
+                <td>{formatNumber(point.newConversations)}</td>
+                <td>{formatMetricMinutes(point.firstResponseMedianMinutes)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted">
         <span className="flex items-center gap-1.5">
           <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-primary" /> {CONVERSATIONS}

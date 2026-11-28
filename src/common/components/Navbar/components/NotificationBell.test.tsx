@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, act, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../../../../test/fixedClock';
 
 const handlers = vi.hoisted(() => new Map<string, (payload: unknown) => void>());
 const notifyInfo = vi.hoisted(() => vi.fn());
