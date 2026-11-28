@@ -28,11 +28,13 @@ const ACCOUNT = { baseURL: env.apiUrlV3, skipSupportSession: true };
 export const openSession = async (): Promise<AdminInfo> => {
   const body: AbrirSesionBody = { deviceId: getDeviceId() };
   const { data } = await http.post<SesionAbierta>('/auth/session', body, ACCOUNT);
-  const roleType = data.user.role?.type;
-  if (roleType !== 'admin' && roleType !== 'super_admin') {
+  // Sin usuario es un alta de cliente con Google pendiente (`ONBOARDING_REQUIRED`): el panel no es para clientes.
+  const { user } = data;
+  const roleType = user?.role?.type;
+  if (!user || (roleType !== 'admin' && roleType !== 'super_admin')) {
     throw new ApiError(403, ['No tenés permisos de administrador']);
   }
-  return { userId: data.user.user_id, fullName: data.user.full_name, role: roleType };
+  return { userId: user.user_id, fullName: user.full_name, role: roleType };
 };
 
 /**

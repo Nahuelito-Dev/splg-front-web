@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { GridPaginationModel } from '@mui/x-data-grid';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
-import { SearchCheck, ShieldCheck, ShieldX } from 'lucide-react';
+import { ArchiveRestore, SearchCheck, ShieldCheck, ShieldX } from 'lucide-react';
 import {
   AnalyticSummary,
   Button,
@@ -38,7 +38,7 @@ import { asText } from '../../utils/csv';
 
 export const Deliveries = () => {
   // Editar, dar de baja y validar piden la distribuidora (X-Distributor): sin «Ver como» la API contesta 400.
-  const { canOperate, canWrite, writeHint } = usePermissions();
+  const { canOperate, canWrite, writeHint, needsDistributor, operateHint } = usePermissions();
   // El alta pide `personal.gestionar` en la API.
   const manageStaff = usePermiso('personal.gestionar');
   const createHint = (canWrite ? undefined : writeHint) ?? missingPermisoHint(manageStaff, 'Gestionar el personal');
@@ -173,6 +173,16 @@ export const Deliveries = () => {
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" icon={<SearchCheck />} onClick={() => setFindingByUser(true)}>
               Buscar por usuario
+            </Button>
+            <Button
+              variant="secondary"
+              icon={<ArchiveRestore />}
+              onClick={() => navigate('/staff/removed?role=delivery')}
+              blockedReason={
+                (needsDistributor ? operateHint : undefined) ?? missingPermisoHint(manageStaff, 'Gestionar el personal')
+              }
+            >
+              Dados de baja
             </Button>
             <Button icon={<PersonAddAlt1Icon />} onClick={() => openForm('/deliveries/new')} blockedReason={createHint}>
               Nuevo chofer

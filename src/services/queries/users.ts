@@ -12,9 +12,11 @@ import {
   getUser,
   getUserByEmail,
   getUserByPhone,
+  listRemovedUsers,
   listUsers,
   restoreUser,
   updateUserAccount,
+  type RemovedUsersQuery,
   type UserRoleFilter,
 } from '../api/users';
 import type { PageParams } from '../api/httpClient';
@@ -74,6 +76,15 @@ export const useDeleteUser = () => {
     onSuccess: () => invalidateAccountViews(queryClient),
   });
 };
+
+/** Los choferes y administradores dados de baja. Cuelga de `queryKeys.users`: restaurar o dar de baja la refresca. */
+export const useRemovedUsers = (query: RemovedUsersQuery, { enabled = true }: { enabled?: boolean } = {}) =>
+  useQuery({
+    queryKey: keys.list({ removed: true, ...query }),
+    queryFn: () => listRemovedUsers(query),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
 
 /** Restaura un chofer o un administrador dado de baja: vuelve a las listas, a su legajo y a sus topes del plan. */
 export const useRestoreUser = () => {

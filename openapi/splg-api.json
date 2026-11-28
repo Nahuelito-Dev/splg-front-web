@@ -2897,6 +2897,106 @@
                 ]
             }
         },
+        "/api/v3/users/removed": {
+            "get": {
+                "description": "Incluye sólo cuentas dadas de baja de la distribuidora en contexto. `canRestore` usa la misma regla de autoridad del restore y además informa si el plan ya alcanzó su tope. En modo soporte es sólo lectura y no permite restaurar.",
+                "operationId": "UsersController_findRemoved",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "maximum": 100,
+                            "default": 20,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "default": 0,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "default": 1,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "term",
+                        "required": false,
+                        "in": "query",
+                        "description": "Texto a buscar",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "delivery",
+                                "admin"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "required": false,
+                        "in": "query",
+                        "description": "Nombre, correo o teléfono. Los comodines de SQL se buscan literalmente.",
+                        "schema": {
+                            "maxLength": 120,
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RemovedUsersPageDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Parámetros de consulta inválidos"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar el personal (`personal.gestionar`) ni para gestionar los administradores (`administradores.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Listar las bajas de choferes y administradores de la empresa",
+                "tags": [
+                    "Users"
+                ]
+            }
+        },
         "/api/v1/users/me/photo": {
             "put": {
                 "description": "Multipart, campo `file`: JPG, PNG o WEBP de hasta 5 MB (el tipo se valida por el contenido, no por el header). Si ya tenía foto, la anterior se borra del bucket. La sube cada usuario (cliente, chofer o admin) para su propia cuenta.",
@@ -11306,7 +11406,7 @@
         },
         "/api/v3/auth/session": {
             "post": {
-                "description": "El paso de ingreso de las tres aplicaciones: se llama después del `signIn` de Firebase (y se puede llamar en cada arranque). Crea la sesión del dispositivo o reusa la que ya está abierta (una por `deviceId`; sin `deviceId`, una por usuario y aplicación), asienta el `Ingreso` en la auditoría (una vez por cada inicio de sesión de Firebase, no por cada llamada), sincroniza `email_verified` desde el token y devuelve el usuario. La sesión vence a los 30 días sin uso. Cupo: 20 por minuto.",
+                "description": "El paso de ingreso de las tres aplicaciones: se llama después del `signIn` de Firebase (y se puede llamar en cada arranque). Crea la sesión del dispositivo o reusa la que ya está abierta (una por `deviceId`; sin `deviceId`, una por usuario y aplicación), asienta el `Ingreso` en la auditoría (una vez por cada inicio de sesión de Firebase, no por cada llamada), sincroniza `email_verified` desde el token y devuelve el usuario. La sesión vence a los 30 días sin uso. Si el token es de Google, la app es la de clientes y la cuenta todavía no existe, responde 200 con `status: ONBOARDING_REQUIRED` (sin usuario ni sesión, con los datos del token en `profile`): la app completa el alta con `POST /v3/auth/registro/google` y vuelve a llamar acá. Cupo: 20 por minuto.",
                 "operationId": "AuthV3Controller_session",
                 "parameters": [],
                 "requestBody": {
@@ -20646,6 +20746,60 @@
                     }
                 },
                 "summary": "Registrarse como cliente aceptando términos y privacidad",
+                "tags": [
+                    "RegistroV3",
+                    "Auth"
+                ]
+            }
+        },
+        "/api/v3/auth/registro/google": {
+            "post": {
+                "description": "Se llama con el ID token de Firebase del ingreso con Google (`Authorization: Bearer`, `X-Client-Source: customer-app`) cuando `POST /v3/auth/session` respondió `ONBOARDING_REQUIRED`. El `uid` y el correo salen del token, nunca del cuerpo (que no los admite); `email_verified` queda en `true` sólo si el token lo trae. No crea la cuenta en Firebase (ya existe) ni manda correo de verificación. El consentimiento es el de `POST /v3/auth/registro` y se asienta en la misma transacción. Después de la `201` la app llama a `POST /v3/auth/session`. Cupo: 10 por minuto.",
+                "operationId": "RegistroV3Controller_registrarConGoogle",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegistrarClienteGoogleDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Datos inválidos (teléfono, campos de más como `email` o `password`); sin nombre en el cuerpo ni en el token (`FULL_NAME_REQUIRED`); no aceptó los términos o la privacidad (`TERMS_NOT_ACCEPTED`, `PRIVACY_NOT_ACCEPTED`)"
+                    },
+                    "401": {
+                        "description": "Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido, la aplicación no es la de clientes o el rol de la cuenta no es de cliente (`INVALID_CLIENT_SOURCE_ROLE`), cuenta bloqueada (`ACCOUNT_BLOCKED`)"
+                    },
+                    "403": {
+                        "description": "El token no es de Google (`GOOGLE_PROVIDER_REQUIRED`)"
+                    },
+                    "409": {
+                        "description": "La cuenta de Google ya está registrada (`ALREADY_REGISTERED`); el correo ya tiene una cuenta, con contraseña o dada de baja (`EMAIL_ALREADY_REGISTERED`); teléfono ya en uso; versión de los legales que no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`)"
+                    },
+                    "429": {
+                        "description": "Demasiadas altas seguidas"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Registrarse como cliente con una cuenta de Google",
                 "tags": [
                     "RegistroV3",
                     "Auth"
@@ -36664,7 +36818,7 @@
         },
         "/api/v2/route-sheets/{id}/pdf": {
             "get": {
-                "description": "Número, fecha, chofer, patente, salida, paradas en orden (cliente, dirección, teléfono, franja, llegada, garrafas), totales y firma. Un borrador sale marcado como tal.",
+                "description": "Número, fecha, chofer, patente, salida, paradas en orden (cliente, dirección, teléfono, franja, llegada, garrafas), totales y firma. Un borrador sale marcado como tal. Con la hoja iniciada o cerrada suma el avance por parada (entregada, no entregada, pendiente, en camino o fuera de la hoja) y los intentos fallidos con su motivo.",
                 "operationId": "RouteSheetsController_pdf",
                 "parameters": [
                     {
@@ -52199,6 +52353,121 @@
                     "maxUsers"
                 ]
             },
+            "RemovedByUserDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fullName": {
+                        "type": "object",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "fullName"
+                ]
+            },
+            "RemovedUserItemDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fullName": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "phoneNumber": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "delivery",
+                            "admin"
+                        ]
+                    },
+                    "photoUrl": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "removedAt": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "removedBy": {
+                        "nullable": true,
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RemovedByUserDto"
+                            }
+                        ]
+                    },
+                    "employeeId": {
+                        "type": "object",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "canRestore": {
+                        "type": "boolean"
+                    },
+                    "restoreBlockedReason": {
+                        "type": "object",
+                        "nullable": true,
+                        "example": "PLAN_LIMIT_REACHED"
+                    }
+                },
+                "required": [
+                    "id",
+                    "fullName",
+                    "email",
+                    "phoneNumber",
+                    "role",
+                    "removedAt",
+                    "removedBy",
+                    "employeeId",
+                    "canRestore",
+                    "restoreBlockedReason"
+                ]
+            },
+            "RemovedUsersPageDto": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RemovedUserItemDto"
+                        }
+                    },
+                    "total": {
+                        "type": "number",
+                        "example": 42
+                    },
+                    "page": {
+                        "type": "number",
+                        "example": 1
+                    },
+                    "limit": {
+                        "type": "number",
+                        "example": 20
+                    }
+                },
+                "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "limit"
+                ]
+            },
             "CheckUserExistsDto": {
                 "type": "object",
                 "properties": {
@@ -58411,17 +58680,42 @@
                     "expiresAt"
                 ]
             },
+            "PerfilDeGoogleDto": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "example": "ana@gmail.com"
+                    },
+                    "fullName": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Ana Pérez"
+                    },
+                    "photoUrl": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "email",
+                    "fullName",
+                    "photoUrl"
+                ]
+            },
             "SesionAbiertaDto": {
                 "type": "object",
                 "properties": {
                     "status": {
                         "type": "string",
                         "enum": [
-                            "AUTHENTICATED"
+                            "AUTHENTICATED",
+                            "ONBOARDING_REQUIRED"
                         ]
                     },
                     "user": {
-                        "description": "El usuario de la sesión: lo mismo que `GET /v3/auth/me`.",
+                        "nullable": true,
+                        "description": "El usuario de la sesión: lo mismo que `GET /v3/auth/me`. `null` con `ONBOARDING_REQUIRED`.",
                         "allOf": [
                             {
                                 "$ref": "#/components/schemas/UserResponseDto"
@@ -58429,7 +58723,21 @@
                         ]
                     },
                     "session": {
-                        "$ref": "#/components/schemas/SesionDelDispositivoDto"
+                        "nullable": true,
+                        "description": "`null` con `ONBOARDING_REQUIRED`: todavía no hay sesión.",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SesionDelDispositivoDto"
+                            }
+                        ]
+                    },
+                    "profile": {
+                        "description": "Sólo con `ONBOARDING_REQUIRED`: los datos del token de Google para precargar el alta.",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PerfilDeGoogleDto"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -66282,6 +66590,57 @@
                     "email",
                     "password",
                     "full_name",
+                    "phone_number"
+                ]
+            },
+            "RegistrarClienteGoogleDto": {
+                "type": "object",
+                "properties": {
+                    "phone_number": {
+                        "type": "string",
+                        "example": "+5493764000000"
+                    },
+                    "lat_lang": {
+                        "type": "string",
+                        "description": "Ubicación inicial \"lat,lng\""
+                    },
+                    "notification_token": {
+                        "type": "string",
+                        "description": "Token FCM del dispositivo"
+                    },
+                    "consumption": {
+                        "description": "Cliente: consumo promedio mensual (CU-143). Si se omite, el registro sigue igual y el dato queda vacío",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeclareConsumptionDto"
+                            }
+                        ]
+                    },
+                    "acceptedTerms": {
+                        "type": "boolean",
+                        "description": "Tiene que ser `true`, si no: 400 `TERMS_NOT_ACCEPTED`"
+                    },
+                    "termsVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Versión vigente de los términos (`TERMS_VERSION`); otra: 409 `TERMS_VERSION_OUTDATED`"
+                    },
+                    "acceptedPrivacy": {
+                        "type": "boolean",
+                        "description": "Tiene que ser `true`, si no: 400 `PRIVACY_NOT_ACCEPTED`"
+                    },
+                    "privacyVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Versión vigente de la política de privacidad (`PRIVACY_VERSION`); otra: 409 `PRIVACY_VERSION_OUTDATED`"
+                    },
+                    "full_name": {
+                        "type": "string",
+                        "example": "Ana Pérez",
+                        "description": "Nombre completo (2 caracteres o más). Si falta se usa el nombre del token de Google; si tampoco lo trae, 400 `FULL_NAME_REQUIRED`"
+                    }
+                },
+                "required": [
                     "phone_number"
                 ]
             },

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
+import { ArchiveRestore } from 'lucide-react';
 import {
   Button,
   Card,
@@ -44,7 +45,8 @@ const SearchResult = ({ term }: { term: string }) => {
 };
 
 export const Admins = () => {
-  const { isSuperAdmin, readOnly, writeHint } = usePermissions();
+  const navigate = useNavigate();
+  const { isSuperAdmin, readOnly, writeHint, needsDistributor, operateHint } = usePermissions();
   const staffRoleChange = useStaffRoleChange();
   // El alta pide `administradores.gestionar` en la API.
   const manageAdmins = usePermiso('administradores.gestionar');
@@ -63,13 +65,26 @@ export const Admins = () => {
         title="Administradores"
         description="Gestión de admins por empresa (distribuidora)."
         actions={
-          <Button
-            icon={<PersonAddAlt1Icon />}
-            onClick={() => setCreateOpen(true)}
-            blockedReason={readOnly ? writeHint : missingPermisoHint(manageAdmins, 'Gestionar los administradores')}
-          >
-            Nuevo admin
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              icon={<ArchiveRestore />}
+              onClick={() => navigate('/staff/removed?role=admin')}
+              blockedReason={
+                (needsDistributor ? operateHint : undefined) ??
+                missingPermisoHint(manageAdmins, 'Gestionar los administradores')
+              }
+            >
+              Dados de baja
+            </Button>
+            <Button
+              icon={<PersonAddAlt1Icon />}
+              onClick={() => setCreateOpen(true)}
+              blockedReason={readOnly ? writeHint : missingPermisoHint(manageAdmins, 'Gestionar los administradores')}
+            >
+              Nuevo admin
+            </Button>
+          </div>
         }
       />
 

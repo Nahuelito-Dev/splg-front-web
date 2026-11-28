@@ -687,6 +687,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/users/removed': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar las bajas de choferes y administradores de la empresa
+     * @description Incluye sólo cuentas dadas de baja de la distribuidora en contexto. `canRestore` usa la misma regla de autoridad del restore y además informa si el plan ya alcanzó su tope. En modo soporte es sólo lectura y no permite restaurar.
+     */
+    get: operations['UsersController_findRemoved'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/users/me/photo': {
     parameters: {
       query?: never;
@@ -2649,7 +2669,7 @@ export interface paths {
     put?: never;
     /**
      * Abrir la sesión después de ingresar con Firebase
-     * @description El paso de ingreso de las tres aplicaciones: se llama después del `signIn` de Firebase (y se puede llamar en cada arranque). Crea la sesión del dispositivo o reusa la que ya está abierta (una por `deviceId`; sin `deviceId`, una por usuario y aplicación), asienta el `Ingreso` en la auditoría (una vez por cada inicio de sesión de Firebase, no por cada llamada), sincroniza `email_verified` desde el token y devuelve el usuario. La sesión vence a los 30 días sin uso. Cupo: 20 por minuto.
+     * @description El paso de ingreso de las tres aplicaciones: se llama después del `signIn` de Firebase (y se puede llamar en cada arranque). Crea la sesión del dispositivo o reusa la que ya está abierta (una por `deviceId`; sin `deviceId`, una por usuario y aplicación), asienta el `Ingreso` en la auditoría (una vez por cada inicio de sesión de Firebase, no por cada llamada), sincroniza `email_verified` desde el token y devuelve el usuario. La sesión vence a los 30 días sin uso. Si el token es de Google, la app es la de clientes y la cuenta todavía no existe, responde 200 con `status: ONBOARDING_REQUIRED` (sin usuario ni sesión, con los datos del token en `profile`): la app completa el alta con `POST /v3/auth/registro/google` y vuelve a llamar acá. Cupo: 20 por minuto.
      */
     post: operations['AuthV3Controller_session'];
     delete?: never;
@@ -4897,6 +4917,26 @@ export interface paths {
      * @description Igual que `POST /auth/registro` pero con el consentimiento obligatorio (Ley 25.326): `acceptedTerms` y `acceptedPrivacy` en `true`, con las versiones vigentes. El consentimiento queda asentado (versión, fecha, IP y agente) en la misma transacción del alta. Después del alta se envía el correo de verificación, que no bloquea el uso de la cuenta.
      */
     post: operations['RegistroV3Controller_registrarCliente'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/auth/registro/google': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Registrarse como cliente con una cuenta de Google
+     * @description Se llama con el ID token de Firebase del ingreso con Google (`Authorization: Bearer`, `X-Client-Source: customer-app`) cuando `POST /v3/auth/session` respondió `ONBOARDING_REQUIRED`. El `uid` y el correo salen del token, nunca del cuerpo (que no los admite); `email_verified` queda en `true` sólo si el token lo trae. No crea la cuenta en Firebase (ya existe) ni manda correo de verificación. El consentimiento es el de `POST /v3/auth/registro` y se asienta en la misma transacción. Después de la `201` la app llama a `POST /v3/auth/session`. Cupo: 10 por minuto.
+     */
+    post: operations['RegistroV3Controller_registrarConGoogle'];
     delete?: never;
     options?: never;
     head?: never;
@@ -9199,7 +9239,7 @@ export interface paths {
     };
     /**
      * Hoja de ruta en PDF
-     * @description Número, fecha, chofer, patente, salida, paradas en orden (cliente, dirección, teléfono, franja, llegada, garrafas), totales y firma. Un borrador sale marcado como tal.
+     * @description Número, fecha, chofer, patente, salida, paradas en orden (cliente, dirección, teléfono, franja, llegada, garrafas), totales y firma. Un borrador sale marcado como tal. Con la hoja iniciada o cerrada suma el avance por parada (entregada, no entregada, pendiente, en camino o fuera de la hoja) y los intentos fallidos con su motivo.
      */
     get: operations['RouteSheetsController_pdf'];
     put?: never;
@@ -13931,6 +13971,38 @@ export interface components {
       /** @description Total de usuarios que cumplen el filtro */
       maxUsers: number;
     };
+    RemovedByUserDto: {
+      /** Format: uuid */
+      id: string;
+      fullName: Record<string, never> | null;
+    };
+    RemovedUserItemDto: {
+      /** Format: uuid */
+      id: string;
+      fullName: Record<string, never> | null;
+      email: Record<string, never> | null;
+      phoneNumber: Record<string, never> | null;
+      /** @enum {string} */
+      role: 'delivery' | 'admin';
+      photoUrl?: Record<string, never> | null;
+      /** Format: date-time */
+      removedAt: string;
+      removedBy: components['schemas']['RemovedByUserDto'] | null;
+      /** Format: uuid */
+      employeeId: Record<string, never> | null;
+      canRestore: boolean;
+      /** @example PLAN_LIMIT_REACHED */
+      restoreBlockedReason: Record<string, never> | null;
+    };
+    RemovedUsersPageDto: {
+      items: components['schemas']['RemovedUserItemDto'][];
+      /** @example 42 */
+      total: number;
+      /** @example 1 */
+      page: number;
+      /** @example 20 */
+      limit: number;
+    };
     CheckUserExistsDto: {
       /** @description Correo a consultar */
       email?: string;
@@ -16512,12 +16584,22 @@ export interface components {
        */
       expiresAt: string;
     };
+    PerfilDeGoogleDto: {
+      /** @example ana@gmail.com */
+      email: string;
+      /** @example Ana Pérez */
+      fullName: string | null;
+      photoUrl: string | null;
+    };
     SesionAbiertaDto: {
       /** @enum {string} */
-      status: 'AUTHENTICATED';
-      /** @description El usuario de la sesión: lo mismo que `GET /v3/auth/me`. */
-      user: components['schemas']['UserResponseDto'];
-      session: components['schemas']['SesionDelDispositivoDto'];
+      status: 'AUTHENTICATED' | 'ONBOARDING_REQUIRED';
+      /** @description El usuario de la sesión: lo mismo que `GET /v3/auth/me`. `null` con `ONBOARDING_REQUIRED`. */
+      user: components['schemas']['UserResponseDto'] | null;
+      /** @description `null` con `ONBOARDING_REQUIRED`: todavía no hay sesión. */
+      session: components['schemas']['SesionDelDispositivoDto'] | null;
+      /** @description Sólo con `ONBOARDING_REQUIRED`: los datos del token de Google para precargar el alta. */
+      profile?: components['schemas']['PerfilDeGoogleDto'];
     };
     CerrarSesionDto: {
       /**
@@ -19884,6 +19966,35 @@ export interface components {
        * @example 2026-11-17
        */
       privacyVersion?: string;
+    };
+    RegistrarClienteGoogleDto: {
+      /** @example +5493764000000 */
+      phone_number: string;
+      /** @description Ubicación inicial "lat,lng" */
+      lat_lang?: string;
+      /** @description Token FCM del dispositivo */
+      notification_token?: string;
+      /** @description Cliente: consumo promedio mensual (CU-143). Si se omite, el registro sigue igual y el dato queda vacío */
+      consumption?: components['schemas']['DeclareConsumptionDto'];
+      /** @description Tiene que ser `true`, si no: 400 `TERMS_NOT_ACCEPTED` */
+      acceptedTerms?: boolean;
+      /**
+       * @description Versión vigente de los términos (`TERMS_VERSION`); otra: 409 `TERMS_VERSION_OUTDATED`
+       * @example 2026-11-17
+       */
+      termsVersion?: string;
+      /** @description Tiene que ser `true`, si no: 400 `PRIVACY_NOT_ACCEPTED` */
+      acceptedPrivacy?: boolean;
+      /**
+       * @description Versión vigente de la política de privacidad (`PRIVACY_VERSION`); otra: 409 `PRIVACY_VERSION_OUTDATED`
+       * @example 2026-11-17
+       */
+      privacyVersion?: string;
+      /**
+       * @description Nombre completo (2 caracteres o más). Si falta se usa el nombre del token de Google; si tampoco lo trae, 400 `FULL_NAME_REQUIRED`
+       * @example Ana Pérez
+       */
+      full_name?: string;
     };
     GrantEmployeeAccountDto: {
       /** @example ana@correo.com */
@@ -32624,6 +32735,55 @@ export interface operations {
       };
       /** @description Email o teléfono ya en uso */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  UsersController_findRemoved: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+        page?: number;
+        /** @description Texto a buscar */
+        term?: string;
+        role?: 'delivery' | 'admin';
+        /** @description Nombre, correo o teléfono. Los comodines de SQL se buscan literalmente. */
+        search?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RemovedUsersPageDto'];
+        };
+      };
+      /** @description Parámetros de consulta inválidos */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar el personal (`personal.gestionar`) ni para gestionar los administradores (`administradores.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -47996,6 +48156,64 @@ export interface operations {
         content?: never;
       };
       /** @description Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`; el cuerpo trae `currentVersion`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Demasiadas altas seguidas */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RegistroV3Controller_registrarConGoogle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RegistrarClienteGoogleDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserResponseDto'];
+        };
+      };
+      /** @description Datos inválidos (teléfono, campos de más como `email` o `password`); sin nombre en el cuerpo ni en el token (`FULL_NAME_REQUIRED`); no aceptó los términos o la privacidad (`TERMS_NOT_ACCEPTED`, `PRIVACY_NOT_ACCEPTED`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido, la aplicación no es la de clientes o el rol de la cuenta no es de cliente (`INVALID_CLIENT_SOURCE_ROLE`), cuenta bloqueada (`ACCOUNT_BLOCKED`) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El token no es de Google (`GOOGLE_PROVIDER_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta de Google ya está registrada (`ALREADY_REGISTERED`); el correo ya tiene una cuenta, con contraseña o dada de baja (`EMAIL_ALREADY_REGISTERED`); teléfono ya en uso; versión de los legales que no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`) */
       409: {
         headers: {
           [name: string]: unknown;

@@ -107,6 +107,7 @@ const Distributors = lazyPage(() => import('../pages/Distributors/Distributors')
 const DistributorForm = lazyPage(() => import('../pages/Distributors/DistributorForm'), 'DistributorForm');
 const DistributorDetails = lazyPage(() => import('../pages/Distributors/DistributorDetails'), 'DistributorDetails');
 const Admins = lazyPage(() => import('../pages/Admins/Admins'), 'Admins');
+const RemovedStaff = lazyPage(() => import('../pages/RemovedStaff/RemovedStaff'), 'RemovedStaff');
 const AdminDetails = lazyPage(() => import('../pages/Admins/AdminDetails'), 'AdminDetails');
 const StaffRoles = lazyPage(() => import('../pages/StaffRoles/StaffRoles'), 'StaffRoles');
 const Ratings = lazyPage(() => import('../pages/Ratings/Ratings'), 'Ratings');
@@ -208,6 +209,7 @@ export const DashboardRoutes = () => {
           <Route path="notifications" element={<Notifications />} />
           <Route path="admins" element={<Admins />} />
           <Route path="admins/:id" element={<AdminDetails />} />
+          <Route path="staff/removed" element={<RemovedStaff />} />
 
           {/* «Accesos de soporte»: sólo el admin de la empresa (la API se lo niega al administrador general) */}
           <Route element={<RequireCompanyAdmin />}>

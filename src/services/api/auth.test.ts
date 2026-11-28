@@ -32,6 +32,14 @@ describe('openSession', () => {
     );
   });
 
+  it('un ingreso sin usuario (alta de cliente con Google pendiente) no entra al panel', async () => {
+    http.post.mockResolvedValue({
+      data: { status: 'ONBOARDING_REQUIRED', user: null, session: null, profile: { email: 'x@mail.com' } },
+    });
+
+    await expect(openSession()).rejects.toMatchObject({ status: 403 });
+  });
+
   it('ya no lee la cuenta por correo (`/users/email/:email`)', async () => {
     http.post.mockResolvedValue({ data: { user: user('super_admin') } });
 
