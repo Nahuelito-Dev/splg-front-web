@@ -1,20 +1,15 @@
-## v2.4.0 - 2026-11-26
+## v2.5.0 - 2026-11-29
 
 ### Funcionalidades
 
-- **seguridad:** ✨ la misma política de contraseña del back en los formularios del panel (7ec0c47)
-- **recupero:** ✨ riesgo del cliente en el caso y en su ficha, y el retiro aprovechando la hoja (8e6ae78)
-- **despacho:** ✨ choferes a medir por calle y el orden por calle en «Cómo viene el despacho» (fbdc26d)
-- **recompra:** ✨ ajuste de cada cliente y hora del aviso en las próximas recompras y en su ficha (815b294)
-- **hoja-de-ruta:** ✨ tiempo de atención por parada sugerido y vigente, con el modo fijo o aprendido (711c942)
-- **despacho:** ✨ método de asignación en «Cómo viene el despacho» y en el detalle del pedido (bca4791)
-- **avisos:** ✨ pantalla «Avisos enviados» y avisos del pedido en su detalle (ee75693)
-- **reportes:** ✨ utilización por vehículo con desglose de costos, gráfico y CSV (0813227)
-- **reportes:** ✨ resumen y ventas por chofer por GraphQL, con los mismos efectos de error que REST (98ea026)
-- **pedidos:** ✨ visitas fallidas: listado con filtros, historial de visitas en el pedido y fijar la nueva visita (a6ae9ba)
-- **pagos:** ✨ el panel deja de ofrecer la transferencia en configuración, cobros y reservas; salida para cerrar pedidos viejos (6f12e25)
+- **auth:** ✨ sesión única en el panel (X-Session-Id y salida por sesión reemplazada) (b9e6d35)
+- **plataforma:** ✨ suspender, reactivar y pasar a prueba empresas con motivo, historial y aviso de empresa suspendida (6b282a7)
+- **panel:** ✨ pantalla de choferes y administradores dados de baja con su restauración (56a53ae)
+- **panel:** ✨ veto de clientes, deshacer la baja de choferes y admins y mensajes de tope y restauración (1611644)
+- **auth:** ✨ el login abre la sesión en la API y el logout la cierra (1d67b54)
 
 ### Correcciones
 
-- **reportes:** 🐛 tipos de utilización generados, costo/km una sola vez y sin la transferencia en el texto (7991765)
+- **panel:** 🐛 Content-Security-Policy del hosting y métricas del chat sin desborde a 320 px (adc1c81)
+- **panel:** 🐛 error de clientes ante 403 en el alta telefónica, casilla sin achicarse, tabla oculta de métricas sin desborde y tests con reloj fijo (2725cc3)
 
