@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Ban, Building2, CircleCheck, LogIn, Pencil, Trash2 } from 'lucide-react';
+import { Ban, Building2, CircleCheck, FlaskConical, LogIn, Pencil, Trash2 } from 'lucide-react';
 import {
   AuditHistoryLink,
   Badge,
@@ -22,18 +22,22 @@ import { errorMessage } from '../../services/api/errors';
 import type { CompanyProfile } from '../../services/api/types';
 import { usePlatformCompany, useSetCompanyOwnedByPlatform } from '../../services/queries/platformConsole';
 import { confirm, notify } from '../../utils/notifications';
-import { DISTRIBUTOR_STATUS, labelOf } from '../../utils/statusLabels';
 import { OwnedBadge } from '../Platform/components/OwnedBadge';
 import { CompanyAdminsTab } from './components/CompanyAdminsTab';
 import { CompanyDataTab } from './components/CompanyDataTab';
+import { CompanyStatusTab } from './components/CompanyStatusTab';
 import { CompanySupportTab } from './components/CompanySupportTab';
 import { CompanyUsageTab } from './components/CompanyUsageTab';
+import { stateLabel, statusActionsOf } from './companyStatus';
+import { useCompanyStatusChange } from './useCompanyStatusChange';
 import { useDistributorActions } from './useDistributorActions';
 import { useEnterOwnedCompany } from '../Platform/useEnterOwnedCompany';
 import { CompanyModulesList } from '../Platform/Modules/CompanyModulesList';
 
 const TABS_ID = 'company';
-const TAB_KEYS = ['data', 'modules', 'usage', 'admins', 'support'];
+const TAB_KEYS = ['data', 'status', 'modules', 'usage', 'admins', 'support'];
+
+const STATUS_ICON = { suspended: <Ban />, active: <CircleCheck />, trial: <FlaskConical /> } as const;
 
 /** Marcar o desmarcar la empresa propia, con confirmación; el rechazo de la API queda a la vista. */
 const useOwnedToggle = () => {
@@ -82,7 +86,8 @@ export const DistributorDetails = () => {
   const { data: detail, isPending, error, refetch } = usePlatformCompany(isSuperAdmin ? id : undefined, range);
   const company = detail?.company;
   useCrumbLeaf(company?.name, goBack);
-  const { toggleStatus, remove } = useDistributorActions({ onDeleted: () => navigate('/distributors') });
+  const { remove } = useDistributorActions({ onDeleted: () => navigate('/distributors') });
+  const statusChange = useCompanyStatusChange();
   const owned = useOwnedToggle();
   const enterOwned = useEnterOwnedCompany();
 
@@ -116,9 +121,12 @@ export const DistributorDetails = () => {
           disabled: owned.busy,
           onClick: () => void owned.toggle(company),
         },
-        company.status === 'active'
-          ? { label: 'Suspender', icon: <Ban />, onClick: () => void toggleStatus(company) }
-          : { label: 'Activar', icon: <CircleCheck />, onClick: () => void toggleStatus(company) },
+        ...statusActionsOf(company).map((action) => ({
+          label: action.label,
+          icon: STATUS_ICON[action.target],
+          ...(action.danger ? { tone: 'danger' as const } : {}),
+          onClick: () => statusChange.request(company, action.target),
+        })),
         { label: 'Dar de baja', icon: <Trash2 />, tone: 'danger' as const, onClick: () => void remove(company) },
       ]
     : [];
@@ -126,6 +134,7 @@ export const DistributorDetails = () => {
   const tabs = detail
     ? [
         { id: 'data', label: 'Datos' },
+        { id: 'status', label: 'Estados' },
         { id: 'modules', label: 'Plan y módulos' },
         { id: 'usage', label: 'Uso' },
         { id: 'admins', label: 'Admins', count: detail.admins.length },
@@ -141,7 +150,7 @@ export const DistributorDetails = () => {
         badges={
           company && (
             <>
-              <Badge label={labelOf(DISTRIBUTOR_STATUS, company.status)} />
+              <Badge label={stateLabel(company)} />
               {company.ownedByPlatform && <OwnedBadge />}
             </>
           )
@@ -149,6 +158,8 @@ export const DistributorDetails = () => {
         actions={headerPrimary}
         secondaryActions={headerSecondary}
       />
+
+      {statusChange.dialog}
 
       {owned.error && (
         <div
@@ -174,6 +185,8 @@ export const DistributorDetails = () => {
           <div {...tabPanelProps(TABS_ID, tab)}>
             {tab === 'modules' ? (
               <CompanyModulesList companyId={detail.company.id} companyName={detail.company.name} />
+            ) : tab === 'status' ? (
+              <CompanyStatusTab companyId={detail.company.id} />
             ) : tab === 'usage' ? (
               <CompanyUsageTab detail={detail} range={range} onRangeChange={setRange} />
             ) : tab === 'admins' ? (

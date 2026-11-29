@@ -27,7 +27,13 @@ const setup = (isOnline: boolean) => {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <SocketContext.Provider
-        value={{ isOnline: net.online, subscribe: subscribe as never, emit: vi.fn(), request: vi.fn() }}
+        value={{
+          isOnline: net.online,
+          subscribe: subscribe as never,
+          emit: vi.fn(),
+          request: vi.fn(),
+          reconnect: vi.fn(() => false),
+        }}
       >
         {children}
       </SocketContext.Provider>

@@ -548,6 +548,46 @@ describe('403 MODULE_DISABLED: un módulo que la plataforma no le habilitó a la
   });
 });
 
+describe('403 COMPANY_SUSPENDED: la plataforma suspendió la empresa', () => {
+  const fail = (status: number, data: unknown) => (cfg: InternalAxiosRequestConfig) =>
+    Promise.reject(
+      Object.assign(new Error(String(status)), {
+        isAxiosError: true,
+        config: cfg,
+        response: { status, data, headers: {}, config: cfg },
+      }),
+    );
+  const suspended = fail(403, { code: 'COMPANY_SUSPENDED', message: 'Empresa suspendida' });
+
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('token', 'el-token');
+    getCurrentIdToken.mockReset().mockResolvedValue(null);
+    clearCache.mockReset();
+    vi.mocked(store.dispatch).mockClear();
+    authRole.value = 'admin';
+  });
+
+  it('en cualquier pedido del admin avisa a la app, deja el error al llamador y no cierra la sesión', async () => {
+    await expect(http.get('/orders', { adapter: suspended })).rejects.toThrow('403');
+    expect(store.dispatch).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(store.dispatch).mock.calls[0]?.[0]).toMatchObject({ type: 'auth/companySuspended' });
+    expect(clearCache).not.toHaveBeenCalled();
+    expect(logOutFirebase).not.toHaveBeenCalled();
+  });
+
+  it('el administrador general no lo toma como propio, y otro 403 tampoco', async () => {
+    authRole.value = 'super_admin';
+    await expect(http.get('/orders', { adapter: suspended })).rejects.toThrow('403');
+    authRole.value = 'admin';
+    await expect(
+      http.get('/orders', { adapter: fail(403, { code: 'PERMISSION_DENIED', message: 'Sin permiso' }) }),
+    ).rejects.toThrow('403');
+    expect(store.dispatch).not.toHaveBeenCalled();
+    authRole.value = 'super_admin';
+  });
+});
+
 describe('Sentry: qué fallas de la API se reportan', () => {
   const failWith =
     (status: number | undefined, headers: Record<string, string> = {}) =>

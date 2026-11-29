@@ -16,13 +16,14 @@ import { RequestSupportModal } from '../../common/support/RequestSupportModal';
 import type { CompanyListItem } from '../../services/api/types';
 import { usePlatformCompanies } from '../../services/queries/platformConsole';
 import { DistributorsTable } from './components/DistributorsTable';
+import { useCompanyStatusChange } from './useCompanyStatusChange';
 import { useDistributorActions } from './useDistributorActions';
 import { useEnterOwnedCompany } from '../Platform/useEnterOwnedCompany';
 import { companyFilterChips, EMPTY_COMPANY_FILTERS, type CompanyFilters } from './companyFilters';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'Todas' },
-  { value: 'active', label: 'Activas' },
+  { value: 'active', label: 'Activas y en prueba' },
   { value: 'suspended', label: 'Suspendidas' },
 ];
 
@@ -52,7 +53,8 @@ export const Distributors = () => {
     offset: pagination.page * pagination.pageSize,
   });
   const navigate = useNavigate();
-  const { toggleStatus, remove } = useDistributorActions();
+  const { remove } = useDistributorActions();
+  const statusChange = useCompanyStatusChange();
   const enterOwned = useEnterOwnedCompany();
   const chips = companyFilterChips(filters);
 
@@ -112,11 +114,12 @@ export const Distributors = () => {
             onEnterOwned={enterOwned}
             onView={(company) => navigate(`/distributors/${company.id}`, { state: FROM_LIST_STATE })}
             onEdit={(company) => navigate(`/distributors/${company.id}/edit`)}
-            onToggleStatus={(company) => void toggleStatus(company)}
+            onChangeStatus={statusChange.request}
             onDelete={(company) => void remove(company)}
           />
         )}
       </Card>
+      {statusChange.dialog}
       <RequestSupportModal
         open={supportFor !== null}
         onClose={() => setSupportFor(null)}

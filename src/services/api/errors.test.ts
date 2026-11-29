@@ -193,3 +193,30 @@ describe('toApiErrorFromBlob', () => {
     expect(error.messages).toEqual(['email inválido']);
   });
 });
+
+describe('empresa suspendida y cambios de estado', () => {
+  it('el 403 COMPANY_SUSPENDED se reconoce y se dice en castellano', () => {
+    const error = toApiError(axiosError(403, { message: 'Company suspended', code: 'COMPANY_SUSPENDED' }));
+    expect(error.companySuspended).toBe(true);
+    expect(errorMessage(error)).toBe('Tu empresa está suspendida. Escribile a OrixTech');
+    expect(toApiError(axiosError(403, { message: 'no', code: 'PERMISSION_DENIED' })).companySuspended).toBe(false);
+  });
+
+  it('los 409 del cambio de estado salen en castellano por su código', () => {
+    for (const code of [
+      'COMPANY_STATUS_UNCHANGED',
+      'COMPANY_STATUS_TRANSITION_INVALID',
+      'COMPANY_STATUS_NOT_MANAGEABLE',
+      'PLATFORM_COMPANY_CANNOT_BE_SUSPENDED',
+    ]) {
+      const error = toApiError(axiosError(409, { message: 'english', code }));
+      expect(errorMessage(error)).toBe(ACCOUNT_RULE_MESSAGES[code]);
+      expect(errorMessage(error)).not.toBe('english');
+    }
+  });
+
+  it('el 503 COMPANY_STATUS_CACHE_UNAVAILABLE sale en castellano', () => {
+    const error = toApiError(axiosError(503, { message: 'x', code: 'COMPANY_STATUS_CACHE_UNAVAILABLE' }));
+    expect(errorMessage(error)).toBe('No se pudo aplicar el cambio ahora, probá de nuevo en un momento');
+  });
+});

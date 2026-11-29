@@ -1,9 +1,10 @@
 import { Suspense } from 'react';
-import { Navigate, Route } from 'react-router-dom';
+import { Navigate, Route, useLocation } from 'react-router-dom';
 import { SentryRoutes } from '../observability/routing';
 import { DashboardLayout } from '../common/layout';
 import { RouteProgressBar } from '../common/layout/RouteProgressBar';
 import { LoadingState } from '../common/components/ui';
+import { CompanySuspended } from '../common/support/CompanySuspended';
 import { RequireCompanyAdmin, RequireCompanyScope } from '../common/components/RequireCompanyScope';
 import { RequireModule } from '../common/components/RequireModule';
 import { RequirePermiso } from '../common/components/RequirePermiso';
@@ -183,10 +184,15 @@ export const DashboardRoutes = () => {
   useSupportEndedEvent(isSuperAdminRole);
   const { loaded, active } = useSupportSession();
   const owned = useOwnedCompany();
+  const companySuspended = useAppSelector((state) => state.auth.companySuspended);
+  const { pathname } = useLocation();
 
   // El administrador general no ve nada hasta saber si está en modo soporte: si no, el panel mostraría un instante la
   // plataforma (o la empresa) equivocada y pediría datos sin la sesión.
   if (isSuperAdminRole && !loaded) return <CheckingAuth />;
+
+  // La empresa del admin está suspendida: todo responde 403 salvo el chat y los tickets con la plataforma (`/support`).
+  if (role === 'admin' && companySuspended && !pathname.startsWith('/support')) return <CompanySuspended />;
 
   return (
     // Al entrar o salir del modo soporte o de la empresa propia se monta todo de nuevo: ninguna pantalla conserva datos

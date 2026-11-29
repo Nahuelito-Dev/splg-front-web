@@ -49,7 +49,14 @@ vi.mock('../Platform/Modules/CompanyModulesList', () => ({
   ),
 }));
 vi.mock('./useDistributorActions', () => ({
-  useDistributorActions: () => ({ toggleStatus: vi.fn(), remove: vi.fn() }),
+  useDistributorActions: () => ({ remove: vi.fn() }),
+}));
+const requestStatus = vi.hoisted(() => vi.fn());
+vi.mock('./useCompanyStatusChange', () => ({
+  useCompanyStatusChange: () => ({ request: requestStatus, dialog: null }),
+}));
+vi.mock('./components/CompanyStatusTab', () => ({
+  CompanyStatusTab: ({ companyId }: { companyId: string }) => <p>Línea de tiempo de {companyId}</p>,
 }));
 vi.mock('../../utils/notifications', () => ({
   confirm: vi.fn(() => Promise.resolve(state.confirmed)),
@@ -193,5 +200,42 @@ describe('Ficha de la empresa (plataforma)', () => {
     render();
     expect(screen.getByText('Sin acceso')).toBeInTheDocument();
     expect(state.params).toHaveBeenCalledWith(undefined, expect.anything());
+  });
+
+  it('«Estados» muestra la línea de tiempo de la empresa y se abre directo por la URL', () => {
+    render();
+    fireEvent.click(screen.getByRole('tab', { name: 'Estados' }));
+    expect(screen.getByText('Línea de tiempo de c-gas')).toBeInTheDocument();
+    cleanup();
+    render('/distributors/c-gas?tab=status');
+    expect(screen.getByText('Línea de tiempo de c-gas')).toBeInTheDocument();
+  });
+
+  it('activa: «Suspender» y «Pasar a prueba» abren el diálogo con el estado elegido', () => {
+    state.detail = ok(companyDetail({ subscriptionStatus: 'active' }));
+    render();
+    expect(screen.getByText('Activa', { selector: 'span' })).toBeInTheDocument();
+    openMenuItem('Suspender');
+    expect(requestStatus).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'c-gas' }), 'suspended');
+    openMenuItem('Pasar a prueba');
+    expect(requestStatus).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'c-gas' }), 'trial');
+  });
+
+  it('suspendida: chip «Suspendida», «Reactivar» y «Pasar a prueba», sin «Suspender»', () => {
+    state.detail = ok(companyDetail({ status: 'suspended', subscriptionStatus: 'suspended' }));
+    render();
+    expect(screen.getByText('Suspendida', { selector: 'span' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones' }));
+    expect(screen.queryByRole('menuitem', { name: 'Suspender' })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Pasar a prueba' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reactivar' }));
+    expect(requestStatus).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'c-gas' }), 'active');
+  });
+
+  it('la empresa propia no ofrece «Suspender»', () => {
+    state.detail = ok(companyDetail({ ownedByPlatform: true, subscriptionStatus: 'active' }));
+    render();
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones' }));
+    expect(screen.queryByRole('menuitem', { name: 'Suspender' })).not.toBeInTheDocument();
   });
 });

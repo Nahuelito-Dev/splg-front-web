@@ -1,7 +1,9 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import {
+  changeCompanyStatus,
   getCompanyScheduledTasks,
+  getCompanyStatusHistory,
   getDocumentReadingUsage,
   getPlatformCompany,
   getPlatformOverview,
@@ -14,7 +16,7 @@ import {
   type PlatformCompaniesParams,
   type PlatformRangeParams,
 } from '../api/platformConsole';
-import type { PlatformScheduledTasksBody } from '../api/types';
+import type { ChangeCompanyStatusBody, PlatformScheduledTasksBody } from '../api/types';
 import { queryKeys } from './queryKeys';
 
 const keys = queryKeys.platformConsole;
@@ -122,3 +124,34 @@ export const usePlatformActivity = (params: PlatformActivityParams) =>
     queryFn: () => listPlatformActivity(params),
     placeholderData: keepPreviousData,
   });
+
+/** El tamaño de página de la línea de tiempo de estados de la ficha. */
+export const STATUS_HISTORY_PAGE = 10;
+
+/** La línea de tiempo de estados de una empresa, de a páginas: `fetchNextPage` trae los cambios más viejos. */
+export const useCompanyStatusHistory = (companyId: string | undefined) =>
+  useInfiniteQuery({
+    queryKey: [...keys.all, 'status-history', companyId ?? ''] as const,
+    queryFn: ({ pageParam }) =>
+      getCompanyStatusHistory(companyId ?? '', { limit: STATUS_HISTORY_PAGE, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last) => {
+      const next = last.offset + last.items.length;
+      return next < last.total && last.items.length > 0 ? next : undefined;
+    },
+    enabled: Boolean(companyId),
+  });
+
+/** Suspender, reactivar o pasar a prueba: refresca listados, fichas y la línea de tiempo (todo cuelga de `platformConsole`). */
+export const useChangeCompanyStatus = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: ChangeCompanyStatusBody & { id: string }) => changeCompanyStatus(id, body),
+    // También en el error: un 409 por estado desactualizado se arregla mostrando el estado de ahora.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.distributors.all }),
+      ]),
+  });
+};

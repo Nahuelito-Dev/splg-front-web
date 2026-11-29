@@ -12,6 +12,9 @@ interface ErrorBody {
 /** Código del 403 de un módulo no habilitado (`ModuloGuard` del back, DISENO-PLATAFORMA-ORIXTECH §5.8). */
 export const MODULE_DISABLED_CODE = 'MODULE_DISABLED';
 
+/** Código del 403 de una empresa suspendida por la plataforma (también viaja en el socket). */
+export const COMPANY_SUSPENDED_CODE = 'COMPANY_SUSPENDED';
+
 /** Lo que se le dice a la empresa cuando llega un `MODULE_DISABLED` (§5.8). */
 export const MODULE_DISABLED_MESSAGE = 'Esta función no está disponible para tu empresa';
 
@@ -49,6 +52,11 @@ export class ApiError extends Error {
   /** 403 `MODULE_DISABLED`: la función es de un módulo que la plataforma no le habilitó a la empresa. */
   get moduleDisabled(): boolean {
     return this.status === 403 && this.code === MODULE_DISABLED_CODE;
+  }
+
+  /** 403 `COMPANY_SUSPENDED`: la plataforma suspendió la empresa de quien pide. */
+  get companySuspended(): boolean {
+    return this.status === 403 && this.code === COMPANY_SUSPENDED_CODE;
   }
 
   /** 429: el back limita las consultas por minuto (p. ej. `POST /users/check-exists`, 10 por IP). */
@@ -104,6 +112,13 @@ export const ACCOUNT_RULE_MESSAGES: Readonly<Record<string, string>> = {
   USER_RESTORE_CONFLICT: 'El correo o el teléfono de esta cuenta ya los usa otra cuenta activa: no se puede restaurar',
   AUTH_PROVIDER_UNAVAILABLE:
     'No se pudo habilitar la cuenta de acceso (el servicio de ingreso no respondió). La cuenta sigue dada de baja: reintentá en un momento',
+  COMPANY_SUSPENDED: 'Tu empresa está suspendida. Escribile a OrixTech',
+  COMPANY_STATUS_UNCHANGED: 'La empresa ya estaba en ese estado: se actualizó la información',
+  COMPANY_STATUS_TRANSITION_INVALID: 'Ese cambio de estado no está permitido desde el estado actual de la empresa',
+  COMPANY_STATUS_NOT_MANAGEABLE:
+    'El estado de esta empresa lo maneja la facturación (deuda, restricción o baja): no se cambia desde acá',
+  COMPANY_STATUS_CACHE_UNAVAILABLE: 'No se pudo aplicar el cambio ahora, probá de nuevo en un momento',
+  PLATFORM_COMPANY_CANNOT_BE_SUSPENDED: 'La empresa propia de la plataforma no se puede suspender',
   AUTH_ACCOUNT_MISSING:
     'La cuenta de acceso ya no existe en el servicio de ingreso: no se puede restaurar. Hay que dar de alta a la persona de nuevo',
 };

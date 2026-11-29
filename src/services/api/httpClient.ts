@@ -1,14 +1,14 @@
 import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { env } from '../../config/env';
 import { store } from '../../store/store';
-import { logOut } from '../../store/auth';
+import { companySuspended, logOut } from '../../store/auth';
 import { SUPPORT_SESSION_GONE_CODES, SUPPORT_SESSION_HEADER, supportMode } from './supportMode';
 import { OWNED_COMPANY_GONE_CODE, OWNED_COMPANY_HEADER, ownedCompany } from './ownedCompany';
 import { getCurrentIdToken, logOutFirebase } from '../../firebase/providers';
 import { esErrorDeSesion, SESSION_EXPIRED_MESSAGE } from '../../firebase/sessionErrors';
 import { queryClient } from '../queries/queryClient';
 import { queryKeys } from '../queries/queryKeys';
-import { MODULE_DISABLED_CODE, toApiError } from './errors';
+import { COMPANY_SUSPENDED_CODE, MODULE_DISABLED_CODE, toApiError } from './errors';
 import { reportApiError } from '../../observability/apiErrors';
 
 // Axios no trae estas opciones: las agregan `skipSupportSession` y `public` (ver `attachAuthHeaders`).
@@ -165,6 +165,10 @@ export const handleApiError = async (error: unknown): Promise<AxiosResponse> => 
     // esconden enseguida (sin esperar al próximo refresco).
     if (status === 403 && code === MODULE_DISABLED_CODE) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.companyModules.all });
+    }
+    // La plataforma suspendió la empresa del admin: no es un error de la pantalla ni cierra la sesión, el panel lo dice.
+    if (status === 403 && code === COMPANY_SUSPENDED_CODE && store.getState().auth.role === 'admin') {
+      store.dispatch(companySuspended());
     }
     if (status === 401) {
       // Con el token recién renovado, el 401 no es vencimiento (cuenta bloqueada, distribuidora inválida, rol): se muestra el motivo de la API.

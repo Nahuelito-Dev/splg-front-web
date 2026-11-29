@@ -16,7 +16,11 @@ vi.mock('../../services/queries/platformConsole', () => ({
 const enterOwned = vi.hoisted(() => vi.fn());
 vi.mock('../Platform/useEnterOwnedCompany', () => ({ useEnterOwnedCompany: () => enterOwned }));
 vi.mock('./useDistributorActions', () => ({
-  useDistributorActions: () => ({ toggleStatus: vi.fn(), remove: vi.fn() }),
+  useDistributorActions: () => ({ remove: vi.fn() }),
+}));
+const requestStatus = vi.hoisted(() => vi.fn());
+vi.mock('./useCompanyStatusChange', () => ({
+  useCompanyStatusChange: () => ({ request: requestStatus, dialog: null }),
 }));
 
 import { Distributors } from './Distributors';
@@ -109,5 +113,60 @@ describe('Distribuidoras (plataforma)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Más acciones de Distribuidora Demo' }));
     expect(screen.getByRole('menuitem', { name: 'Pedir acceso de soporte' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Entrar a la empresa' })).not.toBeInTheDocument();
+  });
+
+  it('activa: ofrece «Pasar a prueba» y «Suspender» (sin «Activar»), y elegir abre el diálogo con ese estado', () => {
+    const company = companyItem({ subscriptionStatus: 'active' });
+    state.list = page([company]);
+    renderPage(<Distributors />, { url: '/distributors' });
+    expect(screen.getByText('Activa')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones de Distribuidora Demo' }));
+    expect(screen.queryByRole('menuitem', { name: 'Reactivar' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Suspender' }));
+    expect(requestStatus).toHaveBeenCalledWith(company, 'suspended');
+  });
+
+  it('en prueba: chip «En prueba», con «Pasar a activa» y «Suspender»', () => {
+    state.list = page([companyItem({ subscriptionStatus: 'trial' })]);
+    renderPage(<Distributors />, { url: '/distributors' });
+    expect(screen.getByText('En prueba')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones de Distribuidora Demo' }));
+    expect(screen.getByRole('menuitem', { name: 'Pasar a activa' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Suspender' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Pasar a prueba' })).not.toBeInTheDocument();
+  });
+
+  it('suspendida: chip «Suspendida», con «Reactivar» y «Pasar a prueba», sin «Suspender»', () => {
+    const company = companyItem({ status: 'suspended', subscriptionStatus: 'suspended' });
+    state.list = page([company]);
+    renderPage(<Distributors />, { url: '/distributors' });
+    expect(screen.getByText('Suspendida')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones de Distribuidora Demo' }));
+    expect(screen.queryByRole('menuitem', { name: 'Suspender' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reactivar' }));
+    expect(requestStatus).toHaveBeenCalledWith(company, 'active');
+  });
+
+  it('la empresa propia no muestra «Suspender» y una de facturación no ofrece cambios de estado', () => {
+    state.list = page([
+      companyItem({ id: 'c-own', name: 'Prueba', ownedByPlatform: true, subscriptionStatus: 'active' }),
+      companyItem({ id: 'c-debt', name: 'Con deuda SA', subscriptionStatus: 'past_due' }),
+    ]);
+    renderPage(<Distributors />, { url: '/distributors' });
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones de Prueba' }));
+    expect(screen.queryByRole('menuitem', { name: 'Suspender' })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Pasar a prueba' })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(screen.getByText('Con deuda')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones de Con deuda SA' }));
+    expect(screen.queryByRole('menuitem', { name: /Suspender|Reactivar|Pasar a/ })).not.toBeInTheDocument();
+  });
+
+  it('el filtro «Activas y en prueba» lo dice a propósito y la empresa en prueba conserva su chip', () => {
+    state.list = page([companyItem({ subscriptionStatus: 'trial' })]);
+    renderPage(<Distributors />, { url: '/distributors?status=active' });
+    expect(screen.getAllByText('Activas y en prueba').length).toBeGreaterThan(0);
+    expect(screen.getByText('En prueba')).toBeInTheDocument();
+    expect(state.params).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'active' }));
   });
 });

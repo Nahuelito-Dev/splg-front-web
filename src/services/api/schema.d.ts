@@ -2669,7 +2669,7 @@ export interface paths {
     put?: never;
     /**
      * Abrir la sesión después de ingresar con Firebase
-     * @description El paso de ingreso de las tres aplicaciones: se llama después del `signIn` de Firebase (y se puede llamar en cada arranque). Crea la sesión del dispositivo o reusa la que ya está abierta (una por `deviceId`; sin `deviceId`, una por usuario y aplicación), asienta el `Ingreso` en la auditoría (una vez por cada inicio de sesión de Firebase, no por cada llamada), sincroniza `email_verified` desde el token y devuelve el usuario. La sesión vence a los 30 días sin uso. Si el token es de Google, la app es la de clientes y la cuenta todavía no existe, responde 200 con `status: ONBOARDING_REQUIRED` (sin usuario ni sesión, con los datos del token en `profile`): la app completa el alta con `POST /v3/auth/registro/google` y vuelve a llamar acá. Cupo: 20 por minuto.
+     * @description El paso de ingreso de las tres aplicaciones: se llama después del `signIn` de Firebase (y se puede llamar en cada arranque). Crea la sesión del dispositivo o reusa la que ya está abierta (una por `deviceId`; sin `deviceId`, una por usuario y aplicación), asienta el `Ingreso` en la auditoría (una vez por cada inicio de sesión de Firebase, no por cada llamada), sincroniza `email_verified` desde el token y devuelve el usuario. La sesión vence a los 30 días sin uso. Un rechazo con un token verificado (cuenta bloqueada, rol que no es de la aplicación, usuario inexistente…) queda asentado como «Ingreso fallido» en la auditoría (con tope: uno cada 10 minutos por cuenta y motivo). Si el token es de Google, la app es la de clientes y la cuenta todavía no existe, responde 200 con `status: ONBOARDING_REQUIRED` (sin usuario ni sesión, con los datos del token en `profile`): la app completa el alta con `POST /v3/auth/registro/google` y vuelve a llamar acá. Cupo: 20 por minuto.
      */
     post: operations['AuthV3Controller_session'];
     delete?: never;
@@ -12591,6 +12591,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/platform/companies/{id}/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Suspender, reactivar o pasar a prueba una empresa
+     * @description Transiciones: `active` ↔ `trial`, `active` → `suspended`, `trial` → `suspended`, `suspended` → `active` | `trial`. Con motivo; queda en el historial (`GET …/status-history`) y en la auditoría. Suspendida, la empresa no opera: su personal y sus clientes reciben 403 `COMPANY_SUSPENDED` en la request siguiente (salvo el chat y los tickets con la plataforma y los accesos de soporte) y se cortan sus conexiones de tiempo real; el administrador general la sigue viendo en modo soporte, en sólo lectura.
+     */
+    post: operations['CompanyStatusController_cambiar'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/companies/{id}/status-history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Historial de estados de una empresa
+     * @description Del más nuevo al más viejo: estado anterior y nuevo, motivo, actor (id y nombre al momento del cambio; id `null` en lo que dejó la migración) y fecha. `total` cuenta todos los cambios, aunque la página venga vacía.
+     */
+    get: operations['CompanyStatusController_historial'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v2/platform/traces/{traceId}': {
     parameters: {
       query?: never;
@@ -16816,8 +16856,6 @@ export interface components {
       /** @example contacto@demo.splg.app */
       email?: string;
       phone?: string;
-      /** @enum {string} */
-      status?: 'active' | 'suspended';
       plan?: string;
     };
     ExpressConfigResponseDto: {
@@ -23571,7 +23609,8 @@ export interface components {
         | 'assistant_ai_sweep'
         | 'chat_attachment_scan'
         | 'chat_inactivity_close'
-        | 'chat_auto_assign';
+        | 'chat_auto_assign'
+        | 'user_session_expiry';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -23651,7 +23690,8 @@ export interface components {
         | 'assistant_ai_sweep'
         | 'chat_attachment_scan'
         | 'chat_inactivity_close'
-        | 'chat_auto_assign';
+        | 'chat_auto_assign'
+        | 'user_session_expiry';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -23760,7 +23800,8 @@ export interface components {
         | 'assistant_ai_sweep'
         | 'chat_attachment_scan'
         | 'chat_inactivity_close'
-        | 'chat_auto_assign';
+        | 'chat_auto_assign'
+        | 'user_session_expiry';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -29061,6 +29102,16 @@ export interface components {
       /** Format: date-time */
       generatedAt: string;
     };
+    CompanyLastStatusChangeDto: {
+      /**
+       * @description Estado al que pasó
+       * @enum {string}
+       */
+      status: 'trial' | 'active' | 'past_due' | 'restricted' | 'suspended' | 'cancelled';
+      reason: string;
+      /** Format: date-time */
+      at: string;
+    };
     CompanyListItemDto: {
       /** Format: uuid */
       id: string;
@@ -29072,6 +29123,13 @@ export interface components {
       logoUrl: string | null;
       /** @enum {string} */
       status: 'active' | 'suspended';
+      /**
+       * @description Estado de la suscripción: el punto de verdad (`trial` = en prueba). `status` queda como reflejo (`suspended` o `active`)
+       * @enum {string|null}
+       */
+      subscriptionStatus?: 'trial' | 'active' | 'past_due' | 'restricted' | 'suspended' | 'cancelled' | null;
+      /** @description Último cambio de estado del historial (`GET /v3/platform/companies/:id/status-history`), o null si nunca cambió */
+      lastStatusChange?: components['schemas']['CompanyLastStatusChangeDto'] | null;
       /** @description Empresa propia de la plataforma: el administrador general la opera con `X-Distributor`, sin sesión de soporte */
       ownedByPlatform: boolean;
       /** @example null */
@@ -29130,6 +29188,13 @@ export interface components {
       contactEmail: string | null;
       /** @enum {string} */
       status: 'active' | 'suspended';
+      /**
+       * @description Estado de la suscripción: el punto de verdad (`trial` = en prueba). `status` queda como reflejo (`suspended` o `active`)
+       * @enum {string|null}
+       */
+      subscriptionStatus?: 'trial' | 'active' | 'past_due' | 'restricted' | 'suspended' | 'cancelled' | null;
+      /** @description Último cambio de estado del historial (`GET /v3/platform/companies/:id/status-history`), o null si nunca cambió */
+      lastStatusChange?: components['schemas']['CompanyLastStatusChangeDto'] | null;
       /** @description Empresa propia de la plataforma: el administrador general la opera con `X-Distributor`, sin sesión de soporte */
       ownedByPlatform: boolean;
       plan: string | null;
@@ -29211,7 +29276,8 @@ export interface components {
         | 'assistant_ai_sweep'
         | 'chat_attachment_scan'
         | 'chat_inactivity_close'
-        | 'chat_auto_assign';
+        | 'chat_auto_assign'
+        | 'user_session_expiry';
       /** @example Recupero de envases */
       title: string;
       /** @enum {string} */
@@ -29351,7 +29417,8 @@ export interface components {
         | 'assistant_ai_sweep'
         | 'chat_attachment_scan'
         | 'chat_inactivity_close'
-        | 'chat_auto_assign';
+        | 'chat_auto_assign'
+        | 'user_session_expiry';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -29631,6 +29698,56 @@ export interface components {
        * @example null
        */
       message: string | null;
+    };
+    ChangeCompanyStatusDto: {
+      /**
+       * @description Estado nuevo: `suspended` (no opera), `active` (reactivar) o `trial` (en prueba)
+       * @enum {string}
+       */
+      status: 'trial' | 'active' | 'suspended';
+      /**
+       * @description Por qué (queda en el historial); sin contar espacios de las puntas
+       * @example Falta de pago de noviembre
+       */
+      reason: string;
+    };
+    CompanyStatusActorDto: {
+      /**
+       * Format: uuid
+       * @description null en las filas que dejó la migración (sin actor)
+       */
+      id: string | null;
+      /** @description Nombre del actor al momento del cambio */
+      name: string;
+    };
+    CompanyStatusHistoryItemDto: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @description Estado anterior (cualquiera de la suscripción: la reconciliación de datos viejos puede partir de uno de facturación)
+       * @enum {string}
+       */
+      previousStatus: 'trial' | 'active' | 'past_due' | 'restricted' | 'suspended' | 'cancelled';
+      /** @enum {string} */
+      newStatus: 'trial' | 'active' | 'suspended';
+      reason: string;
+      actor: components['schemas']['CompanyStatusActorDto'];
+      /** Format: date-time */
+      createdAt: string;
+    };
+    CompanyStatusChangeDto: {
+      /** @enum {string} */
+      status: 'trial' | 'active' | 'suspended';
+      /** @description La fila de historial que dejó este cambio */
+      lastStatusChange: components['schemas']['CompanyStatusHistoryItemDto'];
+    };
+    CompanyStatusHistoryResponseDto: {
+      /** @description Del más nuevo al más viejo */
+      items: components['schemas']['CompanyStatusHistoryItemDto'][];
+      /** @description Total de cambios de la empresa (no de la página) */
+      total: number;
+      limit: number;
+      offset: number;
     };
     TraceLinkDto: {
       /**
@@ -32945,7 +33062,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -36295,7 +36412,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -37267,7 +37384,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery. La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -37303,7 +37420,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery. La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -37349,7 +37466,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery. La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -37385,7 +37502,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery. La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -37453,7 +37570,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery. La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -38481,7 +38598,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -38514,7 +38631,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -40723,7 +40840,7 @@ export interface operations {
           'application/json': components['schemas']['DistributorResponseDto'];
         };
       };
-      /** @description Datos inválidos (p. ej.: Nombre: tiene que tener al menos 2 caracteres; Identificador de la distribuidora: tiene que tener sólo minúsculas, números y guiones (ej: demo)) */
+      /** @description Datos inválidos (p. ej.: Nombre: tiene que tener al menos 2 caracteres; Identificador de la distribuidora: tiene que tener sólo minúsculas, números y guiones (ej: demo)), o `status` distinto de `active`: la empresa nace activa y se suspende con `POST /v3/platform/companies/:id/status` (`USE_COMPANY_STATUS_ENDPOINT`) */
       400: {
         headers: {
           [name: string]: unknown;
@@ -40777,7 +40894,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -40916,7 +41033,7 @@ export interface operations {
           'application/json': components['schemas']['DistributorResponseDto'];
         };
       };
-      /** @description Datos inválidos (p. ej.: Se envió un dato que no corresponde: Identificador de la distribuidora) */
+      /** @description Datos inválidos (p. ej.: Se envió un dato que no corresponde: Identificador de la distribuidora), o viene `status`: el estado se cambia con `POST /v3/platform/companies/:id/status` (`USE_COMPANY_STATUS_ENDPOINT`) */
       400: {
         headers: {
           [name: string]: unknown;
@@ -41932,7 +42049,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -44274,7 +44391,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -48936,7 +49053,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -48987,7 +49104,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -49254,7 +49371,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer. La función «Compra express» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Compra express» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -49305,7 +49422,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer. La función «Compra express» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Compra express» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -49601,7 +49718,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -50142,7 +50259,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -50315,7 +50432,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -50380,7 +50497,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -50637,7 +50754,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -50724,7 +50841,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -50792,7 +50909,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -51240,7 +51357,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer, admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: customer, admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -51297,7 +51414,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer, admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: customer, admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -51361,7 +51478,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery, admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: delivery, admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -51671,7 +51788,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -51714,7 +51831,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -51761,7 +51878,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -51813,7 +51930,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -51869,7 +51986,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -54048,7 +54165,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -55287,7 +55404,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -56727,7 +56844,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -57216,7 +57333,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -57249,7 +57366,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -57282,7 +57399,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -57324,7 +57441,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -57434,7 +57551,8 @@ export interface operations {
           | 'assistant_ai_sweep'
           | 'chat_attachment_scan'
           | 'chat_inactivity_close'
-          | 'chat_auto_assign';
+          | 'chat_auto_assign'
+          | 'user_session_expiry';
         status?: 'running' | 'ok' | 'partial' | 'failed' | 'skipped';
         /** @description Corridas que arrancaron desde este instante (ISO 8601; un día suelto es 00:00 UTC) */
         from?: string;
@@ -57574,7 +57692,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -57617,7 +57735,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -58735,7 +58853,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery, customer */
+      /** @description Requiere rol: delivery, customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -58854,7 +58972,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer, delivery */
+      /** @description Requiere rol: customer, delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -59667,7 +59785,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -59811,7 +59929,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -59854,7 +59972,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -59908,7 +60026,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -59969,7 +60087,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -60009,7 +60127,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -60053,7 +60171,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -60093,7 +60211,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -60190,7 +60308,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -60226,7 +60344,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -60283,7 +60401,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -60337,7 +60455,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -60796,7 +60914,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -60839,7 +60957,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -60889,7 +61007,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -60946,7 +61064,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -62585,7 +62703,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -62627,7 +62745,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -62737,7 +62855,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -62798,7 +62916,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -62859,7 +62977,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -62919,7 +63037,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -62982,7 +63100,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -63180,7 +63298,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery, admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: delivery, admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -63244,7 +63362,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -63294,7 +63412,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer, admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: customer, admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -63394,7 +63512,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -63455,7 +63573,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -63523,7 +63641,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -63596,7 +63714,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -63877,7 +63995,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer. La función «Recompra anticipada» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Recompra anticipada» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -63910,7 +64028,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer. La función «Recompra anticipada» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Recompra anticipada» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -63954,7 +64072,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer. La función «Recompra anticipada» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Recompra anticipada» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -63989,7 +64107,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -64032,7 +64150,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -64086,7 +64204,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -64150,7 +64268,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer */
+      /** @description Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -64375,7 +64493,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -64417,7 +64535,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -64464,7 +64582,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: delivery */
+      /** @description Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -65464,7 +65582,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Ya tiene una sesión activa (`SUPPORT_SESSION_ALREADY_ACTIVE`), ya hay un pedido pendiente para esa empresa (`SUPPORT_REQUEST_ALREADY_PENDING`) o la empresa está suspendida (`SUPPORT_COMPANY_SUSPENDED`) */
+      /** @description Ya tiene una sesión activa (`SUPPORT_SESSION_ALREADY_ACTIVE`) o ya hay un pedido pendiente para esa empresa (`SUPPORT_REQUEST_ALREADY_PENDING`). Una empresa suspendida sí se puede pedir: se mira en sólo lectura */
       409: {
         headers: {
           [name: string]: unknown;
@@ -70154,7 +70272,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer, delivery. La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: customer, delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -70310,7 +70428,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer, delivery. La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: customer, delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -70365,7 +70483,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer, delivery. La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: customer, delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -70757,7 +70875,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: customer, delivery. La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: customer, delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -72411,7 +72529,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
         headers: {
           [name: string]: unknown;
@@ -72481,6 +72599,127 @@ export interface operations {
       };
       /** @description Demasiados pedidos seguidos */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CompanyStatusController_cambiar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Distributor UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeCompanyStatusDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CompanyStatusChangeDto'];
+        };
+      };
+      /** @description El identificador de la empresa no es un UUID; `status` que no es `active`, `trial` ni `suspended`; `reason` que falta, no es texto o tiene menos de 5 o más de 500 caracteres (sin los espacios de las puntas); un campo que no corresponde */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Ya está en ese estado (`COMPANY_STATUS_UNCHANGED`); transición no permitida (`COMPANY_STATUS_TRANSITION_INVALID`); la empresa está en un estado de facturación (`past_due`, `restricted`, `cancelled`) que no se cambia a mano (`COMPANY_STATUS_NOT_MANAGEABLE`); o es la empresa propia de la plataforma y se la quiere suspender (`PLATFORM_COMPANY_CANNOT_BE_SUSPENDED`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La caché del acceso (Redis) no respondió: el cambio no se aplicó, se reintenta (`COMPANY_STATUS_CACHE_UNAVAILABLE`) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CompanyStatusController_historial: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        /** @description Distributor UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CompanyStatusHistoryResponseDto'];
+        };
+      };
+      /** @description El identificador de la empresa no es un UUID; `limit` fuera de 1 a 100 o `offset` negativo o no entero */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`) */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -73301,7 +73540,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Requiere rol: admin. La función «Asistente del chat» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      /** @description Requiere rol: admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Asistente del chat» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;

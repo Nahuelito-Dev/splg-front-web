@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { CrumbProvider, Navbar, SideMenu } from '../components';
 import { NAV_MINI_KEY, useStoredFlag } from '../../hooks';
 import { cx } from '../components/ui/cx';
+import { CompanySuspendedBanner } from '../support/CompanySuspended';
 import { CompanySupportStrip } from '../support/CompanySupportStrip';
 import { OwnedCompanyBanner } from '../support/OwnedCompanyBanner';
 import { SupportBanner } from '../support/SupportBanner';
@@ -36,6 +37,7 @@ export const DashboardLayout = ({ children }: Props) => {
           <div className="sticky top-0 z-20">
             <SupportBanner />
             <OwnedCompanyBanner />
+            <CompanySuspendedBanner />
             <Navbar onOpenMenu={() => setMobileNavOpen(true)} />
           </div>
           <CompanySupportStrip />
