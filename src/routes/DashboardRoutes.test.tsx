@@ -16,7 +16,7 @@ vi.mock('../services/queries/supportSessions', async (importOriginal) => ({
 }));
 
 import { store } from '../store/store';
-import { login } from '../store/auth';
+import { companyReactivated, companySuspended, login } from '../store/auth';
 import { supportMode } from '../services/api/supportMode';
 import { DashboardRoutes } from './DashboardRoutes';
 
@@ -50,5 +50,33 @@ describe('DashboardRoutes', () => {
     expect(screen.getByText('Revisando la sesión')).toBeInTheDocument();
     act(() => supportMode.update(null));
     expect(screen.getByText('Es una pantalla de una empresa')).toBeInTheDocument();
+  });
+
+  describe('empresa suspendida', () => {
+    afterEach(() => {
+      store.dispatch(companyReactivated());
+    });
+
+    it('el admin ve «Tu empresa está suspendida» en cualquier pantalla de la empresa, sin errores sueltos', () => {
+      store.dispatch(login({ uid: 'u', email: 'a@b.c', fullName: 'Ana', role: 'admin' }));
+      store.dispatch(companySuspended());
+      renderAt('/orders');
+      expect(screen.getByRole('alert')).toHaveTextContent('Tu empresa está suspendida');
+      expect(screen.getByRole('link', { name: 'Chat con la plataforma' })).toHaveAttribute('href', '/support');
+      expect(store.getState().auth.status).toBe('authenticated');
+    });
+
+    it('el chat con la plataforma (/support) sigue andando: no se tapa con la pantalla', () => {
+      store.dispatch(login({ uid: 'u', email: 'a@b.c', fullName: 'Ana', role: 'admin' }));
+      store.dispatch(companySuspended());
+      renderAt('/support');
+      expect(screen.queryByText('Tu empresa está suspendida')).not.toBeInTheDocument();
+    });
+
+    it('sin la suspensión, el admin ve el panel normal', () => {
+      store.dispatch(login({ uid: 'u', email: 'a@b.c', fullName: 'Ana', role: 'admin' }));
+      renderAt('/nada');
+      expect(screen.queryByText('Tu empresa está suspendida')).not.toBeInTheDocument();
+    });
   });
 });

@@ -21,6 +21,7 @@ vi.mock('../../services/queries/users', () => ({
   useUser: () => ({ data: user.current, isPending: false, error: null }),
   useBlockUser: () => ({ mutate: vi.fn() }),
   useDeleteUser: () => ({ mutate: vi.fn() }),
+  useRestoreUser: () => ({ mutate: vi.fn() }),
 }));
 vi.mock('../../services/queries/photos', () => ({
   useUploadPhoto: () => ({ mutate: vi.fn(), isPending: false }),

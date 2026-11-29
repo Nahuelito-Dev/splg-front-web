@@ -1,7 +1,7 @@
 import { Card, DetailList } from '../../../common/components/ui';
 import type { CompanyDetail } from '../../../services/api/types';
 import { formatDateTime } from '../../../utils/format';
-import { DISTRIBUTOR_STATUS, labelOf } from '../../../utils/statusLabels';
+import { stateLabel } from '../companyStatus';
 
 const yesNo = (value: boolean) => (value ? 'Sí' : 'No');
 
@@ -17,7 +17,7 @@ export const CompanyDataTab = ({ detail }: { detail: CompanyDetail }) => {
         items={[
           { label: 'Nombre', value: company.name, wide: true },
           { label: 'Identificador', value: company.slug, mono: true },
-          { label: 'Estado', value: labelOf(DISTRIBUTOR_STATUS, company.status).text },
+          { label: 'Estado', value: stateLabel(company).text },
           { label: 'Razón social', value: company.legalName ?? '—', wide: true },
           { label: 'CUIT', value: company.taxId ?? '—', mono: true },
           { label: 'Correo de contacto', value: company.contactEmail ?? '—', wide: true },

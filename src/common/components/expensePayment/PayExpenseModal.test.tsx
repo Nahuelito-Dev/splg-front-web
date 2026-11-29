@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import '../../../test/fixedClock';
 
 vi.mock('../../../services/queries/finance', () => ({
   useCashBoxOptions: () => ({

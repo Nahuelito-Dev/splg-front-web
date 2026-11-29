@@ -1,10 +1,11 @@
 import type { Dispatch } from 'redux';
 import { checkingCredentials, finishCheckingCredentials, login, logOut, type LoginPayload } from './authSlice';
-import { getAdmin } from '../../services/api/auth';
+import { closeSession, openSession } from '../../services/api/auth';
 import { errorMessage } from '../../services/api/errors';
 import { loginWithEmailAndPassword, logOutFirebase, type ICredentials } from '../../firebase/providers';
 import { notify } from '../../utils/notifications';
 import { ownedCompany } from '../../services/api/ownedCompany';
+import { clearAccountStorage } from '../../services/api/deviceId';
 
 export const startLoginWithEmailAndPassword = ({ email, password }: ICredentials) => {
   return async (dispatch: Dispatch) => {
@@ -20,25 +21,14 @@ export const startLoginWithEmailAndPassword = ({ email, password }: ICredentials
       return;
     }
 
-    // El token va a localStorage ANTES de preguntar por el admin: ese
-    // endpoint dejó de ser público y http lo lee de ahí. Si la validación
-    // falla, el catch limpia todo.
+    // El token va a localStorage ANTES de abrir la sesión en la API: http lo lee de ahí. Si la API rechaza la cuenta
+    // (bloqueada, o de un cliente o un chofer), el catch limpia todo y muestra el motivo.
     localStorage.setItem('token', result.token);
     // Lo elegido por otra cuenta en este navegador no se hereda: se borra antes de la primera request de esta.
     ownedCompany.syncIdentity(result.uid);
 
     try {
-      const { userId, fullName, role, blocked } = await getAdmin(email);
-
-      if (blocked) {
-        localStorage.clear();
-        ownedCompany.syncIdentity(null);
-        dispatch(finishCheckingCredentials());
-        const message = 'Tu cuenta ha sido bloqueada. Contactá al administrador.';
-        notify.error(message);
-        dispatch(logOut({ errorMessage: message }));
-        return;
-      }
+      const { userId, fullName, role } = await openSession();
 
       dispatch(finishCheckingCredentials());
 
@@ -54,7 +44,7 @@ export const startLoginWithEmailAndPassword = ({ email, password }: ICredentials
       dispatch(login(payload));
     } catch (error) {
       const message = errorMessage(error);
-      localStorage.clear();
+      clearAccountStorage();
       ownedCompany.syncIdentity(null);
       dispatch(finishCheckingCredentials());
       notify.error(message);
@@ -65,6 +55,9 @@ export const startLoginWithEmailAndPassword = ({ email, password }: ICredentials
 
 export const startLogOut = () => {
   return async (dispatch: Dispatch) => {
+    // La API cierra la sesión de este navegador y asienta la salida mientras el token todavía sirve. Si no responde
+    // (sin red, sesión ya vencida), se sale igual: el cierre local no depende de ella.
+    await closeSession().catch(() => undefined);
     // Cierre voluntario: sin token guardado, `useCheckAuth` no lo toma por una sesión vencida.
     localStorage.removeItem('token');
     ownedCompany.syncIdentity(null);

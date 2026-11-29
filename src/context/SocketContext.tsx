@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useAppSelector } from '../hooks/reduxHooks';
 import { useSocket, type SocketAuthPayload } from '../hooks/useSocket';
 import { getCurrentIdToken } from '../firebase/providers';
+import { getSessionId } from '../services/api/panelSession';
 import { SocketContext } from './socketContextValue';
 
 // El panel se conecta al namespace 'admin' del backend (AdminGateway), que
@@ -11,7 +12,7 @@ const SOCKET_NAMESPACE = '/admin';
 
 export const SocketProvider = ({ children }: { children: ReactNode }) => {
   const { status, uid, role } = useAppSelector((state) => state.auth);
-  const { isOnline, connect, disconnect, subscribe, emit, request } = useSocket(SOCKET_NAMESPACE);
+  const { isOnline, connect, reconnect, disconnect, subscribe, emit, request } = useSocket(SOCKET_NAMESPACE);
 
   useEffect(() => {
     if (status !== 'authenticated' || !uid) {
@@ -23,11 +24,15 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
     // en cada (re)conexión: los ID token duran una hora.
     connect(async (): Promise<SocketAuthPayload> => {
       const token = (await getCurrentIdToken().catch(() => null)) ?? localStorage.getItem('token');
-      return { token, uid, role };
+      return { token, uid, role, sessionId: getSessionId() };
     });
 
     return () => disconnect();
   }, [status, uid, role, connect, disconnect]);
 
-  return <SocketContext.Provider value={{ isOnline, subscribe, emit, request }}>{children}</SocketContext.Provider>;
+  return (
+    <SocketContext.Provider value={{ isOnline, subscribe, emit, request, reconnect }}>
+      {children}
+    </SocketContext.Provider>
+  );
 };

@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const http = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+const http = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock('./httpClient', () => ({ http }));
 
 import { env } from '../../config/env';
 import {
+  changeCompanyStatus,
+  getCompanyStatusHistory,
   getCompanyScheduledTasks,
   getDocumentReadingUsage,
   getPlatformCompany,
@@ -22,6 +24,7 @@ const v2 = { baseURL: env.apiUrlV2 };
 beforeEach(() => {
   http.get.mockReset().mockResolvedValue({ data: 'ok' });
   http.put.mockReset().mockResolvedValue({ data: 'ok' });
+  http.post.mockReset().mockResolvedValue({ data: 'ok' });
 });
 
 describe('panel de plataforma: una función por endpoint de la v2', () => {
@@ -52,6 +55,23 @@ describe('panel de plataforma: una función por endpoint de la v2', () => {
   it('marcar o desmarcar la empresa propia es un PUT con el booleano', async () => {
     await setCompanyOwnedByPlatform('c1', true);
     expect(http.put).toHaveBeenCalledWith('/platform/companies/c1/owned-by-platform', { ownedByPlatform: true }, v2);
+  });
+
+  it('cambiar el estado es un POST a la v3 con estado y motivo', async () => {
+    await changeCompanyStatus('c1', { status: 'suspended', reason: 'Falta de pago' });
+    expect(http.post).toHaveBeenCalledWith(
+      '/platform/companies/c1/status',
+      { status: 'suspended', reason: 'Falta de pago' },
+      { baseURL: env.apiUrlV3 },
+    );
+  });
+
+  it('la línea de tiempo de estados es un GET a la v3 paginado', async () => {
+    await getCompanyStatusHistory('c1', { limit: 10, offset: 20 });
+    expect(http.get).toHaveBeenCalledWith('/platform/companies/c1/status-history', {
+      baseURL: env.apiUrlV3,
+      params: { limit: 10, offset: 20 },
+    });
   });
 
   it('tareas programadas de una empresa: GET y PUT de la plataforma', async () => {

@@ -4,7 +4,14 @@ import { env } from '../../config/env';
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn() }));
 vi.mock('./httpClient', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), http }));
 
-import { listRemovedCustomers, removeCustomerFromDistributor, restoreCustomerInDistributor } from './customers';
+import {
+  liftCustomerVeto,
+  listCustomerVetos,
+  listRemovedCustomers,
+  vetoCustomer,
+  removeCustomerFromDistributor,
+  restoreCustomerInDistributor,
+} from './customers';
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -31,5 +38,29 @@ describe('clientes de la distribuidora (API v2)', () => {
       expect.objectContaining({ baseURL: env.apiUrlV2, params: expect.objectContaining({ term: 'ana' }) as unknown }),
     );
     expect(page.total).toBe(1);
+  });
+});
+
+describe('veto de clientes (API v3)', () => {
+  it('vetar es POST /customers/:id/veto en la v3 con el motivo en el cuerpo', async () => {
+    http.post.mockResolvedValue({ data: { vetoId: 'v-1' } });
+    await expect(vetoCustomer('c-1', { reason: 'Amenazó al chofer' })).resolves.toEqual({ vetoId: 'v-1' });
+    expect(http.post).toHaveBeenCalledWith(
+      '/customers/c-1/veto',
+      { reason: 'Amenazó al chofer' },
+      { baseURL: env.apiUrlV3 },
+    );
+  });
+
+  it('levantar es DELETE /customers/:id/veto en la v3', async () => {
+    http.delete.mockResolvedValue({ data: { vetoId: 'v-1', liftedAt: '2026-11-26T10:00:00Z' } });
+    await liftCustomerVeto('c-1');
+    expect(http.delete).toHaveBeenCalledWith('/customers/c-1/veto', { baseURL: env.apiUrlV3 });
+  });
+
+  it('la historia es GET /customers/:id/vetos en la v3', async () => {
+    http.get.mockResolvedValue({ data: [{ vetoId: 'v-1' }] });
+    await expect(listCustomerVetos('c-1')).resolves.toEqual([{ vetoId: 'v-1' }]);
+    expect(http.get).toHaveBeenCalledWith('/customers/c-1/vetos', { baseURL: env.apiUrlV3 });
   });
 });

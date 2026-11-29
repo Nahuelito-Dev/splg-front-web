@@ -94,6 +94,7 @@ export const fakeSocket = (online = true) => {
       return () => set.delete(handler as Handler);
     },
     emit: vi.fn(),
+    reconnect: vi.fn(() => false),
     request: vi.fn(() => Promise.resolve({ ok: true })) as SocketContextValue['request'],
   };
   const fire = (event: string, payload: unknown) => handlers.get(event)?.forEach((h) => h(payload));

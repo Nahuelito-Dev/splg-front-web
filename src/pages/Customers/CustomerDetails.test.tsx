@@ -46,16 +46,19 @@ vi.mock('../../hooks', async (importOriginal) => ({
     canManageCustomerAccounts: true,
     canOperate: !perms.needsDistributor,
     needsDistributor: perms.needsDistributor,
+    readOnly: perms.readOnly,
     operateHint: perms.needsDistributor ? 'Elegí una distribuidora en «Ver como» para operar' : undefined,
   }),
+  usePermiso: () => ({ allowed: true, known: true }),
 }));
-const perms = vi.hoisted(() => ({ needsDistributor: false }));
+const perms = vi.hoisted(() => ({ needsDistributor: false, readOnly: false }));
 const removal = vi.hoisted(() => ({ confirm: vi.fn(), mutate: vi.fn() }));
 const custo = vi.hoisted(() => ({
   consumption: null as number | null,
   deletedAt: null as string | null,
   stats: undefined as Record<string, unknown> | undefined,
   statsError: false,
+  vetoed: false,
 }));
 const STATS = {
   totalPurchased: 3500,
@@ -109,13 +112,24 @@ vi.mock('../../services/queries/photos', () => ({
 }));
 vi.mock('../../services/queries/customers', () => ({
   useCustomer: () => ({
-    data: { ...CUSTOMER, avgMonthlyConsumptionKg: custo.consumption, deletedAt: custo.deletedAt } as Customer,
+    data: {
+      ...CUSTOMER,
+      avgMonthlyConsumptionKg: custo.consumption,
+      deletedAt: custo.deletedAt,
+      vetoed: custo.vetoed,
+      veto: custo.vetoed
+        ? { vetoId: 'v-1', reason: 'Amenazó al chofer', vetoedAt: '2026-11-01T10:00:00Z', liftedAt: null }
+        : null,
+    } as Customer,
     isPending: false,
     error: null,
   }),
   useCustomerPurchaseStats: () => ({ data: custo.stats, isError: custo.statsError }),
   useCustomerOrders: () => ({ data: { orders: [], total: 0 }, isFetching: false }),
   useRemoveCustomer: () => ({ mutate: removal.mutate }),
+  useVetoCustomer: () => ({ mutate: vi.fn(), isPending: false }),
+  useLiftCustomerVeto: () => ({ mutate: vi.fn() }),
+  useCustomerVetos: () => ({ data: [], isPending: false, error: null }),
 }));
 vi.mock('../../services/queries/userAddresses', () => ({
   useUserAddresses: () => ({ data: [{ address_id: 'a-1' }, { address_id: 'a-2' }], isPending: false }),
@@ -165,6 +179,7 @@ vi.mock('./components/details/CustomerRecoveryCard', () => ({
   CustomerRecoveryCard: ({ userId }: { userId: string }) => <p>recupero de {userId}</p>,
 }));
 vi.mock('../Claims/components/ClaimPhoto', () => ({ ClaimPhoto: () => null }));
+vi.mock('./components/details/CustomerVetoCard', () => ({ CustomerVetoCard: () => <p>historia de vetos</p> }));
 vi.mock('./components/CustomerFormModal', () => ({ CustomerFormModal: () => null }));
 vi.mock('./components/details/CustomerLocationModal', () => ({ CustomerLocationModal: () => null }));
 vi.mock('./components/details/CustomerAddresses', () => ({ CustomerAddresses: () => <p>direcciones del cliente</p> }));
@@ -184,6 +199,8 @@ afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
   perms.needsDistributor = false;
+  perms.readOnly = false;
+  custo.vetoed = false;
   custo.consumption = null;
   custo.deletedAt = null;
   custo.stats = STATS;
@@ -551,6 +568,35 @@ describe('CustomerDetails: recompra estimada', () => {
     renderPage('/customers/details/c-1?tab=repurchase');
     expect(screen.queryByText('Sin fecha estimada')).not.toBeInTheDocument();
     expect(screen.getByText('Próxima recompra').closest('div')).toHaveTextContent('–');
+  });
+});
+
+describe('CustomerDetails: veto', () => {
+  it('un cliente sin veto ofrece Vetar y no muestra el chip ni el aviso', () => {
+    renderPage();
+    expect(screen.getByRole('button', { name: 'Vetar' })).toBeInTheDocument();
+    expect(screen.queryByText('Vetado')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Levantar veto' })).not.toBeInTheDocument();
+  });
+
+  it('un cliente vetado lleva el chip, el motivo vigente y Levantar veto en lugar de Vetar', () => {
+    custo.vetoed = true;
+    renderPage();
+    expect(screen.getByText('Vetado')).toBeInTheDocument();
+    expect(screen.getByText('Motivo: Amenazó al chofer')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Levantar veto' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Vetar' })).not.toBeInTheDocument();
+    expect(screen.getByText('historia de vetos')).toBeInTheDocument();
+  });
+
+  it('en modo soporte (sólo lectura) ve el veto y su historia pero ninguna acción de escritura', () => {
+    custo.vetoed = true;
+    perms.readOnly = true;
+    renderPage();
+    expect(screen.getByText('Vetado')).toBeInTheDocument();
+    expect(screen.getByText('historia de vetos')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Vetar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Levantar veto' })).not.toBeInTheDocument();
   });
 });
 

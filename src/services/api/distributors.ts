@@ -19,7 +19,7 @@ export const createDistributor = async (body: CreateDistributorBody): Promise<Di
   return data;
 };
 
-/** PATCH /distributor/:id: datos de la empresa o su estado (active/suspended). */
+/** PATCH /distributor/:id: datos de la empresa. El estado se cambia con `POST /v3/platform/companies/:id/status`. */
 export const updateDistributor = async (id: string, body: UpdateDistributorBody): Promise<Distributor> => {
   const { data } = await http.patch<Distributor>(`/distributor/${id}`, body);
   return data;

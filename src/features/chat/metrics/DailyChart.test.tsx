@@ -23,7 +23,8 @@ describe('gráfico diario de las métricas', () => {
     const table = screen.getByRole('table', {
       name: 'Conversaciones nuevas y mediana de la primera respuesta por día',
     });
-    expect(table).toHaveClass('sr-only');
+    // Un `<table>` no recorta con `overflow`: la clase va en el contenedor para que no desborde a 320 px.
+    expect(table.parentElement).toHaveClass('sr-only');
     expect(
       within(table)
         .getAllByRole('columnheader')

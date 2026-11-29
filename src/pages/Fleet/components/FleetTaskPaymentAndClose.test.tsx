@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import '../../../test/fixedClock';
 
 const state = vi.hoisted(() => ({ task: {} as Record<string, unknown> }));
 const close = vi.hoisted(() => ({ mutate: vi.fn<[unknown], void>(), isPending: false }));

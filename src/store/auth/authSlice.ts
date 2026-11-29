@@ -15,6 +15,10 @@ interface AuthState {
   /** `admin` o `super_admin`: son los únicos roles que entran al panel. */
   role: string | null;
   errorMessage: string | null;
+  /** La plataforma suspendió la empresa de este admin (403 `COMPANY_SUSPENDED` o aviso del socket): el panel lo dice. */
+  companySuspended: boolean;
+  /** `uid` de la cuenta que originó el aviso: el de otra cuenta que ingresa en el mismo navegador no lo hereda. */
+  companySuspendedFor: string | null;
 }
 
 export interface LoginPayload {
@@ -41,6 +45,8 @@ const initialState: AuthState = {
   photoUrl: null,
   role: null,
   errorMessage: null,
+  companySuspended: false,
+  companySuspendedFor: null,
 };
 
 export const authSlice = createSlice({
@@ -57,6 +63,11 @@ export const authSlice = createSlice({
       state.displayName = payload.displayName ?? null;
       state.photoUrl = payload.photoUrl ?? null;
       state.errorMessage = null;
+      // El aviso es de la cuenta que lo originó: otra que ingresa (sin cierre de sesión en el medio) arranca limpia.
+      if (state.companySuspendedFor !== payload.uid) {
+        state.companySuspended = false;
+        state.companySuspendedFor = null;
+      }
     },
     logOut: (state, { payload }: PayloadAction<LogoutPayload | undefined>) => {
       state.status = 'not-authenticated';
@@ -68,6 +79,16 @@ export const authSlice = createSlice({
       state.fullName = null;
       state.photoUrl = null;
       state.errorMessage = payload?.errorMessage ?? null;
+      state.companySuspended = false;
+      state.companySuspendedFor = null;
+    },
+    companySuspended: (state) => {
+      state.companySuspended = true;
+      state.companySuspendedFor = state.uid;
+    },
+    companyReactivated: (state) => {
+      state.companySuspended = false;
+      state.companySuspendedFor = null;
     },
     checkingCredentials: (state) => {
       state.status = 'checking';
@@ -78,4 +99,5 @@ export const authSlice = createSlice({
   },
 });
 
-export const { login, logOut, checkingCredentials, finishCheckingCredentials } = authSlice.actions;
+export const { login, logOut, checkingCredentials, finishCheckingCredentials, companySuspended, companyReactivated } =
+  authSlice.actions;

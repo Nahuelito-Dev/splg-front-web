@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { env } from '../config/env';
+import { COMPANY_SUSPENDED_CODE } from '../services/api/errors';
+import { store } from '../store/store';
+import { companySuspended } from '../store/auth';
+import { isSessionLostCode, SESSION_CLOSED_CODE, SESSION_REPLACED_CODE } from '../services/api/panelSession';
+import { endSessionByApi } from '../services/api/sessionEnd';
 
 // URL del gateway de sockets: ver config/entorno.
 const SOCKET_URL = env.socketUrl;
@@ -115,6 +120,32 @@ export interface ClaimCreatedPayload {
  */
 export const SESSION_EXPIRED_EVENT = 'server:session-expired';
 export const SESSION_ACCESS_REVOKED_EVENT = 'server:access-revoked';
+/** El handshake se rechaza (al reconectar): con `code: 'COMPANY_SUSPENDED'` la empresa del admin está suspendida. */
+export const SESSION_AUTH_REJECTED_EVENT = 'server:auth-rejected';
+
+/** ¿El aviso del socket dice que la plataforma suspendió la empresa? (`{ code: 'COMPANY_SUSPENDED' }`) */
+const isCompanySuspendedNotice = (payload: unknown): boolean =>
+  typeof payload === 'object' && payload !== null && (payload as { code?: unknown }).code === COMPANY_SUSPENDED_CODE;
+
+/** Evento con el que el back avisa que otro ingreso reemplazó esta sesión (`{ code, message }`). */
+export const SESSION_REPLACED_EVENT = 'session:replaced';
+/** Evento con el que el back avisa que la sesión se cerró por otro motivo (`{ code, message }`). */
+export const SESSION_CLOSED_EVENT = 'session:closed';
+
+/** Sesión perdida avisada por el socket: se sale al login y no se reconecta con la misma sesión. */
+const handleSessionLost = (payload: unknown): boolean => {
+  const code = typeof payload === 'object' && payload !== null ? (payload as { code?: unknown }).code : undefined;
+  if (!isSessionLostCode(code)) return false;
+  endSessionByApi(code);
+  return true;
+};
+
+/** Un aviso de empresa suspendida lleva al admin a la pantalla de «Tu empresa está suspendida». */
+const handleSuspensionNotice = (payload: unknown) => {
+  if (isCompanySuspendedNotice(payload) && store.getState().auth.role === 'admin') {
+    store.dispatch(companySuspended());
+  }
+};
 
 /**
  * Evento que emite el back a los admins de la distribuidora cuando un reintegro automático falla (la devolución del
@@ -243,6 +274,9 @@ export interface RouteSheetEtaUpdatedPayload {
   stops: { orderId: string; etaAt: string; late: boolean }[];
 }
 
+/** Intentos manuales seguidos de `reconnect` sin lograr conexión. */
+export const MAX_MANUAL_RECONNECTS = 3;
+
 /** Cuánto se espera la respuesta (ack) del servidor a un evento emitido por el panel. */
 export const ACK_TIMEOUT_MS = 8000;
 
@@ -254,6 +288,7 @@ export const ACK_TIMEOUT_MS = 8000;
 export const useSocket = (namespace = '/') => {
   const [isOnline, setIsOnline] = useState(false);
   const socketRef = useRef<Socket | null>(null);
+  const manualAttempts = useRef(0);
 
   // Se crea una sola vez (aunque el componente se re-renderice) y con
   // autoConnect en false: el socket existe pero no abre conexión todavía.
@@ -273,10 +308,30 @@ export const useSocket = (namespace = '/') => {
     socket.on(SESSION_EXPIRED_EVENT, () => {
       reconnectOnServerCut = true;
     });
-    socket.on(SESSION_ACCESS_REVOKED_EVENT, () => {
+    socket.on(SESSION_REPLACED_EVENT, (payload: unknown) => {
       reconnectOnServerCut = false;
+      if (!handleSessionLost(payload)) endSessionByApi(SESSION_REPLACED_CODE);
     });
-    socket.on('connect', () => setIsOnline(true));
+    socket.on(SESSION_CLOSED_EVENT, (payload: unknown) => {
+      reconnectOnServerCut = false;
+      if (!handleSessionLost(payload)) endSessionByApi(SESSION_CLOSED_CODE);
+    });
+    socket.on(SESSION_ACCESS_REVOKED_EVENT, (payload: unknown) => {
+      reconnectOnServerCut = false;
+      handleSuspensionNotice(payload);
+    });
+    socket.on(SESSION_AUTH_REJECTED_EVENT, (payload: unknown) => {
+      reconnectOnServerCut = false;
+      if (handleSessionLost(payload)) {
+        socket.disconnect();
+        return;
+      }
+      handleSuspensionNotice(payload);
+    });
+    socket.on('connect', () => {
+      manualAttempts.current = 0;
+      setIsOnline(true);
+    });
     socket.on('disconnect', (reason) => {
       setIsOnline(false);
       if (reason === 'io server disconnect' && reconnectOnServerCut) {
@@ -304,6 +359,20 @@ export const useSocket = (namespace = '/') => {
           }
         : (auth ?? {});
     socket.connect();
+  }, []);
+
+  /**
+   * Vuelve a intentar el handshake con la misma autenticación (token nuevo en cada intento). Se usa tras comprobar que la
+   * empresa se reactivó. Con tope: sin conexión después de `MAX_MANUAL_RECONNECTS` intentos seguidos no insiste más (se
+   * vuelve a habilitar con una conexión lograda). Devuelve si lanzó el intento.
+   */
+  const reconnect = useCallback((): boolean => {
+    const socket = socketRef.current;
+    if (!socket || socket.connected || socket.active) return false;
+    if (manualAttempts.current >= MAX_MANUAL_RECONNECTS) return false;
+    manualAttempts.current += 1;
+    socket.connect();
+    return true;
   }, []);
 
   const disconnect = useCallback(() => {
@@ -354,5 +423,5 @@ export const useSocket = (namespace = '/') => {
     };
   }, []);
 
-  return { isOnline, connect, disconnect, subscribe, emit, request };
+  return { isOnline, connect, reconnect, disconnect, subscribe, emit, request };
 };

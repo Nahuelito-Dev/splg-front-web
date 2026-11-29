@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import '../../test/fixedClock';
 import type { DocumentReading } from '../../services/api/types';
 import { failed, loading, mutation, ok, pageOf, renderPage } from '../../test/pageTest';
 import { readingOf } from './documentReadingFixtures';

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../../../test/fixedClock';
 import type { UploadedReceipt } from '../../../services/api/types';
 
 type Callbacks = { onSuccess: (result: never) => void; onError: (error: Error) => void };

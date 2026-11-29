@@ -14,6 +14,7 @@ import type {
   DriverLiquidation,
   DriverSettlement,
   Claim,
+  CompanyListItem,
   Cylinder,
   CylinderInspection,
   CylinderVigencia,
@@ -371,6 +372,16 @@ export const FAILED_VISIT_OUTCOME: LabelMap<FailedVisit['outcome']> = {
 export const DISTRIBUTOR_STATUS: LabelMap<Distributor['status']> = {
   active: { text: 'Activa', tone: 'success' },
   suspended: { text: 'Suspendida', tone: 'danger' },
+};
+
+/** Estado de la suscripción de una empresa (punto de verdad de `status`): los de facturación los maneja otro circuito. */
+export const COMPANY_STATE: LabelMap<NonNullable<CompanyListItem['subscriptionStatus']>> = {
+  active: { text: 'Activa', tone: 'success' },
+  trial: { text: 'En prueba', tone: 'info' },
+  suspended: { text: 'Suspendida', tone: 'danger' },
+  past_due: { text: 'Con deuda', tone: 'warn' },
+  restricted: { text: 'Restringida', tone: 'warn' },
+  cancelled: { text: 'Cancelada', tone: 'neutral' },
 };
 
 /** Tipo de un rol del personal (F37): el de sistema viene con la empresa y tiene todos los permisos. */

@@ -4,18 +4,21 @@ import {
   createCustomer,
   getCustomer,
   getCustomerByUserId,
+  liftCustomerVeto,
+  listCustomerVetos,
   listCustomers,
   listRemovedCustomers,
   removeCustomerFromDistributor,
   restoreCustomerInDistributor,
   updateCustomerLocation,
+  vetoCustomer,
   type CustomerStatus,
 } from '../api/customers';
 import type { AccountFields } from '../api/registration';
 import type { PageParams } from '../api/httpClient';
 import { getCustomerPurchaseStats, listCustomerOrders } from '../api/orders';
 import { updateUserAccount } from '../api/users';
-import type { UpdateUserBody } from '../api/types';
+import type { UpdateUserBody, VetarClienteBody } from '../api/types';
 import { queryKeys } from './queryKeys';
 
 const keys = queryKeys.customers;
@@ -149,3 +152,31 @@ export const useCustomerPurchaseStats = (userId: string | undefined) =>
     queryFn: () => getCustomerPurchaseStats(userId ?? ''),
     enabled: Boolean(userId),
   });
+
+/** La historia de vetos de un cliente en esta empresa (quién, cuándo, motivo y quién lo levantó). */
+export const useCustomerVetos = (id: string | undefined) =>
+  useQuery({
+    queryKey: queryKeys.customerVetos.detail(id ?? ''),
+    queryFn: () => listCustomerVetos(id ?? ''),
+    enabled: Boolean(id),
+  });
+
+/** Cambia el veto de un cliente: refresca la lista y la ficha (`vetoed`, `veto`) y su historia. Siempre, también si falló. */
+const useVetoMutation = <V>(mutationFn: (variables: V) => Promise<unknown>) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.customerVetos.all }),
+      ]),
+  });
+};
+
+/** Vetar a un cliente en la distribuidora, con el motivo que se guarda en la historia. */
+export const useVetoCustomer = () =>
+  useVetoMutation(({ id, body }: { id: string; body: VetarClienteBody }) => vetoCustomer(id, body));
+
+/** Levantar el veto vigente de un cliente. */
+export const useLiftCustomerVeto = () => useVetoMutation((id: string) => liftCustomerVeto(id));

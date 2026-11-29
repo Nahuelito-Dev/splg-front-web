@@ -12,8 +12,11 @@ import {
   getUser,
   getUserByEmail,
   getUserByPhone,
+  listRemovedUsers,
   listUsers,
+  restoreUser,
   updateUserAccount,
+  type RemovedUsersQuery,
   type UserRoleFilter,
 } from '../api/users';
 import type { PageParams } from '../api/httpClient';
@@ -28,8 +31,8 @@ const keys = queryKeys.users;
  */
 const invalidateAccountViews = (queryClient: QueryClient) =>
   Promise.all(
-    [keys.all, queryKeys.customers.all, queryKeys.deliveries.all].map((queryKey) =>
-      queryClient.invalidateQueries({ queryKey }),
+    [keys.all, queryKeys.customers.all, queryKeys.deliveries.all, queryKeys.admins.all, queryKeys.employees.all].map(
+      (queryKey) => queryClient.invalidateQueries({ queryKey }),
     ),
   );
 
@@ -71,6 +74,25 @@ export const useDeleteUser = () => {
   return useMutation({
     mutationFn: (id: string) => deleteUser(id),
     onSuccess: () => invalidateAccountViews(queryClient),
+  });
+};
+
+/** Los choferes y administradores dados de baja. Cuelga de `queryKeys.users`: restaurar o dar de baja la refresca. */
+export const useRemovedUsers = (query: RemovedUsersQuery, { enabled = true }: { enabled?: boolean } = {}) =>
+  useQuery({
+    queryKey: keys.list({ removed: true, ...query }),
+    queryFn: () => listRemovedUsers(query),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+
+/** Restaura un chofer o un administrador dado de baja: vuelve a las listas, a su legajo y a sus topes del plan. */
+export const useRestoreUser = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => restoreUser(id),
+    // Siempre, también si falló (un 409 es que la lista estaba vieja o el plan está en su tope).
+    onSettled: () => invalidateAccountViews(queryClient),
   });
 };
 

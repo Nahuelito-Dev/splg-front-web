@@ -1,9 +1,10 @@
 import { Suspense } from 'react';
-import { Navigate, Route } from 'react-router-dom';
+import { Navigate, Route, useLocation } from 'react-router-dom';
 import { SentryRoutes } from '../observability/routing';
 import { DashboardLayout } from '../common/layout';
 import { RouteProgressBar } from '../common/layout/RouteProgressBar';
 import { LoadingState } from '../common/components/ui';
+import { CompanySuspended } from '../common/support/CompanySuspended';
 import { RequireCompanyAdmin, RequireCompanyScope } from '../common/components/RequireCompanyScope';
 import { RequireModule } from '../common/components/RequireModule';
 import { RequirePermiso } from '../common/components/RequirePermiso';
@@ -107,6 +108,7 @@ const Distributors = lazyPage(() => import('../pages/Distributors/Distributors')
 const DistributorForm = lazyPage(() => import('../pages/Distributors/DistributorForm'), 'DistributorForm');
 const DistributorDetails = lazyPage(() => import('../pages/Distributors/DistributorDetails'), 'DistributorDetails');
 const Admins = lazyPage(() => import('../pages/Admins/Admins'), 'Admins');
+const RemovedStaff = lazyPage(() => import('../pages/RemovedStaff/RemovedStaff'), 'RemovedStaff');
 const AdminDetails = lazyPage(() => import('../pages/Admins/AdminDetails'), 'AdminDetails');
 const StaffRoles = lazyPage(() => import('../pages/StaffRoles/StaffRoles'), 'StaffRoles');
 const Ratings = lazyPage(() => import('../pages/Ratings/Ratings'), 'Ratings');
@@ -182,10 +184,15 @@ export const DashboardRoutes = () => {
   useSupportEndedEvent(isSuperAdminRole);
   const { loaded, active } = useSupportSession();
   const owned = useOwnedCompany();
+  const companySuspended = useAppSelector((state) => state.auth.companySuspended);
+  const { pathname } = useLocation();
 
   // El administrador general no ve nada hasta saber si está en modo soporte: si no, el panel mostraría un instante la
   // plataforma (o la empresa) equivocada y pediría datos sin la sesión.
   if (isSuperAdminRole && !loaded) return <CheckingAuth />;
+
+  // La empresa del admin está suspendida: todo responde 403 salvo el chat y los tickets con la plataforma (`/support`).
+  if (role === 'admin' && companySuspended && !pathname.startsWith('/support')) return <CompanySuspended />;
 
   return (
     // Al entrar o salir del modo soporte o de la empresa propia se monta todo de nuevo: ninguna pantalla conserva datos
@@ -208,6 +215,7 @@ export const DashboardRoutes = () => {
           <Route path="notifications" element={<Notifications />} />
           <Route path="admins" element={<Admins />} />
           <Route path="admins/:id" element={<AdminDetails />} />
+          <Route path="staff/removed" element={<RemovedStaff />} />
 
           {/* «Accesos de soporte»: sólo el admin de la empresa (la API se lo niega al administrador general) */}
           <Route element={<RequireCompanyAdmin />}>

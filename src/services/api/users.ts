@@ -1,3 +1,4 @@
+import { env } from '../../config/env';
 import { http, toQuery, type Page, type PageParams } from './httpClient';
 import type { paths } from './schema';
 import type {
@@ -5,6 +6,8 @@ import type {
   CheckUserExistsBody,
   ListadoDeUsuarios,
   Message,
+  RemovedUserItem,
+  RemovedUsersPage,
   UpdateUserBody,
   User,
   UsuarioExiste,
@@ -75,4 +78,73 @@ export const getUserByPhone = async (phoneNumber: string): Promise<User | null> 
 export const checkUserExists = async (body: CheckUserExistsBody): Promise<UsuarioExiste> => {
   const { data } = await http.post<UsuarioExiste>('/users/check-exists', body);
   return data;
+};
+
+/**
+ * POST /v3/users/:id/restore: deshace la baja de un chofer o de un administrador de la empresa (vuelve la cuenta, sus
+ * perfiles, el legajo y la cuenta de acceso). 403 si es un cliente o una cuenta que la empresa no restaura, 409 si no
+ * está de baja o el plan ya está en su tope, 503 si el servicio de ingreso no responde.
+ */
+export const restoreUser = async (id: string): Promise<User> => {
+  const { data } = await http.post<User>(`/users/${id}/restore`, undefined, { baseURL: env.apiUrlV3 });
+  return data;
+};
+
+/** Los roles que tienen baja restaurable (`?role=` de GET /v3/users/removed). */
+export type RemovedUserRole = RemovedUserItem['role'];
+
+/**
+ * Un item de las bajas con los textos ya normalizados: la API los declara abiertos (`fullName`, `email`…) y acá son
+ * texto o `null`.
+ */
+export type RemovedUser = Omit<
+  RemovedUserItem,
+  'fullName' | 'email' | 'phoneNumber' | 'photoUrl' | 'employeeId' | 'restoreBlockedReason' | 'removedBy'
+> & {
+  fullName: string | null;
+  email: string | null;
+  phoneNumber: string | null;
+  photoUrl: string | null;
+  employeeId: string | null;
+  restoreBlockedReason: string | null;
+  removedBy: { id: string; fullName: string | null } | null;
+};
+
+export interface RemovedUsersQuery {
+  /** Página desde 1. */
+  page: number;
+  limit: number;
+  search?: string;
+  role?: RemovedUserRole;
+}
+
+const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
+
+/**
+ * GET /v3/users/removed: los choferes y administradores de la empresa dados de baja, paginados. 403 si la sesión no
+ * puede ver ese rol (`personal.gestionar` para choferes, `administradores.gestionar` para administradores).
+ */
+export const listRemovedUsers = async ({
+  page,
+  limit,
+  search,
+  role,
+}: RemovedUsersQuery): Promise<{ items: RemovedUser[]; total: number }> => {
+  const { data } = await http.get<RemovedUsersPage>('/users/removed', {
+    baseURL: env.apiUrlV3,
+    params: { page, limit, search: search || undefined, role },
+  });
+  return {
+    total: data.total,
+    items: data.items.map((item) => ({
+      ...item,
+      fullName: text(item.fullName),
+      email: text(item.email),
+      phoneNumber: text(item.phoneNumber),
+      photoUrl: text(item.photoUrl),
+      employeeId: text(item.employeeId),
+      restoreBlockedReason: text(item.restoreBlockedReason),
+      removedBy: item.removedBy ? { id: item.removedBy.id, fullName: text(item.removedBy.fullName) } : null,
+    })),
+  };
 };

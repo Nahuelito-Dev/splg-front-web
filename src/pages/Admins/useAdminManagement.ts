@@ -3,6 +3,7 @@ import { OPERATE_HINT, useAppSelector, usePermissions } from '../../hooks';
 import type { Admin } from '../../services/api/types';
 import { useDeleteAdmin } from '../../services/queries/admins';
 import { confirm, notify } from '../../utils/notifications';
+import { useUndoRemoval } from '../Users/useUndoRemoval';
 import { manageStateOf, type Manageable } from './adminAccess';
 
 /** Editar y dar de baja administradores: qué puede la sesión sobre cada uno y la baja con su confirmación. */
@@ -10,6 +11,7 @@ export const useAdminManagement = () => {
   const { isSuperAdmin, needsDistributor } = usePermissions();
   const email = useAppSelector((state) => state.auth.email);
   const { mutate: deleteAdmin } = useDeleteAdmin();
+  const offerUndo = useUndoRemoval();
 
   const stateOf = useCallback(
     (admin: Admin): Manageable => manageStateOf(admin, { isSuperAdmin, needsDistributor, email }),
@@ -28,13 +30,13 @@ export const useAdminManagement = () => {
       if (!ok) return;
       deleteAdmin(admin.admin_id, {
         onSuccess: () => {
-          notify.success('Administrador dado de baja');
+          offerUndo('Administrador dado de baja', admin.user_id, name);
           onDone?.();
         },
         onError: notify.error,
       });
     },
-    [deleteAdmin],
+    [deleteAdmin, offerUndo],
   );
 
   return { stateOf, remove, blockedReason: OPERATE_HINT };

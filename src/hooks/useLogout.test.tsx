@@ -26,6 +26,13 @@ describe('useLogout', () => {
     expect(localStorage.getItem('token')).toBeNull();
   });
 
+  it('conserva el identificador del navegador: la API cierra la misma sesión que abrió', async () => {
+    localStorage.setItem('deviceId', 'navegador-1');
+    localStorage.setItem('token', 'x');
+    await renderHook(() => useLogout()).result.current();
+    expect(localStorage.getItem('deviceId')).toBe('navegador-1');
+  });
+
   it('vacía la caché de datos: el que entre después no ve los de esta cuenta', async () => {
     queryClient.setQueryData(['adminNotifications', 'list', {}], { items: [{ id: 'x' }], total: 1 });
     await renderHook(() => useLogout()).result.current();
@@ -46,5 +53,19 @@ describe('useLogout', () => {
     confirmMock.mockResolvedValue(true);
     await renderHook(() => useLogout()).result.current();
     expect(dispatch).toHaveBeenCalled();
+  });
+
+  it('avisa a la API antes de limpiar: con el token y el sessionId todavía guardados; recién después limpia', async () => {
+    localStorage.setItem('token', 'x');
+    localStorage.setItem('sessionId', 'sess-1');
+    const vistoAlAvisar: (string | null)[] = [];
+    dispatch.mockImplementationOnce(() => {
+      vistoAlAvisar.push(localStorage.getItem('token'), localStorage.getItem('sessionId'));
+      return Promise.resolve();
+    });
+    await renderHook(() => useLogout()).result.current();
+    expect(vistoAlAvisar).toEqual(['x', 'sess-1']);
+    expect(localStorage.getItem('sessionId')).toBeNull();
+    expect(localStorage.getItem('token')).toBeNull();
   });
 });

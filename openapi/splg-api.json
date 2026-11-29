@@ -2897,6 +2897,106 @@
                 ]
             }
         },
+        "/api/v3/users/removed": {
+            "get": {
+                "description": "Incluye sólo cuentas dadas de baja de la distribuidora en contexto. `canRestore` usa la misma regla de autoridad del restore y además informa si el plan ya alcanzó su tope. En modo soporte es sólo lectura y no permite restaurar.",
+                "operationId": "UsersController_findRemoved",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "maximum": 100,
+                            "default": 20,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "default": 0,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "default": 1,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "term",
+                        "required": false,
+                        "in": "query",
+                        "description": "Texto a buscar",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "delivery",
+                                "admin"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "required": false,
+                        "in": "query",
+                        "description": "Nombre, correo o teléfono. Los comodines de SQL se buscan literalmente.",
+                        "schema": {
+                            "maxLength": 120,
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RemovedUsersPageDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Parámetros de consulta inválidos"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar el personal (`personal.gestionar`) ni para gestionar los administradores (`administradores.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Listar las bajas de choferes y administradores de la empresa",
+                "tags": [
+                    "Users"
+                ]
+            }
+        },
         "/api/v1/users/me/photo": {
             "put": {
                 "description": "Multipart, campo `file`: JPG, PNG o WEBP de hasta 5 MB (el tipo se valida por el contenido, no por el header). Si ya tenía foto, la anterior se borra del bucket. La sube cada usuario (cliente, chofer o admin) para su propia cuenta.",
@@ -3053,7 +3153,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "409": {
                         "description": "Tiene pedidos en curso: hay que esperar o cancelarlos"
@@ -3519,6 +3619,65 @@
                     }
                 ],
                 "summary": "Check if user exists by email or phone",
+                "tags": [
+                    "Users"
+                ]
+            }
+        },
+        "/api/v3/users/{id}/restore": {
+            "post": {
+                "description": "Deshace la baja lógica y devuelve todo lo que apagó con la misma fecha: el usuario, sus perfiles, su legajo (vuelve como estaba, vinculado a la cuenta) y el vehículo que liberó; la cuenta de acceso se rehabilita. Lo hace el administrador de la empresa sobre sus choferes (`personal.gestionar`) y sus administradores (`administradores.gestionar`, con las mismas reglas que la baja). Las cuentas de clientes no se restauran por acá: son de la plataforma y compran en varias empresas (`CUSTOMER_RESTORE_NOT_ALLOWED`). El administrador general no restaura cuentas de una empresa. Restaurar un chofer o administrador cuenta para el tope de su plan. El radar de despacho no se toca: el chofer vuelve a él cuando su app informa su posición. Responde el usuario restaurado.",
+                "operationId": "UsersController_restore",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "User UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar el personal (`personal.gestionar`) ni para gestionar los administradores (`administradores.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    },
+                    "404": {
+                        "description": "No existe o es de otra distribuidora"
+                    },
+                    "409": {
+                        "description": "No está dado de baja (`USER_NOT_DELETED`); la empresa ya tiene el máximo de choferes o administradores de su plan (`PLAN_LIMIT_REACHED`); su correo o teléfono ya los usa otra cuenta activa (`USER_RESTORE_CONFLICT`); su cuenta de acceso ya no existe en el proveedor y reintentar no lo arregla (`AUTH_ACCOUNT_MISSING`)"
+                    },
+                    "503": {
+                        "description": "No se pudo habilitar la cuenta de acceso: la cuenta sigue dada de baja, reintentá (`AUTH_PROVIDER_UNAVAILABLE`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Restaurar un usuario dado de baja",
                 "tags": [
                     "Users"
                 ]
@@ -6951,7 +7110,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     }
                 },
                 "security": [
@@ -8049,7 +8208,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery. La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     }
                 },
                 "security": [
@@ -8092,7 +8251,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery. La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     },
                     "404": {
                         "description": "No existe o es de otro chofer"
@@ -8167,7 +8326,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery. La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     }
                 },
                 "security": [
@@ -8211,7 +8370,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery. La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     },
                     "404": {
                         "description": "No existe o es de otro chofer"
@@ -8277,7 +8436,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery. La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Planificador de taller» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     },
                     "404": {
                         "description": "No existe o es de otro chofer"
@@ -8686,7 +8845,7 @@
                         "description": "El usuario o la distribuidora (distributor_id) no existe"
                     },
                     "409": {
-                        "description": "El usuario ya tiene perfil de administrador"
+                        "description": "El usuario ya tiene perfil de administrador · la empresa ya tiene el máximo de administradores de su plan (`PLAN_LIMIT_REACHED`)"
                     }
                 },
                 "security": [
@@ -9317,7 +9476,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     }
                 },
                 "security": [
@@ -9351,7 +9510,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     }
                 },
                 "security": [
@@ -11211,6 +11370,147 @@
                 ]
             }
         },
+        "/api/v3/auth/me": {
+            "get": {
+                "description": "El usuario del token, con su rol, su perfil (cliente o chofer) y sus direcciones: lo mismo que devolvía `GET /users/email/:email` para la cuenta propia. El usuario sale del token (por su `firebase_uid`), nunca de un parámetro: no hay forma de pedir el de otro.",
+                "operationId": "AuthV3Controller_me",
+                "parameters": [
+                    {
+                        "name": "X-Session-Id",
+                        "in": "header",
+                        "description": "El `sessionId` de `POST /v3/auth/session`. Si viene, se valida; el panel lo tiene que mandar siempre cuando `SESION_UNICA_PANEL` está prendida, y las apps cuando lo está `SESION_UNICA_APPS`.",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`). Sesión única: falta `X-Session-Id` y la aplicación lo exige (`SESSION_REQUIRED`), la sesión la reemplazó un ingreso en otro navegador o dispositivo (`SESSION_REPLACED`), se cerró por otro motivo (`SESSION_CLOSED`) o no existe, no es de esta cuenta o no es de esta aplicación (`SESSION_INVALID`)"
+                    },
+                    "429": {
+                        "description": "Demasiados pedidos"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "El usuario de la sesión",
+                "tags": [
+                    "Auth"
+                ]
+            }
+        },
+        "/api/v3/auth/session": {
+            "post": {
+                "description": "El paso de ingreso de las tres aplicaciones: se llama después del `signIn` de Firebase (y se puede llamar en cada arranque). Crea la sesión del dispositivo o reusa la que ya está abierta (una por `deviceId`; sin `deviceId`, una por usuario y aplicación), asienta el `Ingreso` en la auditoría (una vez por cada inicio de sesión de Firebase, no por cada llamada), sincroniza `email_verified` desde el token y devuelve el usuario. La sesión vence a los 30 días sin uso. Un rechazo con un token verificado (cuenta bloqueada, rol que no es de la aplicación, usuario inexistente…) queda asentado como «Ingreso fallido» en la auditoría (con tope: uno cada 10 minutos por cuenta y motivo). Si el token es de Google, la app es la de clientes y la cuenta todavía no existe, responde 200 con `status: ONBOARDING_REQUIRED` (sin usuario ni sesión, con los datos del token en `profile`): la app completa el alta con `POST /v3/auth/registro/google` y vuelve a llamar acá. Sesión única: abrir la sesión de un dispositivo cierra las otras sesiones abiertas de la cuenta (motivo `replaced`, una `Salida` por cada una en la auditoría, y sus sockets reciben `session:replaced`); el mismo dispositivo reusa la suya. Devuelve el `sessionId` que el cliente manda después en `X-Session-Id`. No mira `X-Session-Id`. Cupo: 20 por minuto.",
+                "operationId": "AuthV3Controller_session",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AbrirSesionDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SesionAbiertaDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "`deviceId` inválido o un campo que no existe"
+                    },
+                    "401": {
+                        "description": "Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`). Con la sesión única exigida para la aplicación, un dispositivo cuya última sesión reemplazó otro ingreso sólo vuelve con un inicio de sesión de Firebase posterior: si no, `SESSION_REPLACED`"
+                    },
+                    "429": {
+                        "description": "Demasiados pedidos"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Abrir la sesión después de ingresar con Firebase",
+                "tags": [
+                    "Auth"
+                ]
+            }
+        },
+        "/api/v3/auth/logout": {
+            "post": {
+                "description": "Se llama antes del `signOut` de Firebase. Cierra la sesión del dispositivo, asienta la `Salida` en la auditoría y, si `notificationToken` es el token de push que la cuenta tiene guardado, lo desvincula. Con `revokeAll` cierra todas las sesiones de la cuenta y revoca sus refresh tokens (los otros dispositivos tienen que volver a ingresar cuando venza su token, como mucho en una hora). Es idempotente: repetirla responde 200 con `closedSessions: 0`. No mira `X-Session-Id`: se puede salir con una sesión ya reemplazada o cerrada. Cupo: 20 por minuto.",
+                "operationId": "AuthV3Controller_logout",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CerrarSesionDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SesionCerradaDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "`deviceId`, `notificationToken` o `revokeAll` inválidos, o un campo que no existe"
+                    },
+                    "401": {
+                        "description": "Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`)"
+                    },
+                    "429": {
+                        "description": "Demasiados pedidos"
+                    },
+                    "503": {
+                        "description": "Con `revokeAll`: las sesiones se cerraron pero el proveedor de acceso no respondió para revocar los tokens. Se puede reintentar"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Cerrar la sesión",
+                "tags": [
+                    "Auth"
+                ]
+            }
+        },
         "/api/v1/audit": {
             "get": {
                 "description": "Quién hizo cada operación que modificó datos, sobre qué, cuándo, desde qué aplicación y con qué resultado. Un admin de empresa ve sólo lo de su distribuidora.",
@@ -11781,7 +12081,7 @@
                         }
                     },
                     "400": {
-                        "description": "Datos inválidos (p. ej.: Nombre: tiene que tener al menos 2 caracteres; Identificador de la distribuidora: tiene que tener sólo minúsculas, números y guiones (ej: demo))"
+                        "description": "Datos inválidos (p. ej.: Nombre: tiene que tener al menos 2 caracteres; Identificador de la distribuidora: tiene que tener sólo minúsculas, números y guiones (ej: demo)), o `status` distinto de `active`: la empresa nace activa y se suspende con `POST /v3/platform/companies/:id/status` (`USE_COMPANY_STATUS_ENDPOINT`)"
                     },
                     "401": {
                         "description": "Sin token o token inválido"
@@ -11864,7 +12164,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     },
                     "404": {
                         "description": "No hay una distribuidora elegida"
@@ -11973,7 +12273,7 @@
                         }
                     },
                     "400": {
-                        "description": "Datos inválidos (p. ej.: Se envió un dato que no corresponde: Identificador de la distribuidora)"
+                        "description": "Datos inválidos (p. ej.: Se envió un dato que no corresponde: Identificador de la distribuidora), o viene `status`: el estado se cambia con `POST /v3/platform/companies/:id/status` (`USE_COMPANY_STATUS_ENDPOINT`)"
                     },
                     "401": {
                         "description": "Sin token o token inválido"
@@ -13025,7 +13325,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     },
                     "404": {
                         "description": "La distribuidora está dada de baja"
@@ -15771,7 +16071,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     }
                 },
                 "security": [
@@ -20316,7 +20616,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/RegistrarClienteDto"
+                                "$ref": "#/components/schemas/RegistrarClienteConConsentimientoDto"
                             }
                         }
                     }
@@ -20333,10 +20633,10 @@
                         }
                     },
                     "400": {
-                        "description": "Datos inválidos"
+                        "description": "Datos inválidos; `acceptedTerms` o `acceptedPrivacy` en `false` o una versión sin aceptar (`TERMS_NOT_ACCEPTED`, `PRIVACY_NOT_ACCEPTED`)"
                     },
                     "409": {
-                        "description": "Email o teléfono ya en uso"
+                        "description": "Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`)"
                     },
                     "429": {
                         "description": "Demasiadas altas seguidas"
@@ -20359,7 +20659,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/RegistrarClienteDto"
+                                "$ref": "#/components/schemas/RegistrarClienteConConsentimientoDto"
                             }
                         }
                     }
@@ -20376,10 +20676,10 @@
                         }
                     },
                     "400": {
-                        "description": "Datos inválidos (p. ej.: Correo electrónico: tiene que ser un correo electrónico válido; Contraseña: tiene que tener al menos 6 caracteres)"
+                        "description": "Datos inválidos (p. ej.: Correo electrónico: tiene que ser un correo electrónico válido; Contraseña: tiene que tener al menos 6 caracteres); consentimiento rechazado (`TERMS_NOT_ACCEPTED`, `PRIVACY_NOT_ACCEPTED`)"
                     },
                     "409": {
-                        "description": "Email o teléfono ya en uso"
+                        "description": "Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`)"
                     },
                     "429": {
                         "description": "Demasiadas altas seguidas"
@@ -20388,6 +20688,130 @@
                 "summary": "Registrarse como cliente (ruta anterior de /auth/registro)",
                 "tags": [
                     "Registro",
+                    "Auth"
+                ]
+            }
+        },
+        "/api/v3/auth/legal-versions": {
+            "get": {
+                "description": "Lo que tiene que aceptar un alta v3 (`termsVersion`, `privacyVersion`). Pública: la app la consulta antes de mostrar el formulario, así una versión nueva de los legales no la deja sin poder registrar.",
+                "operationId": "RegistroV3Controller_versionesLegales",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VersionesLegalesDto"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Demasiadas consultas seguidas"
+                    }
+                },
+                "summary": "Versiones vigentes de los términos y de la privacidad",
+                "tags": [
+                    "RegistroV3",
+                    "Auth"
+                ]
+            }
+        },
+        "/api/v3/auth/registro": {
+            "post": {
+                "description": "Igual que `POST /auth/registro` pero con el consentimiento obligatorio (Ley 25.326): `acceptedTerms` y `acceptedPrivacy` en `true`, con las versiones vigentes. El consentimiento queda asentado (versión, fecha, IP y agente) en la misma transacción del alta. Después del alta se envía el correo de verificación, que no bloquea el uso de la cuenta.",
+                "operationId": "RegistroV3Controller_registrarCliente",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegistrarClienteV3Dto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Datos inválidos; no aceptó los términos (`TERMS_NOT_ACCEPTED`) o la privacidad (`PRIVACY_NOT_ACCEPTED`)"
+                    },
+                    "409": {
+                        "description": "Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`; el cuerpo trae `currentVersion`)"
+                    },
+                    "429": {
+                        "description": "Demasiadas altas seguidas"
+                    }
+                },
+                "summary": "Registrarse como cliente aceptando términos y privacidad",
+                "tags": [
+                    "RegistroV3",
+                    "Auth"
+                ]
+            }
+        },
+        "/api/v3/auth/registro/google": {
+            "post": {
+                "description": "Se llama con el ID token de Firebase del ingreso con Google (`Authorization: Bearer`, `X-Client-Source: customer-app`) cuando `POST /v3/auth/session` respondió `ONBOARDING_REQUIRED`. El `uid` y el correo salen del token, nunca del cuerpo (que no los admite); `email_verified` queda en `true` sólo si el token lo trae. No crea la cuenta en Firebase (ya existe) ni manda correo de verificación. El consentimiento es el de `POST /v3/auth/registro` y se asienta en la misma transacción. Después de la `201` la app llama a `POST /v3/auth/session`. Cupo: 10 por minuto.",
+                "operationId": "RegistroV3Controller_registrarConGoogle",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegistrarClienteGoogleDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Datos inválidos (teléfono, campos de más como `email` o `password`); sin nombre en el cuerpo ni en el token (`FULL_NAME_REQUIRED`); no aceptó los términos o la privacidad (`TERMS_NOT_ACCEPTED`, `PRIVACY_NOT_ACCEPTED`)"
+                    },
+                    "401": {
+                        "description": "Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido, la aplicación no es la de clientes o el rol de la cuenta no es de cliente (`INVALID_CLIENT_SOURCE_ROLE`), cuenta bloqueada (`ACCOUNT_BLOCKED`)"
+                    },
+                    "403": {
+                        "description": "El token no es de Google (`GOOGLE_PROVIDER_REQUIRED`)"
+                    },
+                    "409": {
+                        "description": "La cuenta de Google ya está registrada (`ALREADY_REGISTERED`); el correo ya tiene una cuenta, con contraseña o dada de baja (`EMAIL_ALREADY_REGISTERED`); teléfono ya en uso; versión de los legales que no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`)"
+                    },
+                    "429": {
+                        "description": "Demasiadas altas seguidas"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Registrarse como cliente con una cuenta de Google",
+                "tags": [
+                    "RegistroV3",
                     "Auth"
                 ]
             }
@@ -21007,6 +21431,173 @@
                 ]
             }
         },
+        "/api/v3/customers/{id}/veto": {
+            "post": {
+                "description": "Desde ahí el cliente no puede operar con esta empresa: cada ruta de cliente con su `X-Distributor`, y todo pedido, cotización, opción de entrega, invitación de recompra o edición de un pedido nuevo o viejo con ella, responde 403 `CUSTOMER_VETOED_IN_DISTRIBUTOR`. Sobre pedidos ya hechos puede cancelar y reclamar, no editar. Con otras empresas y con el catálogo público opera normal. No toca su cuenta ni sus pedidos. El motivo es obligatorio y queda en la historia y en la auditoría.",
+                "operationId": "CustomerVetoController_vetar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Customer UUID (`customer_id`)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VetarClienteDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VetoDeClienteDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID, falta la distribuidora (`MISSING_DISTRIBUTOR`) o el motivo falta, está vacío o pasa de 500 caracteres"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar los clientes (`clientes.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    },
+                    "404": {
+                        "description": "El cliente no existe o no es de esta distribuidora"
+                    },
+                    "409": {
+                        "description": "Ya está vetado (`CUSTOMER_ALREADY_VETOED`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Vetar al cliente en la distribuidora",
+                "tags": [
+                    "Customers"
+                ]
+            },
+            "delete": {
+                "description": "Borrado lógico: el veto queda en la historia con quién lo puso, cuándo, por qué y quién lo levantó. Responde el veto levantado. Se puede levantar aunque el cliente ya no esté en la cartera de la empresa.",
+                "operationId": "CustomerVetoController_levantar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Customer UUID (`customer_id`)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VetoDeClienteDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID o falta la distribuidora"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar los clientes (`clientes.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    },
+                    "404": {
+                        "description": "El cliente no existe o no es de esta distribuidora"
+                    },
+                    "409": {
+                        "description": "No está vetado (`CUSTOMER_NOT_VETOED`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Levantar el veto del cliente en la distribuidora",
+                "tags": [
+                    "Customers"
+                ]
+            }
+        },
+        "/api/v3/customers/{id}/vetos": {
+            "get": {
+                "description": "Del más nuevo al más viejo; el vigente es el que tiene `liftedAt` en null.",
+                "operationId": "CustomerVetoController_historial",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Customer UUID (`customer_id`)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/VetoDeClienteDto"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID o falta la distribuidora"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver los clientes (`clientes.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    },
+                    "404": {
+                        "description": "El cliente no existe o no es de esta distribuidora"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Historia de vetos del cliente en la distribuidora",
+                "tags": [
+                    "Customers"
+                ]
+            }
+        },
         "/api/v1/customers/me/consumption": {
             "get": {
                 "operationId": "ConsumptionController_obtener",
@@ -21026,7 +21617,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "El usuario no tiene ficha de cliente"
@@ -21074,7 +21665,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "El usuario no tiene ficha de cliente"
@@ -21391,7 +21982,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer. La función «Compra express» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Compra express» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     },
                     "404": {
                         "description": "El cliente no tiene una dirección predeterminada"
@@ -21444,7 +22035,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer. La función «Compra express» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Compra express» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     },
                     "404": {
                         "description": "El cliente no tiene una dirección predeterminada"
@@ -21873,7 +22464,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     }
                 },
                 "security": [
@@ -22493,7 +23084,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "El pedido no existe o es de otra distribuidora"
@@ -22678,7 +23269,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "Pedido no encontrado"
@@ -22737,7 +23328,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "Pedido no encontrado"
@@ -23005,7 +23596,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "Pedido no encontrado"
@@ -23104,7 +23695,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "Pedido ajeno o inexistente, o dirección que no es del cliente"
@@ -23173,7 +23764,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "Pedido ajeno o inexistente"
@@ -23627,7 +24218,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer, admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: customer, admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     },
                     "404": {
                         "description": "Pedido inexistente, de otro cliente o de otra distribuidora"
@@ -23680,7 +24271,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer, admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: customer, admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     },
                     "404": {
                         "description": "Pedido inexistente, de otro cliente o de otra distribuidora"
@@ -23751,7 +24342,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery, admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: delivery, admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     },
                     "404": {
                         "description": "Pedido inexistente o de otra distribuidora"
@@ -24069,7 +24660,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     }
                 },
                 "security": [
@@ -24114,7 +24705,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     }
                 },
                 "security": [
@@ -24171,7 +24762,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "El tipo de garrafa no existe, está dado de baja o es de otra distribuidora"
@@ -24239,7 +24830,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "El ítem no está en el carrito del cliente"
@@ -24295,7 +24886,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "El ítem no está en el carrito del cliente"
@@ -26791,7 +27382,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "El pedido no existe o es de otro cliente"
@@ -28343,7 +28934,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "El usuario no tiene perfil de chofer"
@@ -29954,7 +30545,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     }
                 },
                 "security": [
@@ -30509,7 +31100,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     }
                 },
                 "security": [
@@ -30542,7 +31133,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     }
                 },
                 "security": [
@@ -30576,7 +31167,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     }
                 },
                 "security": [
@@ -30622,7 +31213,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     },
                     "404": {
                         "description": "No existe, o es de otra distribuidora"
@@ -30754,7 +31345,8 @@
                                 "assistant_ai_sweep",
                                 "chat_attachment_scan",
                                 "chat_inactivity_close",
-                                "chat_auto_assign"
+                                "chat_auto_assign",
+                                "user_session_expiry"
                             ]
                         }
                     },
@@ -31012,7 +31604,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     }
                 },
                 "security": [
@@ -31062,7 +31654,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     },
                     "404": {
                         "description": "Pedido inexistente o de otra distribuidora"
@@ -32610,7 +33202,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery, customer"
+                        "description": "Requiere rol: delivery, customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "El pedido no es suyo o no existe"
@@ -32709,7 +33301,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer, delivery"
+                        "description": "Requiere rol: customer, delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "Pedido no encontrado"
@@ -33581,7 +34173,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "Pedido no encontrado"
@@ -33801,7 +34393,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     }
                 },
                 "security": [
@@ -33848,7 +34440,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     },
                     "404": {
                         "description": "Caso no encontrado"
@@ -33908,7 +34500,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     },
                     "404": {
                         "description": "Caso no encontrado"
@@ -33954,7 +34546,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     }
                 },
                 "security": [
@@ -33991,7 +34583,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     }
                 },
                 "security": [
@@ -34036,7 +34628,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     }
                 },
                 "security": [
@@ -34073,7 +34665,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin. La función «Recupero de envases» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     },
                     "409": {
                         "description": "El recupero está apagado para la distribuidora (parámetro `enabled` en 0, el valor por omisión): no se abre ningún caso ni se manda ningún aviso"
@@ -34166,7 +34758,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     }
                 },
                 "security": [
@@ -34210,7 +34802,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "Caso no encontrado o de otro cliente"
@@ -34263,7 +34855,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "Caso no encontrado o de otro cliente"
@@ -34309,7 +34901,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     }
                 },
                 "security": [
@@ -34836,7 +35428,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     }
                 },
                 "security": [
@@ -34882,7 +35474,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "No existe o nunca se me ofreció"
@@ -34932,7 +35524,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "El lote no existe o es de otra distribuidora"
@@ -34985,7 +35577,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "El lote no existe o es de otra distribuidora"
@@ -36237,7 +36829,7 @@
         },
         "/api/v2/route-sheets/{id}/pdf": {
             "get": {
-                "description": "Número, fecha, chofer, patente, salida, paradas en orden (cliente, dirección, teléfono, franja, llegada, garrafas), totales y firma. Un borrador sale marcado como tal.",
+                "description": "Número, fecha, chofer, patente, salida, paradas en orden (cliente, dirección, teléfono, franja, llegada, garrafas), totales y firma. Un borrador sale marcado como tal. Con la hoja iniciada o cerrada suma el avance por parada (entregada, no entregada, pendiente, en camino o fuera de la hoja) y los intentos fallidos con su motivo.",
                 "operationId": "RouteSheetsController_pdf",
                 "parameters": [
                     {
@@ -36729,7 +37321,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     }
                 },
                 "security": [
@@ -36776,7 +37368,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "La hoja no existe, es de otra distribuidora o es de otro chofer (ROUTE_SHEET_NOT_FOUND); o el pedido no es una parada activa de la hoja (ROUTE_STOP_NOT_FOUND)"
@@ -36898,7 +37490,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "La hoja no existe, es de otra distribuidora o es de otro chofer (ROUTE_SHEET_NOT_FOUND); o el pedido no es una parada activa de la hoja (ROUTE_STOP_NOT_FOUND)"
@@ -36970,7 +37562,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "La hoja no existe, es de otra distribuidora o es de otro chofer (ROUTE_SHEET_NOT_FOUND); o el pedido no es una parada activa de la hoja (ROUTE_STOP_NOT_FOUND)"
@@ -37042,7 +37634,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "La hoja no existe, es de otra distribuidora o es de otro chofer (ROUTE_SHEET_NOT_FOUND); o el pedido no es una parada activa de la hoja (ROUTE_STOP_NOT_FOUND)"
@@ -37105,7 +37697,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "La hoja no existe, es de otra distribuidora o es de otro chofer (ROUTE_SHEET_NOT_FOUND); o el pedido no es una parada activa de la hoja (ROUTE_STOP_NOT_FOUND)"
@@ -37161,7 +37753,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "El pedido no existe o es de otro cliente (ORDER_NOT_FOUND)"
@@ -37373,7 +37965,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery, admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: delivery, admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     },
                     "404": {
                         "description": "Pedido inexistente o de otra distribuidora"
@@ -37432,7 +38024,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     },
                     "404": {
                         "description": "Pedido inexistente o de otra distribuidora"
@@ -37482,7 +38074,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer, admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: customer, admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     },
                     "404": {
                         "description": "Pedido inexistente, de otro cliente o de otra distribuidora"
@@ -37585,7 +38177,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "Pedido inexistente, de otro cliente o de otra distribuidora"
@@ -37648,7 +38240,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "Pedido inexistente, de otro cliente o de otra distribuidora"
@@ -37714,7 +38306,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     },
                     "404": {
                         "description": "Pedido inexistente o de otra distribuidora"
@@ -37840,7 +38432,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     }
                 },
                 "security": [
@@ -38210,7 +38802,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer. La función «Recompra anticipada» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Recompra anticipada» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     }
                 },
                 "security": [
@@ -38244,7 +38836,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer. La función «Recompra anticipada» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Recompra anticipada» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     }
                 },
                 "security": [
@@ -38289,7 +38881,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer. La función «Recompra anticipada» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Recompra anticipada» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     }
                 },
                 "security": [
@@ -38335,7 +38927,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     }
                 },
                 "security": [
@@ -38381,7 +38973,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "No existe o es de otro cliente"
@@ -38441,7 +39033,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "No existe o es de otro cliente, o la dirección elegida no pertenece al cliente"
@@ -38497,7 +39089,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer"
+                        "description": "Requiere rol: customer. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "404": {
                         "description": "No existe o es de otro cliente"
@@ -38772,7 +39364,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     }
                 },
                 "security": [
@@ -38816,7 +39408,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "409": {
                         "description": "La cuenta no está vinculada a un legajo activo, o hay una jornada abierta de otro día o cargada desde el panel"
@@ -38855,7 +39447,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: delivery"
+                        "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
                     "409": {
                         "description": "La cuenta no está vinculada a un legajo activo, no hay jornada abierta, o la abierta es de un día anterior (se corrige desde el panel)"
@@ -39910,7 +40502,7 @@
                         "description": "La empresa no existe o está dada de baja"
                     },
                     "409": {
-                        "description": "Ya tiene una sesión activa (`SUPPORT_SESSION_ALREADY_ACTIVE`), ya hay un pedido pendiente para esa empresa (`SUPPORT_REQUEST_ALREADY_PENDING`) o la empresa está suspendida (`SUPPORT_COMPANY_SUSPENDED`)"
+                        "description": "Ya tiene una sesión activa (`SUPPORT_SESSION_ALREADY_ACTIVE`) o ya hay un pedido pendiente para esa empresa (`SUPPORT_REQUEST_ALREADY_PENDING`). Una empresa suspendida sí se puede pedir: se mira en sólo lectura"
                     }
                 },
                 "security": [
@@ -45302,7 +45894,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer, delivery. La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: customer, delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     }
                 },
                 "security": [
@@ -45448,7 +46040,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer, delivery. La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: customer, delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     },
                     "404": {
                         "description": "No existe, es de otra empresa o de otra persona"
@@ -45528,7 +46120,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer, delivery. La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: customer, delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     },
                     "404": {
                         "description": "No existe, es de otra empresa o de otra persona"
@@ -45928,7 +46520,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: customer, delivery. La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: customer, delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     },
                     "404": {
                         "description": "No existe, es de otra empresa o de otra persona"
@@ -47835,7 +48427,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin, super_admin. Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
                     }
                 },
                 "security": [
@@ -47919,6 +48511,143 @@
                 "summary": "Módulos en uso de una distribuidora, sin iniciar sesión",
                 "tags": [
                     "Gas Cylinders"
+                ]
+            }
+        },
+        "/api/v3/platform/companies/{id}/status": {
+            "post": {
+                "description": "Transiciones: `active` ↔ `trial`, `active` → `suspended`, `trial` → `suspended`, `suspended` → `active` | `trial`. Con motivo; queda en el historial (`GET …/status-history`) y en la auditoría. Suspendida, la empresa no opera: su personal y sus clientes reciben 403 `COMPANY_SUSPENDED` en la request siguiente (salvo el chat y los tickets con la plataforma y los accesos de soporte) y se cortan sus conexiones de tiempo real; el administrador general la sigue viendo en modo soporte, en sólo lectura.",
+                "operationId": "CompanyStatusController_cambiar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Distributor UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangeCompanyStatusDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CompanyStatusChangeDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El identificador de la empresa no es un UUID; `status` que no es `active`, `trial` ni `suspended`; `reason` que falta, no es texto o tiene menos de 5 o más de 500 caracteres (sin los espacios de las puntas); un campo que no corresponde"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`)"
+                    },
+                    "409": {
+                        "description": "Ya está en ese estado (`COMPANY_STATUS_UNCHANGED`); transición no permitida (`COMPANY_STATUS_TRANSITION_INVALID`); la empresa está en un estado de facturación (`past_due`, `restricted`, `cancelled`) que no se cambia a mano (`COMPANY_STATUS_NOT_MANAGEABLE`); o es la empresa propia de la plataforma y se la quiere suspender (`PLATFORM_COMPANY_CANNOT_BE_SUSPENDED`)"
+                    },
+                    "503": {
+                        "description": "La caché del acceso (Redis) no respondió: el cambio no se aplicó, se reintenta (`COMPANY_STATUS_CACHE_UNAVAILABLE`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Suspender, reactivar o pasar a prueba una empresa",
+                "tags": [
+                    "Platform"
+                ]
+            }
+        },
+        "/api/v3/platform/companies/{id}/status-history": {
+            "get": {
+                "description": "Del más nuevo al más viejo: estado anterior y nuevo, motivo, actor (id y nombre al momento del cambio; id `null` en lo que dejó la migración) y fecha. `total` cuenta todos los cambios, aunque la página venga vacía.",
+                "operationId": "CompanyStatusController_historial",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Distributor UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 20,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 0,
+                            "default": 0,
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CompanyStatusHistoryResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El identificador de la empresa no es un UUID; `limit` fuera de 1 a 100 o `offset` negativo o no entero"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Historial de estados de una empresa",
+                "tags": [
+                    "Platform"
                 ]
             }
         },
@@ -48708,7 +49437,7 @@
                         "description": "Sin token o token inválido"
                     },
                     "403": {
-                        "description": "Requiere rol: admin. La función «Asistente del chat» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
+                        "description": "Requiere rol: admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). La función «Asistente del chat» no está habilitada para la distribuidora (`MODULE_DISABLED`)"
                     }
                 },
                 "security": [
@@ -51203,6 +51932,60 @@
                     "deletedAt"
                 ]
             },
+            "VetoDeClienteDto": {
+                "type": "object",
+                "properties": {
+                    "vetoId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "La cuenta del cliente"
+                    },
+                    "distributorId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "example": "Amenazó al chofer en la última entrega"
+                    },
+                    "vetoedByUserId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "Quién lo puso; null si esa cuenta ya no existe"
+                    },
+                    "vetoedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "liftedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "Cuándo se levantó; null mientras está vigente"
+                    },
+                    "liftedByUserId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "Quién lo levantó; null si sigue vigente"
+                    }
+                },
+                "required": [
+                    "vetoId",
+                    "userId",
+                    "distributorId",
+                    "reason",
+                    "vetoedByUserId",
+                    "vetoedAt",
+                    "liftedAt",
+                    "liftedByUserId"
+                ]
+            },
             "CustomerResponseDto": {
                 "type": "object",
                 "properties": {
@@ -51252,6 +52035,19 @@
                         "format": "date-time",
                         "nullable": true,
                         "description": "Fecha estimada de su próxima recompra"
+                    },
+                    "vetoed": {
+                        "type": "boolean",
+                        "description": "Si la distribuidora en contexto lo tiene vetado (`CUSTOMER_VETOED_IN_DISTRIBUTOR`). Sólo viene para un administrador con su distribuidora en contexto; sin ella, el campo no se envía."
+                    },
+                    "veto": {
+                        "nullable": true,
+                        "description": "El veto vigente de la distribuidora (motivo, quién y cuándo); null si no está vetado. Misma condición que `vetoed`.",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/VetoDeClienteDto"
+                            }
+                        ]
                     },
                     "user": {
                         "$ref": "#/components/schemas/UserResponseDto"
@@ -51703,6 +52499,121 @@
                 "required": [
                     "users",
                     "maxUsers"
+                ]
+            },
+            "RemovedByUserDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fullName": {
+                        "type": "object",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "fullName"
+                ]
+            },
+            "RemovedUserItemDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fullName": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "phoneNumber": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": [
+                            "delivery",
+                            "admin"
+                        ]
+                    },
+                    "photoUrl": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "removedAt": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "removedBy": {
+                        "nullable": true,
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RemovedByUserDto"
+                            }
+                        ]
+                    },
+                    "employeeId": {
+                        "type": "object",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "canRestore": {
+                        "type": "boolean"
+                    },
+                    "restoreBlockedReason": {
+                        "type": "object",
+                        "nullable": true,
+                        "example": "PLAN_LIMIT_REACHED"
+                    }
+                },
+                "required": [
+                    "id",
+                    "fullName",
+                    "email",
+                    "phoneNumber",
+                    "role",
+                    "removedAt",
+                    "removedBy",
+                    "employeeId",
+                    "canRestore",
+                    "restoreBlockedReason"
+                ]
+            },
+            "RemovedUsersPageDto": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RemovedUserItemDto"
+                        }
+                    },
+                    "total": {
+                        "type": "number",
+                        "example": 42
+                    },
+                    "page": {
+                        "type": "number",
+                        "example": 1
+                    },
+                    "limit": {
+                        "type": "number",
+                        "example": 20
+                    }
+                },
+                "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "limit"
                 ]
             },
             "CheckUserExistsDto": {
@@ -57863,6 +58774,166 @@
                     "user"
                 ]
             },
+            "AbrirSesionDto": {
+                "type": "object",
+                "properties": {
+                    "deviceId": {
+                        "type": "string",
+                        "description": "Identificador estable del dispositivo o del navegador, generado por el cliente (8 a 128 caracteres: letras, números y `. _ : -`). Sin él, la sesión es una sola por usuario y aplicación.",
+                        "example": "0b6f7d2e-5a43-4c5e-9a2b-7f1d3c9e8a10"
+                    }
+                }
+            },
+            "SesionDelDispositivoDto": {
+                "type": "object",
+                "properties": {
+                    "sessionId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clientSource": {
+                        "type": "string",
+                        "enum": [
+                            "panel-app",
+                            "delivery-app",
+                            "customer-app"
+                        ]
+                    },
+                    "deviceId": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "El `deviceId` con el que se abrió; `null` si no se mandó."
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "lastSeenAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Último uso. Se actualiza como mucho cada 5 minutos."
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Vence a los 30 días sin uso."
+                    }
+                },
+                "required": [
+                    "sessionId",
+                    "clientSource",
+                    "deviceId",
+                    "createdAt",
+                    "lastSeenAt",
+                    "expiresAt"
+                ]
+            },
+            "PerfilDeGoogleDto": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "example": "ana@gmail.com"
+                    },
+                    "fullName": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Ana Pérez"
+                    },
+                    "photoUrl": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "email",
+                    "fullName",
+                    "photoUrl"
+                ]
+            },
+            "SesionAbiertaDto": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "AUTHENTICATED",
+                            "ONBOARDING_REQUIRED"
+                        ]
+                    },
+                    "user": {
+                        "nullable": true,
+                        "description": "El usuario de la sesión: lo mismo que `GET /v3/auth/me`. `null` con `ONBOARDING_REQUIRED`.",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/UserResponseDto"
+                            }
+                        ]
+                    },
+                    "session": {
+                        "nullable": true,
+                        "description": "`null` con `ONBOARDING_REQUIRED`: todavía no hay sesión.",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SesionDelDispositivoDto"
+                            }
+                        ]
+                    },
+                    "profile": {
+                        "description": "Sólo con `ONBOARDING_REQUIRED`: los datos del token de Google para precargar el alta.",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PerfilDeGoogleDto"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "status",
+                    "user",
+                    "session"
+                ]
+            },
+            "CerrarSesionDto": {
+                "type": "object",
+                "properties": {
+                    "deviceId": {
+                        "type": "string",
+                        "description": "Identificador estable del dispositivo o del navegador, generado por el cliente (8 a 128 caracteres: letras, números y `. _ : -`). Sin él, la sesión es una sola por usuario y aplicación.",
+                        "example": "0b6f7d2e-5a43-4c5e-9a2b-7f1d3c9e8a10"
+                    },
+                    "notificationToken": {
+                        "type": "string",
+                        "description": "Token de notificaciones push de este dispositivo. Si es el que la cuenta tiene guardado, se desvincula."
+                    },
+                    "revokeAll": {
+                        "type": "boolean",
+                        "description": "Salir de todos los dispositivos: cierra todas las sesiones abiertas de la cuenta y revoca sus refresh tokens. Sin el campo, sale sólo de este."
+                    }
+                }
+            },
+            "SesionCerradaDto": {
+                "type": "object",
+                "properties": {
+                    "closedSessions": {
+                        "type": "number",
+                        "description": "Sesiones que se cerraron (0 si ya estaba cerrada: la salida es idempotente)."
+                    },
+                    "pushTokenUnlinked": {
+                        "type": "boolean",
+                        "description": "Se desvinculó el token de notificaciones push del dispositivo."
+                    },
+                    "tokensRevoked": {
+                        "type": "boolean",
+                        "description": "Se revocaron los refresh tokens de la cuenta (`revokeAll`)."
+                    }
+                },
+                "required": [
+                    "closedSessions",
+                    "pushTokenUnlinked",
+                    "tokensRevoked"
+                ]
+            },
             "AsientoDeAuditoriaDto": {
                 "type": "object",
                 "properties": {
@@ -58342,13 +59413,6 @@
                     },
                     "phone": {
                         "type": "string"
-                    },
-                    "status": {
-                        "type": "string",
-                        "enum": [
-                            "active",
-                            "suspended"
-                        ]
                     },
                     "plan": {
                         "type": "string"
@@ -65384,7 +66448,7 @@
                     "quantityPerMonth"
                 ]
             },
-            "RegistrarClienteDto": {
+            "RegistrarClienteConConsentimientoDto": {
                 "type": "object",
                 "properties": {
                     "email": {
@@ -65420,6 +66484,24 @@
                                 "$ref": "#/components/schemas/DeclareConsumptionDto"
                             }
                         ]
+                    },
+                    "acceptedTerms": {
+                        "type": "boolean",
+                        "description": "Aceptó los términos y condiciones. Con `true`, `termsVersion` tiene que ser la vigente"
+                    },
+                    "termsVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Versión de los términos que aceptó"
+                    },
+                    "acceptedPrivacy": {
+                        "type": "boolean",
+                        "description": "Aceptó la política de privacidad. Con `true`, `privacyVersion` tiene que ser la vigente"
+                    },
+                    "privacyVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Versión de la política de privacidad que aceptó"
                     }
                 },
                 "required": [
@@ -65570,6 +66652,139 @@
                     "rol"
                 ]
             },
+            "VersionesLegalesDto": {
+                "type": "object",
+                "properties": {
+                    "termsVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Términos y condiciones"
+                    },
+                    "privacyVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Política de privacidad"
+                    }
+                },
+                "required": [
+                    "termsVersion",
+                    "privacyVersion"
+                ]
+            },
+            "RegistrarClienteV3Dto": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "example": "ana@correo.com"
+                    },
+                    "password": {
+                        "type": "string",
+                        "example": "Ejemplo2026x",
+                        "minLength": 8,
+                        "description": "De 8 a 128 caracteres, con una mayúscula, una minúscula y un número; no puede ser una contraseña común"
+                    },
+                    "full_name": {
+                        "type": "string",
+                        "example": "Ana Pérez"
+                    },
+                    "phone_number": {
+                        "type": "string",
+                        "example": "+5493764000000"
+                    },
+                    "lat_lang": {
+                        "type": "string",
+                        "description": "Ubicación inicial \"lat,lng\""
+                    },
+                    "notification_token": {
+                        "type": "string",
+                        "description": "Token FCM del dispositivo"
+                    },
+                    "consumption": {
+                        "description": "Cliente: consumo promedio mensual (CU-143). Si se omite, el registro sigue igual y el dato queda vacío",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeclareConsumptionDto"
+                            }
+                        ]
+                    },
+                    "acceptedTerms": {
+                        "type": "boolean",
+                        "description": "Tiene que ser `true`, si no: 400 `TERMS_NOT_ACCEPTED`"
+                    },
+                    "termsVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Versión vigente de los términos (`TERMS_VERSION`); otra: 409 `TERMS_VERSION_OUTDATED`"
+                    },
+                    "acceptedPrivacy": {
+                        "type": "boolean",
+                        "description": "Tiene que ser `true`, si no: 400 `PRIVACY_NOT_ACCEPTED`"
+                    },
+                    "privacyVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Versión vigente de la política de privacidad (`PRIVACY_VERSION`); otra: 409 `PRIVACY_VERSION_OUTDATED`"
+                    }
+                },
+                "required": [
+                    "email",
+                    "password",
+                    "full_name",
+                    "phone_number"
+                ]
+            },
+            "RegistrarClienteGoogleDto": {
+                "type": "object",
+                "properties": {
+                    "phone_number": {
+                        "type": "string",
+                        "example": "+5493764000000"
+                    },
+                    "lat_lang": {
+                        "type": "string",
+                        "description": "Ubicación inicial \"lat,lng\""
+                    },
+                    "notification_token": {
+                        "type": "string",
+                        "description": "Token FCM del dispositivo"
+                    },
+                    "consumption": {
+                        "description": "Cliente: consumo promedio mensual (CU-143). Si se omite, el registro sigue igual y el dato queda vacío",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeclareConsumptionDto"
+                            }
+                        ]
+                    },
+                    "acceptedTerms": {
+                        "type": "boolean",
+                        "description": "Tiene que ser `true`, si no: 400 `TERMS_NOT_ACCEPTED`"
+                    },
+                    "termsVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Versión vigente de los términos (`TERMS_VERSION`); otra: 409 `TERMS_VERSION_OUTDATED`"
+                    },
+                    "acceptedPrivacy": {
+                        "type": "boolean",
+                        "description": "Tiene que ser `true`, si no: 400 `PRIVACY_NOT_ACCEPTED`"
+                    },
+                    "privacyVersion": {
+                        "type": "string",
+                        "example": "2026-11-17",
+                        "description": "Versión vigente de la política de privacidad (`PRIVACY_VERSION`); otra: 409 `PRIVACY_VERSION_OUTDATED`"
+                    },
+                    "full_name": {
+                        "type": "string",
+                        "example": "Ana Pérez",
+                        "description": "Nombre completo (2 caracteres o más). Si falta se usa el nombre del token de Google; si tampoco lo trae, 400 `FULL_NAME_REQUIRED`"
+                    }
+                },
+                "required": [
+                    "phone_number"
+                ]
+            },
             "GrantEmployeeAccountDto": {
                 "type": "object",
                 "properties": {
@@ -65618,6 +66833,20 @@
                 },
                 "required": [
                     "latLng"
+                ]
+            },
+            "VetarClienteDto": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "example": "Amenazó al chofer en la última entrega",
+                        "maxLength": 500,
+                        "description": "Por qué se veta al cliente. Queda en la historia del veto y en la auditoría."
+                    }
+                },
+                "required": [
+                    "reason"
                 ]
             },
             "ConsumptionResponseDto": {
@@ -73843,7 +75072,8 @@
                             "assistant_ai_sweep",
                             "chat_attachment_scan",
                             "chat_inactivity_close",
-                            "chat_auto_assign"
+                            "chat_auto_assign",
+                            "user_session_expiry"
                         ]
                     },
                     "title": {
@@ -73969,7 +75199,8 @@
                             "assistant_ai_sweep",
                             "chat_attachment_scan",
                             "chat_inactivity_close",
-                            "chat_auto_assign"
+                            "chat_auto_assign",
+                            "user_session_expiry"
                         ]
                     },
                     "title": {
@@ -74171,7 +75402,8 @@
                             "assistant_ai_sweep",
                             "chat_attachment_scan",
                             "chat_inactivity_close",
-                            "chat_auto_assign"
+                            "chat_auto_assign",
+                            "user_session_expiry"
                         ]
                     },
                     "title": {
@@ -88367,6 +89599,35 @@
                     "generatedAt"
                 ]
             },
+            "CompanyLastStatusChangeDto": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "trial",
+                            "active",
+                            "past_due",
+                            "restricted",
+                            "suspended",
+                            "cancelled"
+                        ],
+                        "description": "Estado al que pasó"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "status",
+                    "reason",
+                    "at"
+                ]
+            },
             "CompanyListItemDto": {
                 "type": "object",
                 "properties": {
@@ -88392,6 +89653,28 @@
                         "enum": [
                             "active",
                             "suspended"
+                        ]
+                    },
+                    "subscriptionStatus": {
+                        "type": "string",
+                        "enum": [
+                            "trial",
+                            "active",
+                            "past_due",
+                            "restricted",
+                            "suspended",
+                            "cancelled"
+                        ],
+                        "nullable": true,
+                        "description": "Estado de la suscripción: el punto de verdad (`trial` = en prueba). `status` queda como reflejo (`suspended` o `active`)"
+                    },
+                    "lastStatusChange": {
+                        "nullable": true,
+                        "description": "Último cambio de estado del historial (`GET /v3/platform/companies/:id/status-history`), o null si nunca cambió",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CompanyLastStatusChangeDto"
+                            }
                         ]
                     },
                     "ownedByPlatform": {
@@ -88509,6 +89792,28 @@
                         "enum": [
                             "active",
                             "suspended"
+                        ]
+                    },
+                    "subscriptionStatus": {
+                        "type": "string",
+                        "enum": [
+                            "trial",
+                            "active",
+                            "past_due",
+                            "restricted",
+                            "suspended",
+                            "cancelled"
+                        ],
+                        "nullable": true,
+                        "description": "Estado de la suscripción: el punto de verdad (`trial` = en prueba). `status` queda como reflejo (`suspended` o `active`)"
+                    },
+                    "lastStatusChange": {
+                        "nullable": true,
+                        "description": "Último cambio de estado del historial (`GET /v3/platform/companies/:id/status-history`), o null si nunca cambió",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CompanyLastStatusChangeDto"
+                            }
                         ]
                     },
                     "ownedByPlatform": {
@@ -88633,7 +89938,8 @@
                             "assistant_ai_sweep",
                             "chat_attachment_scan",
                             "chat_inactivity_close",
-                            "chat_auto_assign"
+                            "chat_auto_assign",
+                            "user_session_expiry"
                         ]
                     },
                     "title": {
@@ -88930,7 +90236,8 @@
                             "assistant_ai_sweep",
                             "chat_attachment_scan",
                             "chat_inactivity_close",
-                            "chat_auto_assign"
+                            "chat_auto_assign",
+                            "user_session_expiry"
                         ]
                     },
                     "title": {
@@ -89525,6 +90832,150 @@
                     "modules",
                     "acceptingOrders",
                     "message"
+                ]
+            },
+            "ChangeCompanyStatusDto": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "trial",
+                            "active",
+                            "suspended"
+                        ],
+                        "description": "Estado nuevo: `suspended` (no opera), `active` (reactivar) o `trial` (en prueba)"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 500,
+                        "description": "Por qué (queda en el historial); sin contar espacios de las puntas",
+                        "example": "Falta de pago de noviembre"
+                    }
+                },
+                "required": [
+                    "status",
+                    "reason"
+                ]
+            },
+            "CompanyStatusActorDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "null en las filas que dejó la migración (sin actor)"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Nombre del actor al momento del cambio"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ]
+            },
+            "CompanyStatusHistoryItemDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "previousStatus": {
+                        "type": "string",
+                        "enum": [
+                            "trial",
+                            "active",
+                            "past_due",
+                            "restricted",
+                            "suspended",
+                            "cancelled"
+                        ],
+                        "description": "Estado anterior (cualquiera de la suscripción: la reconciliación de datos viejos puede partir de uno de facturación)"
+                    },
+                    "newStatus": {
+                        "type": "string",
+                        "enum": [
+                            "trial",
+                            "active",
+                            "suspended"
+                        ]
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "actor": {
+                        "$ref": "#/components/schemas/CompanyStatusActorDto"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "previousStatus",
+                    "newStatus",
+                    "reason",
+                    "actor",
+                    "createdAt"
+                ]
+            },
+            "CompanyStatusChangeDto": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "trial",
+                            "active",
+                            "suspended"
+                        ]
+                    },
+                    "lastStatusChange": {
+                        "description": "La fila de historial que dejó este cambio",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CompanyStatusHistoryItemDto"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "status",
+                    "lastStatusChange"
+                ]
+            },
+            "CompanyStatusHistoryResponseDto": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "description": "Del más nuevo al más viejo",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CompanyStatusHistoryItemDto"
+                        }
+                    },
+                    "total": {
+                        "type": "number",
+                        "description": "Total de cambios de la empresa (no de la página)"
+                    },
+                    "limit": {
+                        "type": "number"
+                    },
+                    "offset": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "items",
+                    "total",
+                    "limit",
+                    "offset"
                 ]
             },
             "TraceLinkDto": {

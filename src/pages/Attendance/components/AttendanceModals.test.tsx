@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import '../../../test/fixedClock';
 import { mutation, ok } from '../../../test/pageTest';
 
 const state = vi.hoisted(() => ({ register: vi.fn(), correct: vi.fn(), employees: vi.fn() }));

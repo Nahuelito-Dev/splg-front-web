@@ -1,15 +1,17 @@
 import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { env } from '../../config/env';
 import { store } from '../../store/store';
-import { logOut } from '../../store/auth';
+import { companySuspended, logOut } from '../../store/auth';
 import { SUPPORT_SESSION_GONE_CODES, SUPPORT_SESSION_HEADER, supportMode } from './supportMode';
 import { OWNED_COMPANY_GONE_CODE, OWNED_COMPANY_HEADER, ownedCompany } from './ownedCompany';
 import { getCurrentIdToken, logOutFirebase } from '../../firebase/providers';
 import { esErrorDeSesion, SESSION_EXPIRED_MESSAGE } from '../../firebase/sessionErrors';
 import { queryClient } from '../queries/queryClient';
 import { queryKeys } from '../queries/queryKeys';
-import { MODULE_DISABLED_CODE, toApiError } from './errors';
+import { COMPANY_SUSPENDED_CODE, MODULE_DISABLED_CODE, toApiError } from './errors';
 import { reportApiError } from '../../observability/apiErrors';
+import { getSessionId, isSessionLostCode, SESSION_ID_HEADER, waitForSessionOpening } from './panelSession';
+import { endSessionByApi } from './sessionEnd';
 
 // Axios no trae estas opciones: las agregan `skipSupportSession` y `public` (ver `attachAuthHeaders`).
 declare module 'axios' {
@@ -19,7 +21,7 @@ declare module 'axios' {
     /**
      * Las llamadas de identidad (¿quién es este token?) y las del propio modo soporte no
      * van con `X-Support-Session`: una sesión de soporte que terminó no puede tirar abajo
-     * el login ni la consulta que pregunta justamente si terminó. Ver `getAdmin`.
+     * el login ni la consulta que pregunta justamente si terminó. Ver `openSession`.
      */
     skipSupportSession?: boolean;
     /**
@@ -29,6 +31,8 @@ declare module 'axios' {
      * rechazarse antes de salir.
      */
     public?: boolean;
+    /** `POST /v3/auth/session` abre la sesión: todavía no hay `X-Session-Id` que mandar. */
+    skipSessionId?: boolean;
   }
 }
 
@@ -100,6 +104,12 @@ export const attachAuthHeaders = async (config: InternalAxiosRequestConfig) => {
     return Promise.reject(new Error('No hay sesión iniciada'));
   }
   config.headers.Authorization = `Bearer ${token}`;
+  // Sesión única: la API verifica que esta sesión siga abierta. Mientras una apertura está en curso (ingreso, recarga
+  // o cambio de cuenta) el pedido la espera, aunque haya un id anterior: así no sale con el token nuevo y la sesión
+  // vieja. Lo público no depende de la sesión del panel.
+  if (!config.skipSessionId && !config.public) await waitForSessionOpening();
+  const sessionId = config.skipSessionId || config.public ? null : getSessionId();
+  if (sessionId) config.headers[SESSION_ID_HEADER] = sessionId;
   // Modo soporte: mientras el administrador general tenga una sesión activa, todo pedido la lleva. La empresa la fija
   // la sesión en el back (no hay más `X-Distributor` para él).
   const supportSession = config.skipSupportSession ? null : supportMode.activeId();
@@ -135,6 +145,11 @@ export const handleApiError = async (error: unknown): Promise<AxiosResponse> => 
     const status = error.response?.status;
     const code = (error.response?.data as BodyWithCode | undefined)?.code;
     const original = error.config;
+    // La sesión única se perdió (otro ingreso, cierre, id inválido): no es un token vencido, no se reintenta.
+    if (status === 401 && isSessionLostCode(code)) {
+      endSessionByApi(code);
+      return Promise.reject(error);
+    }
     // Un 401 por token vencido se reintenta una vez con un token renovado antes de cerrar la sesión.
     if (status === 401 && original && !original.reintentoConTokenNuevo) {
       let renovado: string | null;
@@ -165,6 +180,10 @@ export const handleApiError = async (error: unknown): Promise<AxiosResponse> => 
     // esconden enseguida (sin esperar al próximo refresco).
     if (status === 403 && code === MODULE_DISABLED_CODE) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.companyModules.all });
+    }
+    // La plataforma suspendió la empresa del admin: no es un error de la pantalla ni cierra la sesión, el panel lo dice.
+    if (status === 403 && code === COMPANY_SUSPENDED_CODE && store.getState().auth.role === 'admin') {
+      store.dispatch(companySuspended());
     }
     if (status === 401) {
       // Con el token recién renovado, el 401 no es vencimiento (cuenta bloqueada, distribuidora inválida, rol): se muestra el motivo de la API.

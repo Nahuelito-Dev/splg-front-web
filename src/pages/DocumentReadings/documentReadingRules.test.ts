@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import '../../test/fixedClock';
 import type { EmployeeDocuments } from '../../services/api/types';
 import { readingOf } from './documentReadingFixtures';
 import {

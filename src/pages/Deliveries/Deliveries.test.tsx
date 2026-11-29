@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Delivery } from '../../services/api/types';
 
 const deliveriesQuery = vi.hoisted(() => vi.fn());
-const permissions = vi.hoisted(() => ({ canOperate: true, manageStaff: true }));
+const permissions = vi.hoisted(() => ({ canOperate: true, manageStaff: true, needsDistributor: false }));
 const tableProps = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 
 vi.mock('../../hooks', async (importOriginal) => ({
@@ -13,6 +13,8 @@ vi.mock('../../hooks', async (importOriginal) => ({
     canWrite: permissions.canOperate,
     canOperate: permissions.canOperate,
     writeHint: permissions.canOperate ? undefined : 'Modo soporte: sólo lectura',
+    needsDistributor: permissions.needsDistributor,
+    operateHint: permissions.needsDistributor ? 'Elegí una distribuidora con «Ver como»' : undefined,
   }),
   usePermiso: (code: string) => ({
     allowed: code !== 'personal.gestionar' || permissions.manageStaff,
@@ -41,6 +43,8 @@ import { Deliveries } from './Deliveries';
 afterEach(() => {
   cleanup();
   permissions.canOperate = true;
+  permissions.manageStaff = true;
+  permissions.needsDistributor = false;
 });
 
 const Search = () => <output data-testid="search">{useLocation().search}</output>;
@@ -173,5 +177,40 @@ describe('Deliveries: modo soporte (sólo lectura)', () => {
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toHaveAttribute('title', 'Hace falta el permiso «Gestionar el personal»');
     permissions.manageStaff = true;
+  });
+});
+
+describe('Deliveries: acceso a los dados de baja', () => {
+  const renderPage = () => {
+    deliveriesQuery.mockReturnValue({ data: { rows: [] as Delivery[], total: 0 }, isFetching: false });
+    render(
+      <MemoryRouter>
+        <Deliveries />
+        <Search />
+      </MemoryRouter>,
+    );
+    return screen.getByRole('button', { name: 'Dados de baja' });
+  };
+
+  it('con el permiso lleva a la lista de bajas de choferes', () => {
+    fireEvent.click(renderPage());
+    expect(screen.getByTestId('search')).toHaveTextContent('?role=delivery');
+  });
+
+  it('sin `personal.gestionar` queda apagado con el motivo y no navega', () => {
+    permissions.manageStaff = false;
+    const button = renderPage();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAttribute('title', 'Hace falta el permiso «Gestionar el personal»');
+    fireEvent.click(button);
+    expect(screen.getByTestId('search')).not.toHaveTextContent('role=delivery');
+    fireEvent.click(button);
+    expect(screen.getByTestId('search')).toHaveTextContent('');
+    expect(screen.getByTestId('search')).not.toHaveTextContent('role=delivery');
+  });
+
+  it('el administrador general sin empresa elegida lo ve apagado con el motivo', () => {
+    permissions.needsDistributor = true;
+    expect(renderPage()).toHaveAttribute('title', 'Elegí una distribuidora con «Ver como»');
   });
 });

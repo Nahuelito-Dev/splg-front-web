@@ -2,9 +2,12 @@ import { env } from '../../config/env';
 import { http } from './httpClient';
 import type {
   ActivityList,
+  ChangeCompanyStatusBody,
   CompanyDetail,
   CompanyList,
   CompanyListItem,
+  CompanyStatusChange,
+  CompanyStatusHistory,
   DocumentReadingUsage,
   PlatformCompany,
   PlatformOverview,
@@ -145,6 +148,35 @@ export const listPlatformActivity = async (params: PlatformActivityParams): Prom
   const { data } = await http.get<ActivityList>('/platform/activity', {
     baseURL: env.apiUrlV2,
     params: platformActivityQuery(params),
+  });
+  return data;
+};
+
+/**
+ * POST /v3/platform/companies/:id/status: suspende, reactiva o pasa a prueba una empresa, con motivo (5 a 500). Responde el
+ * estado y la fila del historial que dejó el cambio. 409 por código: `COMPANY_STATUS_UNCHANGED`,
+ * `COMPANY_STATUS_TRANSITION_INVALID`, `COMPANY_STATUS_NOT_MANAGEABLE` y `PLATFORM_COMPANY_CANNOT_BE_SUSPENDED`.
+ */
+export const changeCompanyStatus = async (id: string, body: ChangeCompanyStatusBody): Promise<CompanyStatusChange> => {
+  const { data } = await http.post<CompanyStatusChange>(`/platform/companies/${id}/status`, body, {
+    baseURL: env.apiUrlV3,
+  });
+  return data;
+};
+
+export interface CompanyStatusHistoryParams {
+  limit: number;
+  offset: number;
+}
+
+/** GET /v3/platform/companies/:id/status-history: la línea de tiempo de estados, del cambio más nuevo al más viejo. */
+export const getCompanyStatusHistory = async (
+  id: string,
+  { limit, offset }: CompanyStatusHistoryParams,
+): Promise<CompanyStatusHistory> => {
+  const { data } = await http.get<CompanyStatusHistory>(`/platform/companies/${id}/status-history`, {
+    baseURL: env.apiUrlV3,
+    params: { limit, offset },
   });
   return data;
 };

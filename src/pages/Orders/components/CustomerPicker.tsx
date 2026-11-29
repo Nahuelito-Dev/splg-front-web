@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { UserRound } from 'lucide-react';
 import { Button, EmptyState, LoadingState, PersonAvatar, SearchInput } from '../../../common/components/ui';
+import { toApiError } from '../../../services/api/errors';
 import { useDebounce } from '../../../hooks';
 import { useCustomers } from '../../../services/queries/customers';
 import type { Customer } from '../../../services/api/types';
@@ -14,7 +15,7 @@ interface Props {
 export const CustomerPicker = ({ selected, onSelect }: Props) => {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search.trim());
-  const { data, isPending } = useCustomers({ page: 0, pageSize: 8 }, debouncedSearch);
+  const { data, isPending, error, refetch } = useCustomers({ page: 0, pageSize: 8 }, debouncedSearch);
 
   if (selected) {
     return (
@@ -53,6 +54,17 @@ export const CustomerPicker = ({ selected, onSelect }: Props) => {
       />
       {isPending ? (
         <LoadingState label="Buscando clientes…" />
+      ) : error ? (
+        <div role="alert" className="space-y-2 rounded-xl border border-danger/30 p-3 text-sm text-danger">
+          <p>
+            {toApiError(error).forbidden
+              ? 'No tenés permiso para ver los clientes. Pedile acceso a un administrador de tu empresa.'
+              : `No se pudo cargar la lista de clientes: ${toApiError(error).messages.join('. ')}`}
+          </p>
+          <button type="button" className="font-semibold underline" onClick={() => void refetch()}>
+            Reintentar
+          </button>
+        </div>
       ) : !data || data.rows.length === 0 ? (
         <EmptyState
           title="Sin resultados"
