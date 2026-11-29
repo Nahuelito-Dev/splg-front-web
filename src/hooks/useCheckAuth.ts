@@ -9,7 +9,9 @@ import {
 } from '../firebase/sessionErrors';
 import { store } from '../store/store';
 import { errorMessage } from '../services/api/errors';
+import { getSessionId, readSessionNotice, SESSION_ID_KEY } from '../services/api/panelSession';
 import { openSession } from '../services/api/auth';
+import { closeLocalSession } from '../services/api/sessionEnd';
 import { ownedCompany } from '../services/api/ownedCompany';
 import { queryClient } from '../services/queries/queryClient';
 import { login, logOut, type LoginPayload } from '../store/auth/authSlice';
@@ -34,7 +36,7 @@ export const useCheckAuth = () => {
         ownedCompany.syncIdentity(null);
         // Si el cierre ya lo despachó otro (401 del interceptor, logout voluntario), no se pisa su aviso.
         if (store.getState().auth.status === 'not-authenticated') return;
-        dispatch(logOut(hadSession ? { errorMessage: SESSION_EXPIRED_MESSAGE } : {}));
+        dispatch(logOut(hadSession ? { errorMessage: readSessionNotice() ?? SESSION_EXPIRED_MESSAGE } : {}));
         return;
       }
 
@@ -69,6 +71,19 @@ export const useCheckAuth = () => {
     });
 
     return unsubscribe;
+  }, [dispatch]);
+
+  // Sesión única: las pestañas del navegador comparten sesión. Si otra la perdió (o salió), esta sale también.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      const sessionRemoved = event.key === null || (event.key === SESSION_ID_KEY && event.newValue === null);
+      if (!sessionRemoved || store.getState().auth.status !== 'authenticated') return;
+      // Un evento tardío (el `clear()` de otra pestaña que salió) no saca a quien ya volvió a entrar con otra sesión.
+      if (getSessionId() !== null) return;
+      closeLocalSession(readSessionNotice() ?? undefined);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, [dispatch]);
 
   return { status };

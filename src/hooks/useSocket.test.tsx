@@ -120,3 +120,44 @@ describe('useSocket: reintento del handshake tras reactivar', () => {
     expect(fake.socket.connect).not.toHaveBeenCalled();
   });
 });
+
+describe('useSocket: sesión única', () => {
+  const asAdmin = () => store.dispatch(login({ uid: 'u', email: 'a@b.c', fullName: 'Ana', role: 'admin' }));
+
+  afterEach(() => {
+    store.dispatch(logOut());
+    localStorage.clear();
+  });
+
+  it('session:replaced saca al login con el aviso, limpia el sessionId y no reconecta', () => {
+    asAdmin();
+    localStorage.setItem('sessionId', 'sess-1');
+    renderHook(() => useSocket('/admin'));
+    fake.fire('session:replaced', { code: 'SESSION_REPLACED', message: 'x' });
+    fake.fire('disconnect', 'io server disconnect');
+    expect(store.getState().auth.status).toBe('not-authenticated');
+    expect(store.getState().auth.errorMessage).toBe('Tu sesión se abrió en otro lugar');
+    expect(localStorage.getItem('sessionId')).toBeNull();
+    expect(fake.socket.connect).not.toHaveBeenCalled();
+  });
+
+  it('server:auth-rejected con SESSION_CLOSED sale al login y corta el socket', () => {
+    asAdmin();
+    renderHook(() => useSocket('/admin'));
+    fake.fire('server:auth-rejected', { code: 'SESSION_CLOSED' });
+    expect(store.getState().auth.errorMessage).toBe('Tu sesión se cerró');
+    expect(fake.socket.disconnect).toHaveBeenCalled();
+  });
+
+  it('session:closed sale al login con «Tu sesión se cerró» y no reconecta', () => {
+    asAdmin();
+    localStorage.setItem('sessionId', 'sess-1');
+    renderHook(() => useSocket('/admin'));
+    fake.fire('session:closed', { code: 'SESSION_CLOSED', message: 'x' });
+    fake.fire('disconnect', 'io server disconnect');
+    expect(store.getState().auth.status).toBe('not-authenticated');
+    expect(store.getState().auth.errorMessage).toBe('Tu sesión se cerró');
+    expect(localStorage.getItem('sessionId')).toBeNull();
+    expect(fake.socket.connect).not.toHaveBeenCalled();
+  });
+});

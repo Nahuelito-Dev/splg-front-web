@@ -54,4 +54,18 @@ describe('useLogout', () => {
     await renderHook(() => useLogout()).result.current();
     expect(dispatch).toHaveBeenCalled();
   });
+
+  it('avisa a la API antes de limpiar: con el token y el sessionId todavía guardados; recién después limpia', async () => {
+    localStorage.setItem('token', 'x');
+    localStorage.setItem('sessionId', 'sess-1');
+    const vistoAlAvisar: (string | null)[] = [];
+    dispatch.mockImplementationOnce(() => {
+      vistoAlAvisar.push(localStorage.getItem('token'), localStorage.getItem('sessionId'));
+      return Promise.resolve();
+    });
+    await renderHook(() => useLogout()).result.current();
+    expect(vistoAlAvisar).toEqual(['x', 'sess-1']);
+    expect(localStorage.getItem('sessionId')).toBeNull();
+    expect(localStorage.getItem('token')).toBeNull();
+  });
 });

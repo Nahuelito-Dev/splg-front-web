@@ -11374,7 +11374,17 @@
             "get": {
                 "description": "El usuario del token, con su rol, su perfil (cliente o chofer) y sus direcciones: lo mismo que devolvía `GET /users/email/:email` para la cuenta propia. El usuario sale del token (por su `firebase_uid`), nunca de un parámetro: no hay forma de pedir el de otro.",
                 "operationId": "AuthV3Controller_me",
-                "parameters": [],
+                "parameters": [
+                    {
+                        "name": "X-Session-Id",
+                        "in": "header",
+                        "description": "El `sessionId` de `POST /v3/auth/session`. Si viene, se valida; el panel lo tiene que mandar siempre cuando `SESION_UNICA_PANEL` está prendida, y las apps cuando lo está `SESION_UNICA_APPS`.",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "",
@@ -11387,7 +11397,7 @@
                         }
                     },
                     "401": {
-                        "description": "Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`)"
+                        "description": "Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`). Sesión única: falta `X-Session-Id` y la aplicación lo exige (`SESSION_REQUIRED`), la sesión la reemplazó un ingreso en otro navegador o dispositivo (`SESSION_REPLACED`), se cerró por otro motivo (`SESSION_CLOSED`) o no existe, no es de esta cuenta o no es de esta aplicación (`SESSION_INVALID`)"
                     },
                     "429": {
                         "description": "Demasiados pedidos"
@@ -11406,7 +11416,7 @@
         },
         "/api/v3/auth/session": {
             "post": {
-                "description": "El paso de ingreso de las tres aplicaciones: se llama después del `signIn` de Firebase (y se puede llamar en cada arranque). Crea la sesión del dispositivo o reusa la que ya está abierta (una por `deviceId`; sin `deviceId`, una por usuario y aplicación), asienta el `Ingreso` en la auditoría (una vez por cada inicio de sesión de Firebase, no por cada llamada), sincroniza `email_verified` desde el token y devuelve el usuario. La sesión vence a los 30 días sin uso. Un rechazo con un token verificado (cuenta bloqueada, rol que no es de la aplicación, usuario inexistente…) queda asentado como «Ingreso fallido» en la auditoría (con tope: uno cada 10 minutos por cuenta y motivo). Si el token es de Google, la app es la de clientes y la cuenta todavía no existe, responde 200 con `status: ONBOARDING_REQUIRED` (sin usuario ni sesión, con los datos del token en `profile`): la app completa el alta con `POST /v3/auth/registro/google` y vuelve a llamar acá. Cupo: 20 por minuto.",
+                "description": "El paso de ingreso de las tres aplicaciones: se llama después del `signIn` de Firebase (y se puede llamar en cada arranque). Crea la sesión del dispositivo o reusa la que ya está abierta (una por `deviceId`; sin `deviceId`, una por usuario y aplicación), asienta el `Ingreso` en la auditoría (una vez por cada inicio de sesión de Firebase, no por cada llamada), sincroniza `email_verified` desde el token y devuelve el usuario. La sesión vence a los 30 días sin uso. Un rechazo con un token verificado (cuenta bloqueada, rol que no es de la aplicación, usuario inexistente…) queda asentado como «Ingreso fallido» en la auditoría (con tope: uno cada 10 minutos por cuenta y motivo). Si el token es de Google, la app es la de clientes y la cuenta todavía no existe, responde 200 con `status: ONBOARDING_REQUIRED` (sin usuario ni sesión, con los datos del token en `profile`): la app completa el alta con `POST /v3/auth/registro/google` y vuelve a llamar acá. Sesión única: abrir la sesión de un dispositivo cierra las otras sesiones abiertas de la cuenta (motivo `replaced`, una `Salida` por cada una en la auditoría, y sus sockets reciben `session:replaced`); el mismo dispositivo reusa la suya. Devuelve el `sessionId` que el cliente manda después en `X-Session-Id`. No mira `X-Session-Id`. Cupo: 20 por minuto.",
                 "operationId": "AuthV3Controller_session",
                 "parameters": [],
                 "requestBody": {
@@ -11434,7 +11444,7 @@
                         "description": "`deviceId` inválido o un campo que no existe"
                     },
                     "401": {
-                        "description": "Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`)"
+                        "description": "Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`). Con la sesión única exigida para la aplicación, un dispositivo cuya última sesión reemplazó otro ingreso sólo vuelve con un inicio de sesión de Firebase posterior: si no, `SESSION_REPLACED`"
                     },
                     "429": {
                         "description": "Demasiados pedidos"
@@ -11453,7 +11463,7 @@
         },
         "/api/v3/auth/logout": {
             "post": {
-                "description": "Se llama antes del `signOut` de Firebase. Cierra la sesión del dispositivo, asienta la `Salida` en la auditoría y, si `notificationToken` es el token de push que la cuenta tiene guardado, lo desvincula. Con `revokeAll` cierra todas las sesiones de la cuenta y revoca sus refresh tokens (los otros dispositivos tienen que volver a ingresar cuando venza su token, como mucho en una hora). Es idempotente: repetirla responde 200 con `closedSessions: 0`. Cupo: 20 por minuto.",
+                "description": "Se llama antes del `signOut` de Firebase. Cierra la sesión del dispositivo, asienta la `Salida` en la auditoría y, si `notificationToken` es el token de push que la cuenta tiene guardado, lo desvincula. Con `revokeAll` cierra todas las sesiones de la cuenta y revoca sus refresh tokens (los otros dispositivos tienen que volver a ingresar cuando venza su token, como mucho en una hora). Es idempotente: repetirla responde 200 con `closedSessions: 0`. No mira `X-Session-Id`: se puede salir con una sesión ya reemplazada o cerrada. Cupo: 20 por minuto.",
                 "operationId": "AuthV3Controller_logout",
                 "parameters": [],
                 "requestBody": {

@@ -10,12 +10,14 @@ const { onAuthStateChanged, clear } = vi.hoisted(() => ({
 vi.mock('firebase/auth', () => ({ onAuthStateChanged }));
 vi.mock('../firebase/config', () => ({ FirebaseAuth: {} }));
 vi.mock('../services/queries/queryClient', () => ({ queryClient: { clear } }));
+const logOutFirebase = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('../firebase/providers', () => ({ logOutFirebase }));
 const openSession = vi.hoisted(() => vi.fn());
 vi.mock('../services/api/auth', () => ({ openSession }));
 
 import { store } from '../store/store';
 import { NO_CONNECTION_MESSAGE, SESSION_EXPIRED_MESSAGE } from '../firebase/sessionErrors';
-import { checkingCredentials, logOut } from '../store/auth';
+import { checkingCredentials, login, logOut } from '../store/auth';
 import { ApiError } from '../services/api/errors';
 import { ownedCompany } from '../services/api/ownedCompany';
 import { useCheckAuth } from './useCheckAuth';
@@ -34,6 +36,7 @@ beforeEach(() => {
   onAuthStateChanged.mockReset();
   clear.mockReset();
   openSession.mockReset();
+  logOutFirebase.mockClear();
   localStorage.clear();
   store.dispatch(checkingCredentials());
 });
@@ -170,5 +173,53 @@ describe('useCheckAuth', () => {
       await waitFor(() => expect(store.getState().auth.status).toBe('not-authenticated'));
       expect(ownedCompany.getStored()).toBeNull();
     });
+  });
+});
+
+describe('useCheckAuth: sesión única entre pestañas', () => {
+  const signedIn = () => {
+    store.dispatch(login({ uid: 'u', email: 'a@b.c', fullName: 'Ana', role: 'admin' }));
+  };
+  const removeSession = (key: string | null = 'sessionId') =>
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: null }));
+
+  it('si otra pestaña pierde la sesión, esta sale al login con el mismo aviso', () => {
+    renderHook(() => useCheckAuth(), { wrapper });
+    signedIn();
+    localStorage.setItem('token', 't');
+    localStorage.setItem('sessionNotice', 'Tu sesión se abrió en otro lugar');
+    removeSession();
+    expect(store.getState().auth.status).toBe('not-authenticated');
+    expect(store.getState().auth.errorMessage).toBe('Tu sesión se abrió en otro lugar');
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(logOutFirebase).toHaveBeenCalled();
+  });
+
+  it('si otra pestaña salió a propósito (sin aviso), esta sale sin mensaje', () => {
+    renderHook(() => useCheckAuth(), { wrapper });
+    signedIn();
+    removeSession(null);
+    expect(store.getState().auth.status).toBe('not-authenticated');
+    expect(store.getState().auth.errorMessage).toBeNull();
+  });
+
+  it('un cambio de otra clave, o sin sesión iniciada, no hace nada', () => {
+    renderHook(() => useCheckAuth(), { wrapper });
+    signedIn();
+    removeSession('theme');
+    expect(store.getState().auth.status).toBe('authenticated');
+    store.dispatch(logOut());
+    removeSession();
+    expect(logOutFirebase).not.toHaveBeenCalled();
+  });
+
+  it('un clear() tardío de otra pestaña no saca a esta si ya volvió a entrar con una sesión', () => {
+    renderHook(() => useCheckAuth(), { wrapper });
+    signedIn();
+    localStorage.setItem('sessionId', 'sess-nueva');
+    removeSession(null);
+    removeSession('sessionId');
+    expect(store.getState().auth.status).toBe('authenticated');
+    expect(logOutFirebase).not.toHaveBeenCalled();
   });
 });

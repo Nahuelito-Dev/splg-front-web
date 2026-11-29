@@ -4,6 +4,8 @@ import { env } from '../config/env';
 import { COMPANY_SUSPENDED_CODE } from '../services/api/errors';
 import { store } from '../store/store';
 import { companySuspended } from '../store/auth';
+import { isSessionLostCode, SESSION_CLOSED_CODE, SESSION_REPLACED_CODE } from '../services/api/panelSession';
+import { endSessionByApi } from '../services/api/sessionEnd';
 
 // URL del gateway de sockets: ver config/entorno.
 const SOCKET_URL = env.socketUrl;
@@ -124,6 +126,19 @@ export const SESSION_AUTH_REJECTED_EVENT = 'server:auth-rejected';
 /** ¿El aviso del socket dice que la plataforma suspendió la empresa? (`{ code: 'COMPANY_SUSPENDED' }`) */
 const isCompanySuspendedNotice = (payload: unknown): boolean =>
   typeof payload === 'object' && payload !== null && (payload as { code?: unknown }).code === COMPANY_SUSPENDED_CODE;
+
+/** Evento con el que el back avisa que otro ingreso reemplazó esta sesión (`{ code, message }`). */
+export const SESSION_REPLACED_EVENT = 'session:replaced';
+/** Evento con el que el back avisa que la sesión se cerró por otro motivo (`{ code, message }`). */
+export const SESSION_CLOSED_EVENT = 'session:closed';
+
+/** Sesión perdida avisada por el socket: se sale al login y no se reconecta con la misma sesión. */
+const handleSessionLost = (payload: unknown): boolean => {
+  const code = typeof payload === 'object' && payload !== null ? (payload as { code?: unknown }).code : undefined;
+  if (!isSessionLostCode(code)) return false;
+  endSessionByApi(code);
+  return true;
+};
 
 /** Un aviso de empresa suspendida lleva al admin a la pantalla de «Tu empresa está suspendida». */
 const handleSuspensionNotice = (payload: unknown) => {
@@ -293,12 +308,24 @@ export const useSocket = (namespace = '/') => {
     socket.on(SESSION_EXPIRED_EVENT, () => {
       reconnectOnServerCut = true;
     });
+    socket.on(SESSION_REPLACED_EVENT, (payload: unknown) => {
+      reconnectOnServerCut = false;
+      if (!handleSessionLost(payload)) endSessionByApi(SESSION_REPLACED_CODE);
+    });
+    socket.on(SESSION_CLOSED_EVENT, (payload: unknown) => {
+      reconnectOnServerCut = false;
+      if (!handleSessionLost(payload)) endSessionByApi(SESSION_CLOSED_CODE);
+    });
     socket.on(SESSION_ACCESS_REVOKED_EVENT, (payload: unknown) => {
       reconnectOnServerCut = false;
       handleSuspensionNotice(payload);
     });
     socket.on(SESSION_AUTH_REJECTED_EVENT, (payload: unknown) => {
       reconnectOnServerCut = false;
+      if (handleSessionLost(payload)) {
+        socket.disconnect();
+        return;
+      }
       handleSuspensionNotice(payload);
     });
     socket.on('connect', () => {

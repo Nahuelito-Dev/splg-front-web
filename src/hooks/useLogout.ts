@@ -20,6 +20,9 @@ export const useLogout = () => {
   const dispatch = useAppDispatch();
   return useCallback(async () => {
     if (!(await confirmDiscardChanges())) return;
+    // Primero se avisa a la API con el token y el `sessionId` todavía guardados (y las otras pestañas no se enteran a mitad
+    // de camino); recién cuando terminó se limpia lo de la cuenta.
+    await dispatch(startLogOut());
     const kept = DEVICE_KEYS.map((key) => [key, localStorage.getItem(key)] as const);
     localStorage.clear();
     kept.forEach(([key, value]) => {
@@ -27,6 +30,5 @@ export const useLogout = () => {
     });
     // Sin la caché de la cuenta que sale: el que entre después en la misma pestaña no ve sus datos (su bandeja, por ejemplo).
     queryClient.clear();
-    void dispatch(startLogOut());
   }, [dispatch]);
 };

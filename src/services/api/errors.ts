@@ -1,3 +1,4 @@
+import { SESSION_CLOSED_MESSAGE, SESSION_REPLACED_MESSAGE } from './panelSession';
 import { isAxiosError } from 'axios';
 
 /** Forma de los errores de la API (filtro global de Nest). */
@@ -94,6 +95,10 @@ export const AUTH_REJECTION_MESSAGES: Readonly<Record<string, string>> = {
     'No hay una cuenta del panel con ese correo. Si recién te dieron de alta, pedile al administrador que la revise',
   USER_WITHOUT_ROLE: 'Tu cuenta todavía no tiene un rol asignado. Contactá al administrador',
   ADMIN_WITHOUT_DISTRIBUTOR: 'Tu cuenta no tiene una empresa asignada. Contactá al administrador',
+  SESSION_REPLACED: SESSION_REPLACED_MESSAGE,
+  SESSION_CLOSED: SESSION_CLOSED_MESSAGE,
+  SESSION_INVALID: SESSION_CLOSED_MESSAGE,
+  SESSION_REQUIRED: SESSION_CLOSED_MESSAGE,
 };
 
 /**

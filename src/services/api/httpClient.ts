@@ -10,6 +10,8 @@ import { queryClient } from '../queries/queryClient';
 import { queryKeys } from '../queries/queryKeys';
 import { COMPANY_SUSPENDED_CODE, MODULE_DISABLED_CODE, toApiError } from './errors';
 import { reportApiError } from '../../observability/apiErrors';
+import { getSessionId, isSessionLostCode, SESSION_ID_HEADER, waitForSessionOpening } from './panelSession';
+import { endSessionByApi } from './sessionEnd';
 
 // Axios no trae estas opciones: las agregan `skipSupportSession` y `public` (ver `attachAuthHeaders`).
 declare module 'axios' {
@@ -29,6 +31,8 @@ declare module 'axios' {
      * rechazarse antes de salir.
      */
     public?: boolean;
+    /** `POST /v3/auth/session` abre la sesión: todavía no hay `X-Session-Id` que mandar. */
+    skipSessionId?: boolean;
   }
 }
 
@@ -100,6 +104,12 @@ export const attachAuthHeaders = async (config: InternalAxiosRequestConfig) => {
     return Promise.reject(new Error('No hay sesión iniciada'));
   }
   config.headers.Authorization = `Bearer ${token}`;
+  // Sesión única: la API verifica que esta sesión siga abierta. Mientras una apertura está en curso (ingreso, recarga
+  // o cambio de cuenta) el pedido la espera, aunque haya un id anterior: así no sale con el token nuevo y la sesión
+  // vieja. Lo público no depende de la sesión del panel.
+  if (!config.skipSessionId && !config.public) await waitForSessionOpening();
+  const sessionId = config.skipSessionId || config.public ? null : getSessionId();
+  if (sessionId) config.headers[SESSION_ID_HEADER] = sessionId;
   // Modo soporte: mientras el administrador general tenga una sesión activa, todo pedido la lleva. La empresa la fija
   // la sesión en el back (no hay más `X-Distributor` para él).
   const supportSession = config.skipSupportSession ? null : supportMode.activeId();
@@ -135,6 +145,11 @@ export const handleApiError = async (error: unknown): Promise<AxiosResponse> => 
     const status = error.response?.status;
     const code = (error.response?.data as BodyWithCode | undefined)?.code;
     const original = error.config;
+    // La sesión única se perdió (otro ingreso, cierre, id inválido): no es un token vencido, no se reintenta.
+    if (status === 401 && isSessionLostCode(code)) {
+      endSessionByApi(code);
+      return Promise.reject(error);
+    }
     // Un 401 por token vencido se reintenta una vez con un token renovado antes de cerrar la sesión.
     if (status === 401 && original && !original.reintentoConTokenNuevo) {
       let renovado: string | null;

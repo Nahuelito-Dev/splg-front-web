@@ -1,5 +1,5 @@
 import { AxiosHeaders, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupportSession } from './types';
 
 const authRole = vi.hoisted(() => ({ value: 'super_admin' as string | null, uid: 'uid-sa' as string | null }));
@@ -282,6 +282,144 @@ describe('401 por token vencido', () => {
     await expect(http.get('/orders', { adapter: fail401 })).rejects.toThrow('401');
     expect(store.dispatch).not.toHaveBeenCalled();
     expect(localStorage.getItem('token')).toBe('viejo');
+  });
+});
+
+describe('sesión única', () => {
+  const fail401Code = (code: string) => (cfg: InternalAxiosRequestConfig) =>
+    Promise.reject(
+      Object.assign(new Error('401'), {
+        isAxiosError: true,
+        config: cfg,
+        response: { status: 401, data: { code }, headers: {}, config: cfg },
+      }),
+    );
+
+  beforeEach(() => {
+    localStorage.clear();
+    getCurrentIdToken.mockReset().mockResolvedValue('tok');
+    logOutFirebase.mockReset().mockResolvedValue();
+    clearCache.mockReset();
+    vi.mocked(store.dispatch).mockClear();
+  });
+
+  afterEach(() => {
+    vi.mocked(store.dispatch).mockClear();
+    logOutFirebase.mockClear();
+    clearCache.mockClear();
+  });
+
+  it('manda X-Session-Id en todo pedido autenticado', async () => {
+    localStorage.setItem('sessionId', 'sess-1');
+    const result = await attachAuthHeaders(config());
+    expect(result.headers['X-Session-Id']).toBe('sess-1');
+  });
+
+  it('POST /v3/auth/session (skipSessionId) sale sin X-Session-Id', async () => {
+    localStorage.setItem('sessionId', 'sess-1');
+    const result = await attachAuthHeaders({ ...config(), skipSessionId: true } as InternalAxiosRequestConfig);
+    expect(result.headers['X-Session-Id']).toBeUndefined();
+  });
+
+  it('sin sessionId guardado no manda el encabezado', async () => {
+    const result = await attachAuthHeaders(config());
+    expect(result.headers['X-Session-Id']).toBeUndefined();
+  });
+
+  it('con la sesión abriéndose, el pedido la espera y sale con el X-Session-Id nuevo', async () => {
+    const { trackSessionOpening } = await import('./panelSession');
+    let terminar: (() => void) | undefined;
+    const apertura = new Promise<void>((resolve) => {
+      terminar = () => {
+        localStorage.setItem('sessionId', 'sess-nueva');
+        resolve();
+      };
+    });
+    void trackSessionOpening(apertura);
+    const pedido = attachAuthHeaders(config());
+    // La apertura termina después de que el interceptor ya resolvió el token: sin la espera, saldría sin sesión.
+    setTimeout(() => terminar?.(), 30);
+    const result = await pedido;
+    expect(result.headers['X-Session-Id']).toBe('sess-nueva');
+  });
+
+  it('con una apertura nueva en curso, espera aunque haya un sessionId anterior', async () => {
+    const { trackSessionOpening } = await import('./panelSession');
+    localStorage.setItem('sessionId', 'sess-vieja');
+    let terminar: (() => void) | undefined;
+    const apertura = new Promise<void>((resolve) => {
+      terminar = () => {
+        localStorage.setItem('sessionId', 'sess-de-la-otra-cuenta');
+        resolve();
+      };
+    });
+    void trackSessionOpening(apertura);
+    const pedido = attachAuthHeaders(config());
+    setTimeout(() => terminar?.(), 30);
+    const result = await pedido;
+    expect(result.headers['X-Session-Id']).toBe('sess-de-la-otra-cuenta');
+  });
+
+  it('un pedido público no espera la apertura ni manda X-Session-Id', async () => {
+    const { trackSessionOpening } = await import('./panelSession');
+    localStorage.setItem('sessionId', 'sess-1');
+    void trackSessionOpening(new Promise<void>(() => undefined));
+    const inicio = Date.now();
+    const result = await attachAuthHeaders(config(undefined, true));
+    expect(Date.now() - inicio).toBeLessThan(1000);
+    expect(result.headers['X-Session-Id']).toBeUndefined();
+  });
+
+  it('si la apertura falla, el pedido no se queda esperando', async () => {
+    const { trackSessionOpening } = await import('./panelSession');
+    void trackSessionOpening(Promise.reject(new Error('falló')).catch(() => undefined));
+    const result = await attachAuthHeaders(config());
+    expect(result.headers['X-Session-Id']).toBeUndefined();
+  });
+
+  it.each([
+    ['SESSION_REPLACED', 'Tu sesión se abrió en otro lugar'],
+    ['SESSION_CLOSED', 'Tu sesión se cerró'],
+    ['SESSION_INVALID', 'Tu sesión se cerró'],
+    ['SESSION_REQUIRED', 'Tu sesión se cerró'],
+  ])('401 %s: sale al login con el aviso, sin reintentar ni renovar el token', async (code, message) => {
+    localStorage.setItem('token', 'tok');
+    localStorage.setItem('sessionId', 'sess-1');
+    const adapter = vi.fn(fail401Code(code));
+    await expect(http.get('/orders', { adapter })).rejects.toThrow('401');
+    expect(adapter).toHaveBeenCalledTimes(1);
+    expect(getCurrentIdToken.mock.calls.filter(([force]) => force)).toHaveLength(0);
+    expect(store.dispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: { errorMessage: message } }));
+    expect(logOutFirebase).toHaveBeenCalledTimes(1);
+    expect(clearCache).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('sessionId')).toBeNull();
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(localStorage.getItem('sessionNotice')).toBe(message);
+  });
+
+  it('tras SESSION_REPLACED se resetean el modo soporte y la empresa propia: el reingreso no reenvía sus headers', async () => {
+    localStorage.setItem('token', 'tok');
+    localStorage.setItem('sessionId', 'sess-1');
+    supportMode.update(session('active'));
+    authRole.value = 'super_admin';
+    authRole.uid = 'uid-sa';
+    ownedCompany.enter({ id: 'c1', slug: 'mi-empresa', name: 'Mi empresa' }, 'uid-sa');
+    await expect(http.get('/orders', { adapter: fail401Code('SESSION_REPLACED') })).rejects.toThrow('401');
+    // Reingreso de la misma cuenta.
+    localStorage.setItem('token', 'tok2');
+    const result = await attachAuthHeaders(config());
+    expect(result.headers['X-Support-Session']).toBeUndefined();
+    expect(result.headers['X-Distributor']).toBeUndefined();
+    expect(supportMode.activeId()).toBeNull();
+    expect(ownedCompany.getStored()).toBeNull();
+  });
+
+  it('un 401 de otro tipo no es de sesión única', async () => {
+    localStorage.setItem('token', 'tok');
+    localStorage.setItem('sessionId', 'sess-1');
+    getCurrentIdToken.mockResolvedValue(null);
+    await expect(http.get('/orders', { adapter: fail401Code('ACCOUNT_BLOCKED') })).rejects.toThrow('401');
+    expect(localStorage.getItem('sessionNotice')).toBeNull();
   });
 });
 

@@ -4,7 +4,7 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('./httpClient', () => ({ http }));
 
 import { env } from '../../config/env';
-import { closeSession, openSession } from './auth';
+import { closeSession, openSession, sessionRetry } from './auth';
 import { clearAccountStorage, getDeviceId } from './deviceId';
 
 /** El `deviceId` que viajó en el cuerpo de cada POST. */
@@ -28,8 +28,26 @@ describe('openSession', () => {
     expect(http.post).toHaveBeenCalledWith(
       '/auth/session',
       { deviceId: getDeviceId() },
-      { baseURL: env.apiUrlV3, skipSupportSession: true },
+      { baseURL: env.apiUrlV3, skipSupportSession: true, skipSessionId: true },
     );
+  });
+
+  it('guarda el sessionId que devuelve la API (por navegador); un segundo ingreso con el mismo id no lo duplica', async () => {
+    http.post.mockResolvedValue({
+      data: { status: 'AUTHENTICATED', user: user('admin'), session: { sessionId: 'sess-1' } },
+    });
+    await openSession();
+    expect(localStorage.getItem('sessionId')).toBe('sess-1');
+    const set = vi.spyOn(Storage.prototype, 'setItem');
+    await openSession();
+    expect(set).not.toHaveBeenCalledWith('sessionId', 'sess-1');
+    set.mockRestore();
+  });
+
+  it('el deviceId se reusa al volver a entrar tras limpiar la cuenta', () => {
+    const id = getDeviceId();
+    clearAccountStorage();
+    expect(getDeviceId()).toBe(id);
   });
 
   it('un ingreso sin usuario (alta de cliente con Google pendiente) no entra al panel', async () => {
@@ -114,5 +132,46 @@ describe('deviceId', () => {
     expect(localStorage.getItem('token')).toBeNull();
     expect(localStorage.getItem('ownedCompany')).toBeNull();
     expect(getDeviceId()).toBe(id);
+  });
+});
+
+describe('503 SESSION_CACHE_UNAVAILABLE', () => {
+  const unavailable = () =>
+    Object.assign(new Error('503'), {
+      isAxiosError: true,
+      response: { status: 503, data: { code: 'SESSION_CACHE_UNAVAILABLE' } },
+    });
+  const ok = { data: { status: 'AUTHENTICATED', user: user('admin'), session: { sessionId: 'sess-9' } } };
+
+  beforeEach(() => {
+    sessionRetry.delaysMs = [0, 0];
+  });
+
+  it('reintenta y abre la sesión si la API se recupera', async () => {
+    http.post.mockRejectedValueOnce(unavailable()).mockRejectedValueOnce(unavailable()).mockResolvedValueOnce(ok);
+    await expect(openSession()).resolves.toMatchObject({ userId: 'u-1' });
+    expect(http.post).toHaveBeenCalledTimes(3);
+    expect(localStorage.getItem('sessionId')).toBe('sess-9');
+  });
+
+  it('si sigue caída tras 3 intentos dice «No pudimos abrir tu sesión, probá de nuevo»', async () => {
+    http.post.mockRejectedValue(unavailable());
+    await expect(openSession()).rejects.toMatchObject({
+      status: 503,
+      message: 'No pudimos abrir tu sesión, probá de nuevo',
+    });
+    expect(http.post).toHaveBeenCalledTimes(3);
+  });
+
+  it('el logout también reintenta', async () => {
+    http.post.mockRejectedValueOnce(unavailable()).mockResolvedValueOnce({ data: { closedSessions: 1 } });
+    await expect(closeSession()).resolves.toEqual({ closedSessions: 1 });
+    expect(http.post).toHaveBeenCalledTimes(2);
+  });
+
+  it('otro error no se reintenta', async () => {
+    http.post.mockRejectedValue(new Error('500'));
+    await expect(openSession()).rejects.toThrow('500');
+    expect(http.post).toHaveBeenCalledTimes(1);
   });
 });
