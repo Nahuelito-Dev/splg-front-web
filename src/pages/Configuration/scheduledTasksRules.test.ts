@@ -73,6 +73,20 @@ describe('validateInterval', () => {
   });
 });
 
+describe('vencimiento de pedidos de MercadoPago sin pagar', () => {
+  const tarea = TASKS.find((t) => t.field === 'unpaidMercadoPagoExpirySeconds')!;
+
+  it('late cada 5 minutos, como el @Cron del back', () => {
+    expect(tarea.tickSeconds).toBe(300);
+  });
+
+  it('acepta 15 minutos (el valor por omisión) y rechaza lo que no es múltiplo de 5 minutos', () => {
+    expect(validateInterval(900, tarea.tickSeconds)).toBeUndefined();
+    expect(validateInterval(1800, tarea.tickSeconds)).toBeUndefined();
+    expect(validateInterval(450, tarea.tickSeconds)).toMatch(/múltiplo de 5 minutos/);
+  });
+});
+
 describe('validateFleetAlertHour', () => {
   it('de 0 a 23', () => {
     expect(validateFleetAlertHour(0)).toBeUndefined();

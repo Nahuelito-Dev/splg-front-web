@@ -46,7 +46,7 @@ export const TASKS: TaskDefinition[] = [
     field: 'unpaidMercadoPagoExpirySeconds',
     label: 'Vencimiento de pedidos sin pagar (MercadoPago)',
     help: 'Cada cuánto se cancelan los pedidos de MercadoPago que quedaron sin pagar.',
-    tickSeconds: 1800,
+    tickSeconds: 300,
   },
 ];
 
