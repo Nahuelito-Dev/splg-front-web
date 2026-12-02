@@ -201,7 +201,7 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'Garrafas y envases',
+    title: 'Stock, Garrafas y envases',
     items: [
       { title: 'Garrafas', path: '/cylinders', icon: Flame },
       { title: 'Envases', path: '/physical-cylinders', icon: Cylinder },
@@ -211,11 +211,6 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: PackageSearch,
         module: 'cylinder_recovery',
       },
-    ],
-  },
-  {
-    title: 'Stock',
-    items: [
       { title: 'Resumen de stock', path: '/stock', icon: Boxes },
       { title: 'Cargas del camión', path: '/truck-loads', icon: Truck },
       { title: 'Galpones', path: '/stock/warehouses', icon: Warehouse },
