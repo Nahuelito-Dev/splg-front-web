@@ -40,6 +40,7 @@ import {
   Briefcase,
   IdCard,
   MailCheck,
+  MailWarning,
   KeyRound,
   HandCoins,
   House,
@@ -289,6 +290,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { title: 'Roles del personal', path: '/staff-roles', icon: KeyRound, permission: 'roles.gestionar' },
       { title: 'Auditoría', path: '/audit', icon: FileClock },
       { title: 'Avisos enviados', path: '/sent-notifications', icon: MailCheck, permission: 'auditoria.ver' },
+      { title: 'Correos con problemas', path: '/failed-emails', icon: MailWarning, permission: 'auditoria.ver' },
       {
         title: 'Ayuda',
         path: '/support',

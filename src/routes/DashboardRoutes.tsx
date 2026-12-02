@@ -98,6 +98,7 @@ const UnpaidCollections = lazyPage(() => import('../pages/UnpaidCollections/Unpa
 const Claims = lazyPage(() => import('../pages/Claims/Claims'), 'Claims');
 const Notifications = lazyPage(() => import('../pages/Notifications/Notifications'), 'Notifications');
 const FailedVisits = lazyPage(() => import('../pages/FailedVisits/FailedVisits'), 'FailedVisits');
+const FailedEmails = lazyPage(() => import('../pages/FailedEmails/FailedEmails'), 'FailedEmails');
 const SentNotifications = lazyPage(() => import('../pages/SentNotifications/SentNotifications'), 'SentNotifications');
 const Incidents = lazyPage(() => import('../pages/Incidents/Incidents'), 'Incidents');
 const CoverageZones = lazyPage(() => import('../pages/CoverageZones/CoverageZones'), 'CoverageZones');
@@ -264,6 +265,7 @@ export const DashboardRoutes = () => {
             <Route path="audit" element={<Audit />} />
             <Route element={<RequirePermiso permiso="auditoria.ver" />}>
               <Route path="sent-notifications" element={<SentNotifications />} />
+              <Route path="failed-emails" element={<FailedEmails />} />
             </Route>
             <Route path="customers" element={<Customers />} />
             <Route element={<RequireModule module="repurchase" />}>

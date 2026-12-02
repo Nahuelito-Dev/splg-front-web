@@ -14,6 +14,8 @@ describe('menú por alcance', () => {
   it('«Avisos enviados» se oculta sin el permiso de auditoría', () => {
     expect(visiblePaths({ mode: 'company', permissions: ['auditoria.ver'] })).toContain('/sent-notifications');
     expect(visiblePaths({ mode: 'company', permissions: ['pedidos.ver'] })).not.toContain('/sent-notifications');
+    expect(visiblePaths({ mode: 'company', permissions: ['auditoria.ver'] })).toContain('/failed-emails');
+    expect(visiblePaths({ mode: 'company', permissions: ['pedidos.ver'] })).not.toContain('/failed-emails');
   });
 
   it('«Ayuda» (chat con la plataforma y tickets) es del admin de la empresa con soporte.ver', () => {

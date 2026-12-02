@@ -16,12 +16,14 @@ const state = vi.hoisted(() => ({
   fail: {} as Record<string, unknown>,
   readOnly: false,
   online: true,
+  sinPermisos: [] as string[],
   map: vi.fn(),
 }));
 
 vi.mock('../../hooks', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   usePermissions: () => ({ readOnly: state.readOnly }),
+  usePermiso: (code: string) => ({ known: true, allowed: !state.sinPermisos.includes(code) }),
 }));
 vi.mock('../../context/useSocketContext', () => ({
   useSocketContext: () => ({ isOnline: state.online, subscribe: () => () => undefined }),
@@ -39,7 +41,7 @@ vi.mock('../../services/queries/routeSheets', async (importOriginal) => ({
   useRemoveRouteSheetStop: () => state.remove,
   useAddRouteSheetStop: () => state.add,
   useCloseRouteSheet: () => state.close,
-  useFailRouteSheetStop: () => state.fail,
+  useReportFailedDelivery: () => state.fail,
 }));
 vi.mock('./AwaitingAdmin', () => ({
   AwaitingOrderActions: ({ stop, canWrite }: { stop: { orderId: string }; canWrite: boolean }) =>
@@ -105,6 +107,7 @@ beforeEach(() => {
   state.fail = mutation();
   state.readOnly = false;
   state.online = true;
+  state.sinPermisos = [];
 });
 afterEach(() => {
   cleanup();
@@ -243,6 +246,15 @@ describe('SheetTracking: sólo lectura', () => {
   });
 });
 
+describe('SheetTracking: permisos de las acciones de una parada', () => {
+  it('sin pedidos.gestionar no ofrece «No pude entregar» (la API respondería 403), pero sí «Sacar»', () => {
+    state.sinPermisos = ['pedidos.gestionar'];
+    draw();
+    expect(screen.queryByRole('button', { name: /no pude entregar/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Sacar/ }).length).toBeGreaterThan(0);
+  });
+});
+
 describe('SheetTracking: acciones con la hoja en curso', () => {
   it('sacar una pendiente pide confirmación y manda la versión del seguimiento', async () => {
     notifications.confirm.mockResolvedValue(true);
@@ -340,7 +352,7 @@ describe('SheetTracking: acciones con la hoja en curso', () => {
 
   it('no entregado: «Otro» exige la nota y manda motivo y nota', async () => {
     state.fail = answering({
-      ok: { sheetId: uuid(1), orderId: uuid(102), nextOrderId: uuid(103), backToDispatch: true },
+      ok: { orderId: uuid(102), outcome: 'requeued', nextOrderId: null },
     });
     draw();
     fireEvent.click(screen.getByRole('button', { name: 'Cliente 2: no pude entregar' }));
@@ -353,7 +365,11 @@ describe('SheetTracking: acciones con la hoja en curso', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Marcar no entregado' }));
     await vi.waitFor(() =>
       expect(state.fail.mutate).toHaveBeenCalledWith(
-        { sheetId: uuid(1), orderId: uuid(102), body: { reason: 'other', note: 'Portón cerrado' } },
+        {
+          orderId: uuid(102),
+          body: { reason: 'other', note: 'Portón cerrado' },
+          idempotencyKey: expect.any(String) as string,
+        },
         expect.anything(),
       ),
     );
@@ -369,10 +385,21 @@ describe('SheetTracking: acciones con la hoja en curso', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Marcar no entregado' }));
     await vi.waitFor(() =>
       expect(state.fail.mutate).toHaveBeenCalledWith(
-        { sheetId: uuid(1), orderId: uuid(103), body: { reason: 'customer_absent' } },
+        { orderId: uuid(103), body: { reason: 'customer_absent' }, idempotencyKey: expect.any(String) as string },
         expect.anything(),
       ),
     );
+  });
+
+  it('no entregado: un 409 del back se muestra en castellano en el modal y no se cierra', async () => {
+    state.fail = answering({ error: new ApiError(409, ['Order is not on the way'], 'ORDER_NOT_ON_THE_WAY') });
+    draw();
+    fireEvent.click(screen.getByRole('button', { name: 'Cliente 3: no pude entregar' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Motivo'), { target: { value: 'rejected' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Marcar no entregado' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('El pedido ya no está en camino');
+    expect(notifications.notify.success).not.toHaveBeenCalled();
   });
 
   it('una parada entregada no se puede marcar ni sacar', () => {
@@ -445,12 +472,11 @@ describe('SheetTracking: reintentos, espera y pedidos que salieron', () => {
   it('el segundo intento avisa que se reprograma; el resultado dice el día', async () => {
     state.fail = answering({
       ok: {
-        sheetId: uuid(1),
         orderId: uuid(103),
         nextOrderId: null,
-        attempt: 2,
-        outcome: 'rescheduled',
-        rescheduledTo: '2026-11-16',
+        outcome: 'proposed',
+        scheduledDate: '2026-11-16',
+        timeSlotName: 'Mañana',
       },
     });
     state.execution = ok(execution({ stops: [liveStop(3, { failedAttempts: 1 })] }));
@@ -462,7 +488,7 @@ describe('SheetTracking: reintentos, espera y pedidos que salieron', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Marcar no entregado' }));
     await vi.waitFor(() =>
       expect(notifications.notify.success).toHaveBeenCalledWith(
-        'Cliente 3: segundo intento sin entregar. Se reprogramó para el lunes 16/11, sin franja fija',
+        'Cliente 3: Se propuso una nueva visita para el lunes 16/11, franja Mañana',
       ),
     );
   });

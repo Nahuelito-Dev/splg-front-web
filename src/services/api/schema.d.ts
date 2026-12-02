@@ -2327,6 +2327,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/email-outbox': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Correos de la cola (pendientes, fallidos, descartados y enviados)
+     * @description Los más nuevos primero, paginado. Filtros: `status` (`pending`, `sent`, `failed`, `discarded`), `type`, `from`/`to` (día en que se encoló, hora de Argentina), `term` (destinatario enmascarado o asunto) y `orderId`. Un correo `pending` con `attempts` mayor que 0 se está reintentando. `canResend` dice si el panel puede ofrecer «Reenviar». Siempre dentro de una distribuidora: el super admin necesita sesión de soporte de la empresa.
+     */
+    get: operations['EmailOutboxController_listar'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/email-outbox/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Detalle de un correo de la cola
+     * @description Con los últimos 10 intentos (`attemptLog`) y las filas del registro de avisos que lo cerraron (`notifications`). Sin el HTML ni la dirección completa.
+     */
+    get: operations['EmailOutboxController_detalle'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/email-outbox/{id}/resend': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reenviar un correo fallido o descartado
+     * @description Lo vuelve a `pending` con los intentos en cero y turno ya; el trabajador lo toma en el próximo tic (hasta 10 s). Un correo común vencido renueva su vigencia; uno con enlace (recuperación de contraseña, verificación) vencido no se puede reenviar: el cliente tiene que pedirlo de nuevo. Admite `Idempotency-Key`. Queda en la auditoría.
+     */
+    post: operations['EmailOutboxController_reenviar'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/email-outbox/{id}/discard': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Descartar un correo que no salió
+     * @description Lo cierra como `discarded` (motivo `manual`) y deja la fila en el registro de avisos. Sirve para un correo fallido o todavía pendiente; repetirlo sobre uno ya descartado no cambia nada. Queda en la auditoría.
+     */
+    post: operations['EmailOutboxController_descartar'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/job-positions': {
     parameters: {
       query?: never;
@@ -2689,7 +2769,7 @@ export interface paths {
     put?: never;
     /**
      * Cerrar la sesión
-     * @description Se llama antes del `signOut` de Firebase. Cierra la sesión del dispositivo, asienta la `Salida` en la auditoría y, si `notificationToken` es el token de push que la cuenta tiene guardado, lo desvincula. Con `revokeAll` cierra todas las sesiones de la cuenta y revoca sus refresh tokens (los otros dispositivos tienen que volver a ingresar cuando venza su token, como mucho en una hora). Es idempotente: repetirla responde 200 con `closedSessions: 0`. No mira `X-Session-Id`: se puede salir con una sesión ya reemplazada o cerrada. Cupo: 20 por minuto.
+     * @description Se llama antes del `signOut` de Firebase. Cierra la sesión del dispositivo, asienta la `Salida` en la auditoría y, si `notificationToken` es el token de push que la cuenta tiene guardado, lo desvincula. Con `revokeAll` cierra todas las sesiones de la cuenta y revoca sus refresh tokens (los otros dispositivos tienen que volver a ingresar cuando venza su token, como mucho en una hora). Es idempotente: repetirla responde 200 con `closedSessions: 0`. No mira `X-Session-Id`: se puede salir con una sesión ya reemplazada o cerrada. Con la sesión única exigida, después de `revokeAll` sólo abre sesión un inicio de sesión de Firebase posterior al corte. Cupo: 20 por minuto.
      */
     post: operations['AuthV3Controller_logout'];
     delete?: never;
@@ -5970,6 +6050,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/orders/{id}/payment/checkout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Generar el enlace de Mercado Pago de lo que falta pagar
+     * @description Devuelve el enlace de Checkout Pro de lo que el pedido tiene pendiente de cobro por Mercado Pago, según su estado: el pedido completo (`order`), la seña de una reserva (`deposit`) o el saldo de una reserva con la seña paga (`balance`, total menos seña; el saldo se paga al entregar: en efectivo al chofer o, si el cliente prefiere, con este enlace; no es condición para que la reserva salga a reparto). El importe y el vencimiento los calcula el back. Si ya hay un enlace vigente de esa etapa se devuelve ése (`reused: true`); si no, antes de armar otro se le pregunta a Mercado Pago por un pago del pedido cuyo aviso no haya llegado (si lo hay, se aplica y responde 409). Lo pide el cliente dueño del pedido o un admin de la distribuidora con permiso de gestionar pedidos (para mandarle el enlace al cliente); el super admin sólo lee en modo soporte, así que recibe 403. Acepta `Idempotency-Key` (UUID v4): repetir con la misma clave devuelve la misma respuesta. Lo ajeno responde 404.
+     */
+    post: operations['OrderPaymentV3Controller_generar'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v2/dispatch/metrics': {
     parameters: {
       query?: never;
@@ -7683,7 +7783,7 @@ export interface paths {
     };
     /**
      * Avisos enviados (push y correo)
-     * @description Los más nuevos primero, paginado. Filtros: `channel`, `status` (`sent`, `failed`, `skipped`), `type`, `from`/`to` (días, hora de Argentina), `term` (destinatario enmascarado o asunto) y `orderId`. Siempre dentro de una distribuidora: el admin ve los de la suya; el super admin, los de la empresa de su sesión de soporte (sin sesión, 403; no hay vista global). Nunca devuelve el correo ni el token completos ni el id del destinatario.
+     * @description Los más nuevos primero, paginado. Filtros: `channel`, `status` (`sent`, `failed`, `skipped`, `discarded`), `type`, `from`/`to` (días, hora de Argentina), `term` (destinatario enmascarado o asunto) y `orderId`. Siempre dentro de una distribuidora: el admin ve los de la suya; el super admin, los de la empresa de su sesión de soporte (sin sesión, 403; no hay vista global). Nunca devuelve el correo ni el token completos ni el id del destinatario.
      */
     get: operations['NotificationLogController_listar'];
     put?: never;
@@ -9301,7 +9401,8 @@ export interface paths {
     put?: never;
     /**
      * «No pudo entregar» (en nombre del chofer)
-     * @description Igual que el chofer: primer intento, la parada pasa al final de la cola; segundo, sale de la hoja y el pedido se reprograma solo para el día hábil siguiente (nunca vuelve al despacho común). Al cliente se le avisa por push y al chofer por socket y push.
+     * @deprecated
+     * @description Obsoleta: usá `POST /api/v3/orders/:id/failed-delivery`.
      */
     post: operations['RouteSheetsController_noEntregada'];
     delete?: never;
@@ -9505,7 +9606,8 @@ export interface paths {
     put?: never;
     /**
      * No pude entregar
-     * @description Todos los pedidos se entregan: ninguno vuelve al despacho común. Primer intento (`attempt: 1`, `outcome: requeued`): el pedido sigue siendo del chofer y la parada pasa al FINAL de la cola, que se reacomoda para seguir con la siguiente. Segundo intento (la parada ya era un reintento: `attempt: 2`, `outcome: rescheduled`): sale de la hoja y el sistema reprograma solo el pedido para el día hábil siguiente con su franja (`rescheduledTo`); el admin puede cambiarle la fecha o cancelarlo después, pero no tiene que hacer nada. En los dos casos se le avisa al cliente por push y al admin (panel y bandeja, informativo). Se sugiere al chofer marcarlo cuando vence la espera en la puerta (`route-sheet:wait-expired`, `arrivalWaitMinutes` desde «Llegué»).
+     * @deprecated
+     * @description Obsoleta: usá `POST /api/v3/orders/:id/failed-delivery`, que exige la ubicación del chofer.
      */
     post: operations['DriverRouteSheetsController_noEntregada'];
     delete?: never;
@@ -13289,6 +13391,9 @@ export interface components {
       email: string | null;
       website: string | null;
       paymentUrl: string | null;
+      paymentAlias: string | null;
+      paymentCbu: string | null;
+      paymentHolder: string | null;
       notes: string | null;
       /** Format: date-time */
       createdAt: string;
@@ -13316,6 +13421,21 @@ export interface components {
        * @example https://pagos.aseguradora.com/cuotas
        */
       paymentUrl?: string | null;
+      /**
+       * @description Alias bancario (6 a 20 caracteres: letras, números, puntos o guiones). «Pagar» lo muestra cuando la aseguradora no tiene enlace de pago
+       * @example seguros.rivadavia
+       */
+      paymentAlias?: string | null;
+      /**
+       * @description CBU de 22 dígitos con dígito verificador válido
+       * @example 0170099220000067797370
+       */
+      paymentCbu?: string | null;
+      /**
+       * @description Titular del alias o del CBU: obligatorio si se carga alguno de los dos
+       * @example Seguros Rivadavia S.A.
+       */
+      paymentHolder?: string | null;
       notes?: string | null;
     };
     UpdateInsurerDto: {
@@ -13337,6 +13457,21 @@ export interface components {
        * @example https://pagos.aseguradora.com/cuotas
        */
       paymentUrl?: string | null;
+      /**
+       * @description Alias bancario (6 a 20 caracteres: letras, números, puntos o guiones). «Pagar» lo muestra cuando la aseguradora no tiene enlace de pago
+       * @example seguros.rivadavia
+       */
+      paymentAlias?: string | null;
+      /**
+       * @description CBU de 22 dígitos con dígito verificador válido
+       * @example 0170099220000067797370
+       */
+      paymentCbu?: string | null;
+      /**
+       * @description Titular del alias o del CBU: obligatorio si se carga alguno de los dos
+       * @example Seguros Rivadavia S.A.
+       */
+      paymentHolder?: string | null;
       notes?: string | null;
     };
     InsuranceInstallmentResponseDto: {
@@ -13605,6 +13740,20 @@ export interface components {
       /** @example Seguros Rivadavia */
       insurerName: string;
       paymentUrl: string | null;
+      /**
+       * @description Alias para pagar por transferencia
+       * @example seguros.rivadavia
+       */
+      paymentAlias: string | null;
+      /** @example 0170099220000067797370 */
+      paymentCbu: string | null;
+      /** @description Titular del alias o CBU */
+      paymentHolder: string | null;
+      /**
+       * @description Qué muestra «Pagar»: `link` abre el enlace; `transfer` muestra alias/CBU y titular (la aseguradora no tiene enlace); `both` ofrece los dos; `none` no hay forma de pago cargada
+       * @enum {string}
+       */
+      payMode: 'link' | 'transfer' | 'both' | 'none';
     };
     InsuranceInstallmentPageDto: {
       data: components['schemas']['InsuranceInstallmentDetailDto'][];
@@ -14014,25 +14163,25 @@ export interface components {
     RemovedByUserDto: {
       /** Format: uuid */
       id: string;
-      fullName: Record<string, never> | null;
+      fullName: string | null;
     };
     RemovedUserItemDto: {
       /** Format: uuid */
       id: string;
-      fullName: Record<string, never> | null;
-      email: Record<string, never> | null;
-      phoneNumber: Record<string, never> | null;
+      fullName: string | null;
+      email: string | null;
+      phoneNumber: string | null;
       /** @enum {string} */
       role: 'delivery' | 'admin';
-      photoUrl?: Record<string, never> | null;
+      photoUrl?: string | null;
       /** Format: date-time */
       removedAt: string;
       removedBy: components['schemas']['RemovedByUserDto'] | null;
       /** Format: uuid */
-      employeeId: Record<string, never> | null;
+      employeeId: string | null;
       canRestore: boolean;
       /** @example PLAN_LIMIT_REACHED */
-      restoreBlockedReason: Record<string, never> | null;
+      restoreBlockedReason: string | null;
     };
     RemovedUsersPageDto: {
       items: components['schemas']['RemovedUserItemDto'][];
@@ -16134,6 +16283,198 @@ export interface components {
       /** @example sent */
       resendStatus?: string;
       cacheStats?: components['schemas']['EstadoDeCacheDto'];
+    };
+    EmailOutboxItemDto: {
+      /** Format: uuid */
+      id: string;
+      /** @example ADMIN_NOTIFICATION */
+      type: string;
+      /**
+       * @description El tipo en castellano, para mostrar
+       * @example Aviso al administrador
+       */
+      typeLabel: string;
+      /** @example n***@dominio.com */
+      recipientMasked: string;
+      subject: string;
+      /** @enum {string} */
+      status: 'pending' | 'sent' | 'failed' | 'discarded';
+      /** @example 2 */
+      attempts: number;
+      /** @example 8 */
+      maxAttempts: number;
+      /**
+       * Format: date-time
+       * @description Cuándo vuelve a intentarse; `null` si ya está cerrado
+       */
+      nextAttemptAt: string | null;
+      lastError: string | null;
+      /** @enum {string|null} */
+      lastErrorKind:
+        | 'rate_limited'
+        | 'provider_down'
+        | 'timeout'
+        | 'invalid_recipient'
+        | 'rejected'
+        | 'config'
+        | 'render'
+        | 'unknown'
+        | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      sentAt: string | null;
+      /** Format: date-time */
+      closedAt: string | null;
+      /** @enum {string|null} */
+      discardReason: 'expired' | 'manual' | 'not_configured' | 'superseded' | null;
+      /** Format: uuid */
+      orderId: string | null;
+      /** @description `true` si `POST :id/resend` puede reenviarlo ahora (fallido o descartado, del tipo reenviable, con cuerpo y, si lleva credencial, dentro de su vigencia) */
+      canResend: boolean;
+    };
+    EmailOutboxPageDto: {
+      data: components['schemas']['EmailOutboxItemDto'][];
+      /** @example 12 */
+      total: number;
+      /** @example 20 */
+      limit: number;
+      /** @example 0 */
+      offset: number;
+    };
+    IntentoDeCorreoDto: {
+      /** Format: date-time */
+      at: string;
+      /**
+       * @description `ok` si salió, o el tipo de error
+       * @enum {string}
+       */
+      kind:
+        | 'ok'
+        | 'rate_limited'
+        | 'provider_down'
+        | 'timeout'
+        | 'invalid_recipient'
+        | 'rejected'
+        | 'config'
+        | 'render'
+        | 'unknown';
+      error: string | null;
+      /**
+       * @description Milisegundos que tardó el intento
+       * @example 420
+       */
+      ms: number;
+    };
+    NotificationLogItemDto: {
+      /** Format: uuid */
+      notificationLogId: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** @enum {string} */
+      channel: 'push' | 'email';
+      /**
+       * @description Tipo del aviso; `UNKNOWN` si quien envió no lo informó
+       * @example ORDER_CONFIRMATION
+       */
+      type: string;
+      /**
+       * @description Correo enmascarado, o `***` más los últimos 6 del token
+       * @example n***@dominio.com
+       */
+      recipientMasked: string;
+      /** @description Asunto del correo o título del push */
+      subject: string | null;
+      /** @enum {string} */
+      status: 'sent' | 'failed' | 'skipped' | 'discarded';
+      /** @description Motivo corto cuando `status` no es `sent` (`failed`, `skipped` o `discarded`) */
+      error: string | null;
+      /** Format: uuid */
+      orderId: string | null;
+      /**
+       * Format: uuid
+       * @description `null` en los avisos que no se pudieron ubicar en una empresa
+       */
+      distributorId: string | null;
+    };
+    EmailOutboxDetailDto: {
+      /** Format: uuid */
+      id: string;
+      /** @example ADMIN_NOTIFICATION */
+      type: string;
+      /**
+       * @description El tipo en castellano, para mostrar
+       * @example Aviso al administrador
+       */
+      typeLabel: string;
+      /** @example n***@dominio.com */
+      recipientMasked: string;
+      subject: string;
+      /** @enum {string} */
+      status: 'pending' | 'sent' | 'failed' | 'discarded';
+      /** @example 2 */
+      attempts: number;
+      /** @example 8 */
+      maxAttempts: number;
+      /**
+       * Format: date-time
+       * @description Cuándo vuelve a intentarse; `null` si ya está cerrado
+       */
+      nextAttemptAt: string | null;
+      lastError: string | null;
+      /** @enum {string|null} */
+      lastErrorKind:
+        | 'rate_limited'
+        | 'provider_down'
+        | 'timeout'
+        | 'invalid_recipient'
+        | 'rejected'
+        | 'config'
+        | 'render'
+        | 'unknown'
+        | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      sentAt: string | null;
+      /** Format: date-time */
+      closedAt: string | null;
+      /** @enum {string|null} */
+      discardReason: 'expired' | 'manual' | 'not_configured' | 'superseded' | null;
+      /** Format: uuid */
+      orderId: string | null;
+      /** @description `true` si `POST :id/resend` puede reenviarlo ahora (fallido o descartado, del tipo reenviable, con cuerpo y, si lleva credencial, dentro de su vigencia) */
+      canResend: boolean;
+      /** Format: date-time */
+      expiresAt: string | null;
+      /**
+       * @description Reenvíos manuales hechos
+       * @example 0
+       */
+      manualResends: number;
+      /** @description Los últimos 10 intentos, del más viejo al más nuevo */
+      attemptLog: components['schemas']['IntentoDeCorreoDto'][];
+      /** @description Las filas del registro de avisos que cerraron este correo, del más nuevo al más viejo */
+      notifications: components['schemas']['NotificationLogItemDto'][];
+    };
+    ReenvioDeCorreoDto: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      status: 'pending';
+    };
+    DescartarCorreoDto: {
+      /**
+       * @description Por qué se descarta. Queda en la auditoría de la request; la fila guarda el motivo `manual`.
+       * @example El cliente ya lo resolvió por teléfono
+       */
+      reason?: string;
+    };
+    DescarteDeCorreoDto: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      status: 'discarded';
     };
     JobPositionResponseDto: {
       /** Format: uuid */
@@ -21336,6 +21677,11 @@ export interface components {
        */
       paymentStatusDetail: string | null;
       /**
+       * @description Qué cobra el intento que representa al pedido: `order` el pedido completo, `deposit` la seña de una reserva, `balance` el saldo de una reserva con la seña paga (se paga al entregar: en efectivo al chofer o con este enlace). Una reserva que ya armó el checkout del saldo se informa por el saldo. `null`: sin pagos de Mercado Pago.
+       * @enum {string|null}
+       */
+      chargeKind: 'order' | 'deposit' | 'balance' | null;
+      /**
        * @description El texto en castellano del estado y su motivo, armado por el back: las apps y el panel lo muestran sin reinterpretarlo. Un rechazo sin motivo conocido dice «Rechazado por el banco».
        * @example Rechazado por el banco
        */
@@ -21355,6 +21701,32 @@ export interface components {
        * @example Hablé con el cliente y verifiqué el pago en Mercado Pago: es legítimo
        */
       reason: string;
+    };
+    OrderPaymentCheckoutResponseDto: {
+      /** Format: uuid */
+      orderId: string;
+      /**
+       * @description Qué cobra el enlace: `order` el pedido completo, `deposit` la seña de la reserva, `balance` el saldo de la reserva con la seña paga
+       * @enum {string}
+       */
+      chargeKind: 'order' | 'deposit' | 'balance';
+      /**
+       * @description Importe del enlace en pesos, con 2 decimales (lo calcula el back: el total, la seña, o el total menos la seña)
+       * @example 13950.00
+       */
+      amount: string;
+      /**
+       * @description Enlace de Checkout Pro para pagar
+       * @example https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=123
+       */
+      paymentUrl: string;
+      /**
+       * Format: date-time
+       * @description Hasta cuándo se puede pagar: el vencimiento del pedido (pedido común), del plazo de la seña sin pasar el día agendado (seña), o los minutos del pago online desde que se pide el enlace (saldo, que se paga al entregar y no vence con el día agendado)
+       */
+      expiresAt: string;
+      /** @description `true`: ya había un enlace vigente de esa etapa y se devolvió ése, sin armar otro */
+      reused: boolean;
     };
     AsignacionPorMetodoDto: {
       /**
@@ -23610,7 +23982,8 @@ export interface components {
         | 'chat_attachment_scan'
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
-        | 'user_session_expiry';
+        | 'user_session_expiry'
+        | 'email_outbox_process';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -23691,7 +24064,8 @@ export interface components {
         | 'chat_attachment_scan'
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
-        | 'user_session_expiry';
+        | 'user_session_expiry'
+        | 'email_outbox_process';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -23801,7 +24175,8 @@ export interface components {
         | 'chat_attachment_scan'
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
-        | 'user_session_expiry';
+        | 'user_session_expiry'
+        | 'email_outbox_process';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -23875,37 +24250,6 @@ export interface components {
       traceId: string | null;
       /** @description Avisos de la bandeja con la misma traza */
       notifications: components['schemas']['ProcessRunNotificationDto'][];
-    };
-    NotificationLogItemDto: {
-      /** Format: uuid */
-      notificationLogId: string;
-      /** Format: date-time */
-      createdAt: string;
-      /** @enum {string} */
-      channel: 'push' | 'email';
-      /**
-       * @description Tipo del aviso; `UNKNOWN` si quien envió no lo informó
-       * @example ORDER_CONFIRMATION
-       */
-      type: string;
-      /**
-       * @description Correo enmascarado, o `***` más los últimos 6 del token
-       * @example n***@dominio.com
-       */
-      recipientMasked: string;
-      /** @description Asunto del correo o título del push */
-      subject: string | null;
-      /** @enum {string} */
-      status: 'sent' | 'failed' | 'skipped';
-      /** @description Motivo corto cuando `status` es `failed` o `skipped` */
-      error: string | null;
-      /** Format: uuid */
-      orderId: string | null;
-      /**
-       * Format: uuid
-       * @description `null` en los avisos que no se pudieron ubicar en una empresa
-       */
-      distributorId: string | null;
     };
     NotificationLogPageDto: {
       data: components['schemas']['NotificationLogItemDto'][];
@@ -25632,54 +25976,6 @@ export interface components {
       /** @description Primero las activas en su orden; después las que salieron en la calle */
       stops: components['schemas']['RouteSheetExecutionStopDto'][];
     };
-    FailedStopDto: {
-      /**
-       * @description customer_absent (no estaba), rejected (rechazó el pedido), wrong_address (la dirección no es correcta), no_access (no se pudo llegar), other (otro: `note` obligatoria)
-       * @enum {string}
-       */
-      reason: 'customer_absent' | 'rejected' | 'wrong_address' | 'no_access' | 'other';
-      /** @description Detalle; obligatorio (3 a 280 caracteres) con `reason: other` */
-      note?: string;
-    };
-    RouteSheetStopActionResponseDto: {
-      /** Format: uuid */
-      sheetId: string;
-      /** Format: uuid */
-      orderId: string;
-      /**
-       * Format: uuid
-       * @description La parada que la app le propone al chofer ahora
-       */
-      nextOrderId: string | null;
-      /** @description Era otra la siguiente: la cola se reordenó desde esta parada (desvío) */
-      detour?: boolean;
-      /**
-       * @description «No pude entregar»: qué intento fue
-       * @enum {number}
-       */
-      attempt?: 1 | 2;
-      /**
-       * @description «No pude entregar»: `requeued` (primer intento: la parada pasó al final de la cola del chofer y la ruta se recalculó) o `rescheduled` (segundo: salió de la hoja y el pedido se reprogramó solo para el primer día hábil con la planificación abierta, sin franja fija; no vuelve al despacho común)
-       * @enum {string}
-       */
-      outcome?: 'requeued' | 'rescheduled';
-      /**
-       * Format: date
-       * @description Segundo intento: la fecha nueva del pedido (el primer día hábil con la planificación abierta, sin franja fija); `null` si no se pudo reprogramar solo (se canceló o se asignó en el medio) y espera al admin
-       * @example 2026-11-16
-       */
-      rescheduledTo?: string | null;
-      /**
-       * Format: date-time
-       * @description Primer intento: inicio de la franja estimada nueva del pedido («se reprogramó para más tarde»), con la ruta recalculada desde la posición actual; `null` si no tiene hora estimada
-       */
-      newWindowStart?: string | null;
-      /**
-       * Format: date-time
-       * @description Primer intento: fin de la franja estimada nueva
-       */
-      newWindowEnd?: string | null;
-    };
     CloseRouteSheetDto: {
       /** @description Por qué se cierra la hoja a mano (las paradas pendientes salen y sus pedidos vuelven al despacho) */
       reason: string;
@@ -25834,6 +26130,45 @@ export interface components {
        * @enum {string}
        */
       serviceMinutesMode?: 'fixed' | 'learned';
+    };
+    RouteSheetStopActionResponseDto: {
+      /** Format: uuid */
+      sheetId: string;
+      /** Format: uuid */
+      orderId: string;
+      /**
+       * Format: uuid
+       * @description La parada que la app le propone al chofer ahora
+       */
+      nextOrderId: string | null;
+      /** @description Era otra la siguiente: la cola se reordenó desde esta parada (desvío) */
+      detour?: boolean;
+      /**
+       * @description «No pude entregar»: qué intento fue
+       * @enum {number}
+       */
+      attempt?: 1 | 2;
+      /**
+       * @description «No pude entregar»: `requeued` (primer intento: la parada pasó al final de la cola del chofer y la ruta se recalculó) o `rescheduled` (segundo: salió de la hoja y el pedido se reprogramó solo para el primer día hábil con la planificación abierta, sin franja fija; no vuelve al despacho común)
+       * @enum {string}
+       */
+      outcome?: 'requeued' | 'rescheduled';
+      /**
+       * Format: date
+       * @description Segundo intento: la fecha nueva del pedido (el primer día hábil con la planificación abierta, sin franja fija); `null` si no se pudo reprogramar solo (se canceló o se asignó en el medio) y espera al admin
+       * @example 2026-11-16
+       */
+      rescheduledTo?: string | null;
+      /**
+       * Format: date-time
+       * @description Primer intento: inicio de la franja estimada nueva del pedido («se reprogramó para más tarde»), con la ruta recalculada desde la posición actual; `null` si no tiene hora estimada
+       */
+      newWindowStart?: string | null;
+      /**
+       * Format: date-time
+       * @description Primer intento: fin de la franja estimada nueva
+       */
+      newWindowEnd?: string | null;
     };
     RouteSheetArrivedResponseDto: {
       message: string;
@@ -29277,7 +29612,8 @@ export interface components {
         | 'chat_attachment_scan'
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
-        | 'user_session_expiry';
+        | 'user_session_expiry'
+        | 'email_outbox_process';
       /** @example Recupero de envases */
       title: string;
       /** @enum {string} */
@@ -29418,7 +29754,8 @@ export interface components {
         | 'chat_attachment_scan'
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
-        | 'user_session_expiry';
+        | 'user_session_expiry'
+        | 'email_outbox_process';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -39034,6 +39371,241 @@ export interface operations {
       };
     };
   };
+  EmailOutboxController_listar: {
+    parameters: {
+      query?: {
+        status?: 'pending' | 'sent' | 'failed' | 'discarded';
+        /** @description Tipo exacto del correo */
+        type?: string;
+        /** @description Encolados desde este día (inclusive, hora de Argentina) */
+        from?: string;
+        /** @description Encolados hasta este día (inclusive, hora de Argentina) */
+        to?: string;
+        /** @description Parte del destinatario enmascarado o del asunto */
+        term?: string;
+        orderId?: string;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EmailOutboxPageDto'];
+        };
+      };
+      /** @description Filtro inválido: `status` fuera del enum, `from`/`to` que no son fecha, `orderId` que no es UUID, `limit` fuera de 1 a 100 u `offset` fuera de 0 a 10 000 */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EmailOutboxController_detalle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Correo de la cola (UUID) */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EmailOutboxDetailDto'];
+        };
+      };
+      /** @description El id no es un UUID (`INVALID_ID`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El correo no existe o es de otra distribuidora (`EMAIL_OUTBOX_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EmailOutboxController_reenviar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Correo de la cola (UUID) */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReenvioDeCorreoDto'];
+        };
+      };
+      /** @description El id no es un UUID (`INVALID_ID`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El correo no existe o es de otra distribuidora (`EMAIL_OUTBOX_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `EMAIL_NOT_RESENDABLE` (está `pending` o `sent`, el tipo no es reenviable, ya no tiene cuerpo o tiene más de 7 días), `EMAIL_EXPIRED` (el enlace venció) o `EMAIL_RECIPIENT_CHANGED` (la persona ya no está activa, ya no es de la empresa o cambió de correo) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La `Idempotency-Key` ya se usó con otro body. Revisá si la operación anterior se registró antes de reintentar. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `EMAIL_RESEND_COOLDOWN`: se reenvió hace menos de 60 segundos */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EmailOutboxController_descartar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Correo de la cola (UUID) */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DescartarCorreoDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DescarteDeCorreoDto'];
+        };
+      };
+      /** @description El id no es un UUID (`INVALID_ID`), o `reason` que no es texto o pasa de 200 caracteres */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El correo no existe o es de otra distribuidora (`EMAIL_OUTBOX_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `EMAIL_ALREADY_SENT`: el correo ya salió */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   JobPositionController_findAll: {
     parameters: {
       query?: never;
@@ -40425,7 +40997,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`). Con la sesión única exigida para la aplicación, un dispositivo cuya última sesión reemplazó otro ingreso sólo vuelve con un inicio de sesión de Firebase posterior: si no, `SESSION_REPLACED` */
+      /** @description Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`). Con la sesión única exigida para la aplicación, abrir una sesión nueva (en cualquier dispositivo) pide un inicio de sesión de Firebase (`auth_time`) estrictamente posterior a la sesión reemplazada más nueva de la cuenta en esa aplicación (si no, `SESSION_REPLACED`) y al último «salir de todos» (si no, `SESSION_CLOSED`) */
       401: {
         headers: {
           [name: string]: unknown;
@@ -40434,6 +41006,13 @@ export interface operations {
       };
       /** @description Demasiados pedidos */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `SESSION_CACHE_UNAVAILABLE`: había otras sesiones que cerrar y la caché de sesiones no respondió; no se cerró ni se abrió nada. Se puede reintentar */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -40483,7 +41062,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Con `revokeAll`: las sesiones se cerraron pero el proveedor de acceso no respondió para revocar los tokens. Se puede reintentar */
+      /** @description Con `revokeAll`: las sesiones se cerraron pero el proveedor de acceso no respondió para revocar los tokens. `SESSION_CACHE_UNAVAILABLE`: la caché de sesiones no respondió y no se cerró nada. Las dos se pueden reintentar */
       503: {
         headers: {
           [name: string]: unknown;
@@ -51671,6 +52250,70 @@ export interface operations {
       };
     };
   };
+  OrderPaymentV3Controller_generar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Order UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderPaymentCheckoutResponseDto'];
+        };
+      };
+      /** @description El id no es un UUID, o la `Idempotency-Key` no es un UUID v4 (`IDEMPOTENCY_KEY_INVALID`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar los pedidos (`pedidos.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Pedido inexistente, de otro cliente o de otra distribuidora */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No se puede cobrar: el pedido no es de Mercado Pago (`PAYMENT_NOT_MERCADOPAGO`), ya está pagado o el pago se acababa de acreditar (`ORDER_ALREADY_PAID`), está cancelado o no tiene nada por cobrar online (`ORDER_NOT_PAYABLE`), retenido por fraude (`ORDER_PAYMENT_HELD`), venció el plazo para pagar el pedido o la seña (`PAYMENT_DEADLINE_PASSED`; el saldo no vence con el día agendado), hay un pago en curso (`PAYMENT_IN_PROGRESS`) o Mercado Pago tiene un pago que no se pudo aplicar (`PAYMENT_NEEDS_REVIEW`). También un pedido con la misma `Idempotency-Key` todavía en curso (`IDEMPOTENCY_IN_PROGRESS`). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Mercado Pago no responde (`MERCADOPAGO_UNAVAILABLE`): probar de nuevo más tarde */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   DispatchMetricsController_obtener: {
     parameters: {
       query?: {
@@ -57555,7 +58198,8 @@ export interface operations {
           | 'chat_attachment_scan'
           | 'chat_inactivity_close'
           | 'chat_auto_assign'
-          | 'user_session_expiry';
+          | 'user_session_expiry'
+          | 'email_outbox_process';
         status?: 'running' | 'ok' | 'partial' | 'failed' | 'skipped';
         /** @description Corridas que arrancaron desde este instante (ISO 8601; un día suelto es 00:00 UTC) */
         from?: string;
@@ -57654,7 +58298,7 @@ export interface operations {
     parameters: {
       query?: {
         channel?: 'push' | 'email';
-        status?: 'sent' | 'failed' | 'skipped';
+        status?: 'sent' | 'failed' | 'skipped' | 'discarded';
         /** @description Tipo exacto del aviso */
         type?: string;
         /** @description Desde este día (inclusive, hora de Argentina) */
@@ -62384,32 +63028,13 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        id: string;
-        orderId: string;
+        orderId: unknown;
+        id: unknown;
       };
       cookie?: never;
     };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['FailedStopDto'];
-      };
-    };
+    requestBody?: never;
     responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['RouteSheetStopActionResponseDto'];
-        };
-      };
-      /** @description Cuerpo inválido, id que no es UUID o falta la distribuidora (super admin sin X-Distributor); `reason` fuera de la lista o `reason: other` sin `note` */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
       /** @description Sin token o token inválido */
       401: {
         headers: {
@@ -62424,15 +63049,8 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description La hoja no existe o es de otra distribuidora (ROUTE_SHEET_NOT_FOUND); o el pedido no es parada activa (ROUTE_STOP_NOT_FOUND) */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description ROUTE_SHEET_NOT_IN_PROGRESS (la hoja no está en curso), ROUTE_STOP_NOT_PENDING (la parada ya se entregó o salió), ROUTE_SHEET_STOP_IN_PROGRESS o DRIVER_ALREADY_ON_THE_WAY (ya va en camino a otra parada; el segundo lo da el cerrojo del chofer cuando dos pedidos salen a la vez), ROUTE_SHEET_BUSY */
-      409: {
+      /** @description Ruta retirada. Usá POST /api/v3/orders/:id/failed-delivery (USE_V3_FAILED_VISIT). */
+      410: {
         headers: {
           [name: string]: unknown;
         };
@@ -62947,32 +63565,13 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        id: string;
-        orderId: string;
+        orderId: unknown;
+        id: unknown;
       };
       cookie?: never;
     };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['FailedStopDto'];
-      };
-    };
+    requestBody?: never;
     responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['RouteSheetStopActionResponseDto'];
-        };
-      };
-      /** @description Id que no es UUID o cuerpo inválido (los mensajes de validación vienen en castellano): `reason` fuera de la lista, o `reason: other` sin `note` */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
       /** @description Sin token o token inválido */
       401: {
         headers: {
@@ -62987,15 +63586,8 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description La hoja no existe, es de otra distribuidora o es de otro chofer (ROUTE_SHEET_NOT_FOUND); o el pedido no es una parada activa de la hoja (ROUTE_STOP_NOT_FOUND) */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description ROUTE_SHEET_NOT_IN_PROGRESS (la hoja no está en curso), ROUTE_STOP_NOT_PENDING (la parada ya se entregó o salió), ROUTE_SHEET_STOP_IN_PROGRESS o DRIVER_ALREADY_ON_THE_WAY (ya va en camino a otra parada; el segundo lo da el cerrojo del chofer cuando dos pedidos salen a la vez), ROUTE_SHEET_BUSY */
-      409: {
+      /** @description Ruta retirada. Usá POST /api/v3/orders/:id/failed-delivery (USE_V3_FAILED_VISIT). */
+      410: {
         headers: {
           [name: string]: unknown;
         };

@@ -97,10 +97,21 @@ const MercadoPagoPanel = ({ credentials, canWrite, writeHint }: Props) => {
           <MaskedValue label="Secreto del webhook" value={credentials.webhookSecretMasked} />
         </dl>
       )}
+      {!own && (
+        <div role="status" className="rounded-lg border border-warn/30 bg-warn-soft p-3 text-sm text-warn">
+          <p className="font-semibold">Estás cobrando con la cuenta de la plataforma</p>
+          <p className="mt-1">
+            Los pagos de tus clientes no entran a una cuenta tuya sino a la del sistema.
+            {credentials.encryptionConfigured
+              ? ' Cargá tu cuenta propia para cobrar en ella.'
+              : ' Todavía no se puede cargar una cuenta propia: falta la clave de cifrado del servidor.'}
+          </p>
+        </div>
+      )}
       {!credentials.encryptionConfigured && (
-        <p role="alert" className="text-sm text-danger">
-          El servidor no tiene habilitadas las cuentas propias (falta la clave de cifrado). Avisale a quien administra
-          el sistema.
+        <p role="alert" className="rounded-lg border border-danger bg-danger-soft p-3 text-sm text-danger">
+          <span className="font-semibold">El servidor no tiene habilitadas las cuentas propias</span> (falta la clave de
+          cifrado): no se pueden guardar ni reemplazar. Avisale a quien administra el sistema.
         </p>
       )}
       <Form methods={methods} onSubmit={submit} className="space-y-4">

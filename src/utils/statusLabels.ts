@@ -314,6 +314,7 @@ export const NOTIFICATION_STATUS: LabelMap<NotificationLogItem['status']> = {
   sent: { text: 'Enviado', tone: 'success' },
   failed: { text: 'Falló', tone: 'danger' },
   skipped: { text: 'No salió', tone: 'warn' },
+  discarded: { text: 'Descartado', tone: 'neutral' },
 };
 
 /** Qué aviso fue: el código del sistema con su nombre en castellano. Uno desconocido se muestra tal cual. */
@@ -901,3 +902,31 @@ export const CHAT_AGENT_PRESENCE: LabelMap<'online' | 'away' | 'disconnected' | 
 
 /** La conversación se la dio la asignación automática y nadie la cambió desde entonces (8b). */
 export const AUTO_ASSIGNED: Label = { text: 'Asignada automáticamente', tone: 'info' };
+
+/** Estado de un correo de la cola (`email_outbox`). `pending` con intentos hechos es «Reintentando». */
+export const EMAIL_OUTBOX_STATUS: LabelMap<'pending' | 'sent' | 'failed' | 'discarded'> = {
+  pending: { text: 'En cola', tone: 'info' },
+  sent: { text: 'Enviado', tone: 'success' },
+  failed: { text: 'Falló', tone: 'danger' },
+  discarded: { text: 'Descartado', tone: 'neutral' },
+};
+
+/** Por qué se descartó un correo (`discardReason`). */
+export const EMAIL_DISCARD_REASON: Record<string, string> = {
+  expired: 'Venció antes de poder enviarse',
+  manual: 'Lo descartó una persona',
+  not_configured: 'El envío de correos no estaba configurado',
+  superseded: 'Lo reemplazó otro correo',
+};
+
+/** Qué falló al enviar un correo (`lastErrorKind`), en castellano. */
+export const EMAIL_ERROR_KIND: Record<string, string> = {
+  rate_limited: 'Demasiados envíos juntos (el proveedor pidió esperar)',
+  provider_down: 'El proveedor de correo no respondió',
+  timeout: 'El proveedor tardó demasiado',
+  invalid_recipient: 'La dirección de destino no es válida',
+  rejected: 'El proveedor rechazó el correo',
+  config: 'Falta configurar el envío de correos',
+  render: 'No se pudo armar el correo',
+  unknown: 'Error desconocido',
+};

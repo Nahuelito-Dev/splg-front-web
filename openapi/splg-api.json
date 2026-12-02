@@ -9938,6 +9938,300 @@
                 ]
             }
         },
+        "/api/v3/email-outbox": {
+            "get": {
+                "description": "Los más nuevos primero, paginado. Filtros: `status` (`pending`, `sent`, `failed`, `discarded`), `type`, `from`/`to` (día en que se encoló, hora de Argentina), `term` (destinatario enmascarado o asunto) y `orderId`. Un correo `pending` con `attempts` mayor que 0 se está reintentando. `canResend` dice si el panel puede ofrecer «Reenviar». Siempre dentro de una distribuidora: el super admin necesita sesión de soporte de la empresa.",
+                "operationId": "EmailOutboxController_listar",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "sent",
+                                "failed",
+                                "discarded"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "required": false,
+                        "in": "query",
+                        "description": "Tipo exacto del correo",
+                        "schema": {
+                            "example": "ADMIN_NOTIFICATION",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "required": false,
+                        "in": "query",
+                        "description": "Encolados desde este día (inclusive, hora de Argentina)",
+                        "schema": {
+                            "format": "date",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "required": false,
+                        "in": "query",
+                        "description": "Encolados hasta este día (inclusive, hora de Argentina)",
+                        "schema": {
+                            "format": "date",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "term",
+                        "required": false,
+                        "in": "query",
+                        "description": "Parte del destinatario enmascarado o del asunto",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "orderId",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 20,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 0,
+                            "maximum": 10000,
+                            "default": 0,
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EmailOutboxPageDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Filtro inválido: `status` fuera del enum, `from`/`to` que no son fecha, `orderId` que no es UUID, `limit` fuera de 1 a 100 u `offset` fuera de 0 a 10 000"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Correos de la cola (pendientes, fallidos, descartados y enviados)",
+                "tags": [
+                    "Cola de correos (v3)"
+                ]
+            }
+        },
+        "/api/v3/email-outbox/{id}": {
+            "get": {
+                "description": "Con los últimos 10 intentos (`attemptLog`) y las filas del registro de avisos que lo cerraron (`notifications`). Sin el HTML ni la dirección completa.",
+                "operationId": "EmailOutboxController_detalle",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Correo de la cola (UUID)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EmailOutboxDetailDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID (`INVALID_ID`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                    },
+                    "404": {
+                        "description": "El correo no existe o es de otra distribuidora (`EMAIL_OUTBOX_NOT_FOUND`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Detalle de un correo de la cola",
+                "tags": [
+                    "Cola de correos (v3)"
+                ]
+            }
+        },
+        "/api/v3/email-outbox/{id}/resend": {
+            "post": {
+                "description": "Lo vuelve a `pending` con los intentos en cero y turno ya; el trabajador lo toma en el próximo tic (hasta 10 s). Un correo común vencido renueva su vigencia; uno con enlace (recuperación de contraseña, verificación) vencido no se puede reenviar: el cliente tiene que pedirlo de nuevo. Admite `Idempotency-Key`. Queda en la auditoría.",
+                "operationId": "EmailOutboxController_reenviar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Correo de la cola (UUID)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReenvioDeCorreoDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID (`INVALID_ID`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                    },
+                    "404": {
+                        "description": "El correo no existe o es de otra distribuidora (`EMAIL_OUTBOX_NOT_FOUND`)"
+                    },
+                    "409": {
+                        "description": "`EMAIL_NOT_RESENDABLE` (está `pending` o `sent`, el tipo no es reenviable, ya no tiene cuerpo o tiene más de 7 días), `EMAIL_EXPIRED` (el enlace venció) o `EMAIL_RECIPIENT_CHANGED` (la persona ya no está activa, ya no es de la empresa o cambió de correo)"
+                    },
+                    "422": {
+                        "description": "La `Idempotency-Key` ya se usó con otro body. Revisá si la operación anterior se registró antes de reintentar."
+                    },
+                    "429": {
+                        "description": "`EMAIL_RESEND_COOLDOWN`: se reenvió hace menos de 60 segundos"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Reenviar un correo fallido o descartado",
+                "tags": [
+                    "Cola de correos (v3)"
+                ]
+            }
+        },
+        "/api/v3/email-outbox/{id}/discard": {
+            "post": {
+                "description": "Lo cierra como `discarded` (motivo `manual`) y deja la fila en el registro de avisos. Sirve para un correo fallido o todavía pendiente; repetirlo sobre uno ya descartado no cambia nada. Queda en la auditoría.",
+                "operationId": "EmailOutboxController_descartar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Correo de la cola (UUID)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DescartarCorreoDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DescarteDeCorreoDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID (`INVALID_ID`), o `reason` que no es texto o pasa de 200 caracteres"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                    },
+                    "404": {
+                        "description": "El correo no existe o es de otra distribuidora (`EMAIL_OUTBOX_NOT_FOUND`)"
+                    },
+                    "409": {
+                        "description": "`EMAIL_ALREADY_SENT`: el correo ya salió"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Descartar un correo que no salió",
+                "tags": [
+                    "Cola de correos (v3)"
+                ]
+            }
+        },
         "/api/v1/job-positions": {
             "get": {
                 "operationId": "JobPositionController_findAll",
@@ -11444,10 +11738,13 @@
                         "description": "`deviceId` inválido o un campo que no existe"
                     },
                     "401": {
-                        "description": "Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`). Con la sesión única exigida para la aplicación, un dispositivo cuya última sesión reemplazó otro ingreso sólo vuelve con un inicio de sesión de Firebase posterior: si no, `SESSION_REPLACED`"
+                        "description": "Sin `X-Client-Source` (`MISSING_CLIENT_SOURCE`), sin token (`MISSING_TOKEN`), token vencido o inválido (`code` de Firebase y `authCode` `TOKEN_EXPIRED` o `TOKEN_INVALID`), el token no es de un usuario activo (`USER_NOT_FOUND`), la cuenta no tiene rol (`USER_WITHOUT_ROLE`), el rol no es de esta aplicación (`INVALID_CLIENT_SOURCE_ROLE`: por ejemplo un cliente en el panel), la cuenta está bloqueada (`ACCOUNT_BLOCKED`) o el personal no tiene distribuidora (`ADMIN_WITHOUT_DISTRIBUTOR`, `DRIVER_WITHOUT_DISTRIBUTOR`). Con la sesión única exigida para la aplicación, abrir una sesión nueva (en cualquier dispositivo) pide un inicio de sesión de Firebase (`auth_time`) estrictamente posterior a la sesión reemplazada más nueva de la cuenta en esa aplicación (si no, `SESSION_REPLACED`) y al último «salir de todos» (si no, `SESSION_CLOSED`)"
                     },
                     "429": {
                         "description": "Demasiados pedidos"
+                    },
+                    "503": {
+                        "description": "`SESSION_CACHE_UNAVAILABLE`: había otras sesiones que cerrar y la caché de sesiones no respondió; no se cerró ni se abrió nada. Se puede reintentar"
                     }
                 },
                 "security": [
@@ -11463,7 +11760,7 @@
         },
         "/api/v3/auth/logout": {
             "post": {
-                "description": "Se llama antes del `signOut` de Firebase. Cierra la sesión del dispositivo, asienta la `Salida` en la auditoría y, si `notificationToken` es el token de push que la cuenta tiene guardado, lo desvincula. Con `revokeAll` cierra todas las sesiones de la cuenta y revoca sus refresh tokens (los otros dispositivos tienen que volver a ingresar cuando venza su token, como mucho en una hora). Es idempotente: repetirla responde 200 con `closedSessions: 0`. No mira `X-Session-Id`: se puede salir con una sesión ya reemplazada o cerrada. Cupo: 20 por minuto.",
+                "description": "Se llama antes del `signOut` de Firebase. Cierra la sesión del dispositivo, asienta la `Salida` en la auditoría y, si `notificationToken` es el token de push que la cuenta tiene guardado, lo desvincula. Con `revokeAll` cierra todas las sesiones de la cuenta y revoca sus refresh tokens (los otros dispositivos tienen que volver a ingresar cuando venza su token, como mucho en una hora). Es idempotente: repetirla responde 200 con `closedSessions: 0`. No mira `X-Session-Id`: se puede salir con una sesión ya reemplazada o cerrada. Con la sesión única exigida, después de `revokeAll` sólo abre sesión un inicio de sesión de Firebase posterior al corte. Cupo: 20 por minuto.",
                 "operationId": "AuthV3Controller_logout",
                 "parameters": [],
                 "requestBody": {
@@ -11497,7 +11794,7 @@
                         "description": "Demasiados pedidos"
                     },
                     "503": {
-                        "description": "Con `revokeAll`: las sesiones se cerraron pero el proveedor de acceso no respondió para revocar los tokens. Se puede reintentar"
+                        "description": "Con `revokeAll`: las sesiones se cerraron pero el proveedor de acceso no respondió para revocar los tokens. `SESSION_CACHE_UNAVAILABLE`: la caché de sesiones no respondió y no se cerró nada. Las dos se pueden reintentar"
                     }
                 },
                 "security": [
@@ -24524,6 +24821,62 @@
                 ]
             }
         },
+        "/api/v3/orders/{id}/payment/checkout": {
+            "post": {
+                "description": "Devuelve el enlace de Checkout Pro de lo que el pedido tiene pendiente de cobro por Mercado Pago, según su estado: el pedido completo (`order`), la seña de una reserva (`deposit`) o el saldo de una reserva con la seña paga (`balance`, total menos seña; el saldo se paga al entregar: en efectivo al chofer o, si el cliente prefiere, con este enlace; no es condición para que la reserva salga a reparto). El importe y el vencimiento los calcula el back. Si ya hay un enlace vigente de esa etapa se devuelve ése (`reused: true`); si no, antes de armar otro se le pregunta a Mercado Pago por un pago del pedido cuyo aviso no haya llegado (si lo hay, se aplica y responde 409). Lo pide el cliente dueño del pedido o un admin de la distribuidora con permiso de gestionar pedidos (para mandarle el enlace al cliente); el super admin sólo lee en modo soporte, así que recibe 403. Acepta `Idempotency-Key` (UUID v4): repetir con la misma clave devuelve la misma respuesta. Lo ajeno responde 404.",
+                "operationId": "OrderPaymentV3Controller_generar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Order UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderPaymentCheckoutResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID, o la `Idempotency-Key` no es un UUID v4 (`IDEMPOTENCY_KEY_INVALID`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar los pedidos (`pedidos.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    },
+                    "404": {
+                        "description": "Pedido inexistente, de otro cliente o de otra distribuidora"
+                    },
+                    "409": {
+                        "description": "No se puede cobrar: el pedido no es de Mercado Pago (`PAYMENT_NOT_MERCADOPAGO`), ya está pagado o el pago se acababa de acreditar (`ORDER_ALREADY_PAID`), está cancelado o no tiene nada por cobrar online (`ORDER_NOT_PAYABLE`), retenido por fraude (`ORDER_PAYMENT_HELD`), venció el plazo para pagar el pedido o la seña (`PAYMENT_DEADLINE_PASSED`; el saldo no vence con el día agendado), hay un pago en curso (`PAYMENT_IN_PROGRESS`) o Mercado Pago tiene un pago que no se pudo aplicar (`PAYMENT_NEEDS_REVIEW`). También un pedido con la misma `Idempotency-Key` todavía en curso (`IDEMPOTENCY_IN_PROGRESS`)."
+                    },
+                    "503": {
+                        "description": "Mercado Pago no responde (`MERCADOPAGO_UNAVAILABLE`): probar de nuevo más tarde"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Generar el enlace de Mercado Pago de lo que falta pagar",
+                "tags": [
+                    "Pedidos · Estado del pago (v3)"
+                ]
+            }
+        },
         "/api/v2/dispatch/metrics": {
             "get": {
                 "description": "Pedidos despachados, ofertas por pedido, porcentaje de ofertas aceptadas, rechazadas y vencidas (sobre las ya resueltas), tiempo de respuesta del chofer y tiempo hasta asignar (mediana y p90, en segundos), pedidos que se quedaron sin chofer, los 5 choferes con mejor tasa de aceptación y, de los pedidos asignados en el período, cuántos se asignaron por despacho automático, asignación manual, hoja de ruta o lote (`asignacionPorMetodo`; los pedidos anteriores al registro del método van en `asignadosSinMetodo`). El tiempo de respuesta sólo cuenta ofertas con respuesta registrada: las anteriores a esta función no la tienen. Por omisión, los últimos 30 días; el período puede ser de hasta 366 días. El super admin tiene que mandar `X-Distributor`.",
@@ -31346,7 +31699,8 @@
                                 "chat_attachment_scan",
                                 "chat_inactivity_close",
                                 "chat_auto_assign",
-                                "user_session_expiry"
+                                "user_session_expiry",
+                                "email_outbox_process"
                             ]
                         }
                     },
@@ -31490,7 +31844,7 @@
         },
         "/api/v3/notification-log": {
             "get": {
-                "description": "Los más nuevos primero, paginado. Filtros: `channel`, `status` (`sent`, `failed`, `skipped`), `type`, `from`/`to` (días, hora de Argentina), `term` (destinatario enmascarado o asunto) y `orderId`. Siempre dentro de una distribuidora: el admin ve los de la suya; el super admin, los de la empresa de su sesión de soporte (sin sesión, 403; no hay vista global). Nunca devuelve el correo ni el token completos ni el id del destinatario.",
+                "description": "Los más nuevos primero, paginado. Filtros: `channel`, `status` (`sent`, `failed`, `skipped`, `discarded`), `type`, `from`/`to` (días, hora de Argentina), `term` (destinatario enmascarado o asunto) y `orderId`. Siempre dentro de una distribuidora: el admin ve los de la suya; el super admin, los de la empresa de su sesión de soporte (sin sesión, 403; no hay vista global). Nunca devuelve el correo ni el token completos ni el id del destinatario.",
                 "operationId": "NotificationLogController_listar",
                 "parameters": [
                     {
@@ -31514,7 +31868,8 @@
                             "enum": [
                                 "sent",
                                 "failed",
-                                "skipped"
+                                "skipped",
+                                "discarded"
                             ]
                         }
                     },
@@ -36996,63 +37351,36 @@
         },
         "/api/v2/route-sheets/{id}/stops/{orderId}/failed": {
             "post": {
-                "description": "Igual que el chofer: primer intento, la parada pasa al final de la cola; segundo, sale de la hoja y el pedido se reprograma solo para el día hábil siguiente (nunca vuelve al despacho común). Al cliente se le avisa por push y al chofer por socket y push.",
+                "deprecated": true,
+                "description": "Obsoleta: usá `POST /api/v3/orders/:id/failed-delivery`.",
                 "operationId": "RouteSheetsController_noEntregada",
                 "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    },
                     {
                         "name": "orderId",
                         "required": true,
                         "in": "path",
                         "schema": {
-                            "format": "uuid",
-                            "type": "string"
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "format": "uuid"
                         }
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/FailedStopDto"
-                            }
-                        }
-                    }
-                },
                 "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/RouteSheetStopActionResponseDto"
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Cuerpo inválido, id que no es UUID o falta la distribuidora (super admin sin X-Distributor); `reason` fuera de la lista o `reason: other` sin `note`"
-                    },
                     "401": {
                         "description": "Sin token o token inválido"
                     },
                     "403": {
                         "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar el despacho (`despacho.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
                     },
-                    "404": {
-                        "description": "La hoja no existe o es de otra distribuidora (ROUTE_SHEET_NOT_FOUND); o el pedido no es parada activa (ROUTE_STOP_NOT_FOUND)"
-                    },
-                    "409": {
-                        "description": "ROUTE_SHEET_NOT_IN_PROGRESS (la hoja no está en curso), ROUTE_STOP_NOT_PENDING (la parada ya se entregó o salió), ROUTE_SHEET_STOP_IN_PROGRESS o DRIVER_ALREADY_ON_THE_WAY (ya va en camino a otra parada; el segundo lo da el cerrojo del chofer cuando dos pedidos salen a la vez), ROUTE_SHEET_BUSY"
+                    "410": {
+                        "description": "Ruta retirada. Usá POST /api/v3/orders/:id/failed-delivery (USE_V3_FAILED_VISIT)."
                     }
                 },
                 "security": [
@@ -37584,63 +37912,36 @@
         },
         "/api/v2/driver/route-sheets/{id}/stops/{orderId}/failed": {
             "post": {
-                "description": "Todos los pedidos se entregan: ninguno vuelve al despacho común. Primer intento (`attempt: 1`, `outcome: requeued`): el pedido sigue siendo del chofer y la parada pasa al FINAL de la cola, que se reacomoda para seguir con la siguiente. Segundo intento (la parada ya era un reintento: `attempt: 2`, `outcome: rescheduled`): sale de la hoja y el sistema reprograma solo el pedido para el día hábil siguiente con su franja (`rescheduledTo`); el admin puede cambiarle la fecha o cancelarlo después, pero no tiene que hacer nada. En los dos casos se le avisa al cliente por push y al admin (panel y bandeja, informativo). Se sugiere al chofer marcarlo cuando vence la espera en la puerta (`route-sheet:wait-expired`, `arrivalWaitMinutes` desde «Llegué»).",
+                "deprecated": true,
+                "description": "Obsoleta: usá `POST /api/v3/orders/:id/failed-delivery`, que exige la ubicación del chofer.",
                 "operationId": "DriverRouteSheetsController_noEntregada",
                 "parameters": [
-                    {
-                        "name": "id",
-                        "required": true,
-                        "in": "path",
-                        "schema": {
-                            "format": "uuid",
-                            "type": "string"
-                        }
-                    },
                     {
                         "name": "orderId",
                         "required": true,
                         "in": "path",
                         "schema": {
-                            "format": "uuid",
-                            "type": "string"
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "format": "uuid"
                         }
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/FailedStopDto"
-                            }
-                        }
-                    }
-                },
                 "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/RouteSheetStopActionResponseDto"
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Id que no es UUID o cuerpo inválido (los mensajes de validación vienen en castellano): `reason` fuera de la lista, o `reason: other` sin `note`"
-                    },
                     "401": {
                         "description": "Sin token o token inválido"
                     },
                     "403": {
                         "description": "Requiere rol: delivery. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`)"
                     },
-                    "404": {
-                        "description": "La hoja no existe, es de otra distribuidora o es de otro chofer (ROUTE_SHEET_NOT_FOUND); o el pedido no es una parada activa de la hoja (ROUTE_STOP_NOT_FOUND)"
-                    },
-                    "409": {
-                        "description": "ROUTE_SHEET_NOT_IN_PROGRESS (la hoja no está en curso), ROUTE_STOP_NOT_PENDING (la parada ya se entregó o salió), ROUTE_SHEET_STOP_IN_PROGRESS o DRIVER_ALREADY_ON_THE_WAY (ya va en camino a otra parada; el segundo lo da el cerrojo del chofer cuando dos pedidos salen a la vez), ROUTE_SHEET_BUSY"
+                    "410": {
+                        "description": "Ruta retirada. Usá POST /api/v3/orders/:id/failed-delivery (USE_V3_FAILED_VISIT)."
                     }
                 },
                 "security": [
@@ -50611,6 +50912,18 @@
                         "type": "string",
                         "nullable": true
                     },
+                    "paymentAlias": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "paymentCbu": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "paymentHolder": {
+                        "type": "string",
+                        "nullable": true
+                    },
                     "notes": {
                         "type": "string",
                         "nullable": true
@@ -50628,6 +50941,9 @@
                     "email",
                     "website",
                     "paymentUrl",
+                    "paymentAlias",
+                    "paymentCbu",
+                    "paymentHolder",
                     "notes",
                     "createdAt"
                 ]
@@ -50689,6 +51005,27 @@
                         "maxLength": 500,
                         "description": "Página de pago de la aseguradora (https). El aviso de la cuota se la muestra al admin"
                     },
+                    "paymentAlias": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "seguros.rivadavia",
+                        "maxLength": 20,
+                        "description": "Alias bancario (6 a 20 caracteres: letras, números, puntos o guiones). «Pagar» lo muestra cuando la aseguradora no tiene enlace de pago"
+                    },
+                    "paymentCbu": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "0170099220000067797370",
+                        "maxLength": 22,
+                        "description": "CBU de 22 dígitos con dígito verificador válido"
+                    },
+                    "paymentHolder": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Seguros Rivadavia S.A.",
+                        "maxLength": 120,
+                        "description": "Titular del alias o del CBU: obligatorio si se carga alguno de los dos"
+                    },
                     "notes": {
                         "type": "string",
                         "nullable": true,
@@ -50737,6 +51074,27 @@
                         "example": "https://pagos.aseguradora.com/cuotas",
                         "maxLength": 500,
                         "description": "Página de pago de la aseguradora (https). El aviso de la cuota se la muestra al admin"
+                    },
+                    "paymentAlias": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "seguros.rivadavia",
+                        "maxLength": 20,
+                        "description": "Alias bancario (6 a 20 caracteres: letras, números, puntos o guiones). «Pagar» lo muestra cuando la aseguradora no tiene enlace de pago"
+                    },
+                    "paymentCbu": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "0170099220000067797370",
+                        "maxLength": 22,
+                        "description": "CBU de 22 dígitos con dígito verificador válido"
+                    },
+                    "paymentHolder": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Seguros Rivadavia S.A.",
+                        "maxLength": 120,
+                        "description": "Titular del alias o del CBU: obligatorio si se carga alguno de los dos"
                     },
                     "notes": {
                         "type": "string",
@@ -51458,6 +51816,32 @@
                     "paymentUrl": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "paymentAlias": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "seguros.rivadavia",
+                        "description": "Alias para pagar por transferencia"
+                    },
+                    "paymentCbu": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "0170099220000067797370"
+                    },
+                    "paymentHolder": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Titular del alias o CBU"
+                    },
+                    "payMode": {
+                        "type": "string",
+                        "enum": [
+                            "link",
+                            "transfer",
+                            "both",
+                            "none"
+                        ],
+                        "description": "Qué muestra «Pagar»: `link` abre el enlace; `transfer` muestra alias/CBU y titular (la aseguradora no tiene enlace); `both` ofrece los dos; `none` no hay forma de pago cargada"
                     }
                 },
                 "required": [
@@ -51486,7 +51870,11 @@
                     "policyNumber",
                     "insurerId",
                     "insurerName",
-                    "paymentUrl"
+                    "paymentUrl",
+                    "paymentAlias",
+                    "paymentCbu",
+                    "paymentHolder",
+                    "payMode"
                 ]
             },
             "InsuranceInstallmentPageDto": {
@@ -52509,7 +52897,7 @@
                         "format": "uuid"
                     },
                     "fullName": {
-                        "type": "object",
+                        "type": "string",
                         "nullable": true
                     }
                 },
@@ -52526,15 +52914,15 @@
                         "format": "uuid"
                     },
                     "fullName": {
-                        "type": "object",
+                        "type": "string",
                         "nullable": true
                     },
                     "email": {
-                        "type": "object",
+                        "type": "string",
                         "nullable": true
                     },
                     "phoneNumber": {
-                        "type": "object",
+                        "type": "string",
                         "nullable": true
                     },
                     "role": {
@@ -52545,7 +52933,7 @@
                         ]
                     },
                     "photoUrl": {
-                        "type": "object",
+                        "type": "string",
                         "nullable": true
                     },
                     "removedAt": {
@@ -52561,7 +52949,7 @@
                         ]
                     },
                     "employeeId": {
-                        "type": "object",
+                        "type": "string",
                         "format": "uuid",
                         "nullable": true
                     },
@@ -52569,7 +52957,7 @@
                         "type": "boolean"
                     },
                     "restoreBlockedReason": {
-                        "type": "object",
+                        "type": "string",
                         "nullable": true,
                         "example": "PLAN_LIMIT_REACHED"
                     }
@@ -57704,6 +58092,459 @@
                 "required": [
                     "success",
                     "message"
+                ]
+            },
+            "EmailOutboxItemDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "type": {
+                        "type": "string",
+                        "example": "ADMIN_NOTIFICATION"
+                    },
+                    "typeLabel": {
+                        "type": "string",
+                        "example": "Aviso al administrador",
+                        "description": "El tipo en castellano, para mostrar"
+                    },
+                    "recipientMasked": {
+                        "type": "string",
+                        "example": "n***@dominio.com"
+                    },
+                    "subject": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "sent",
+                            "failed",
+                            "discarded"
+                        ]
+                    },
+                    "attempts": {
+                        "type": "number",
+                        "example": 2
+                    },
+                    "maxAttempts": {
+                        "type": "number",
+                        "example": 8
+                    },
+                    "nextAttemptAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "Cuándo vuelve a intentarse; `null` si ya está cerrado"
+                    },
+                    "lastError": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "lastErrorKind": {
+                        "type": "string",
+                        "enum": [
+                            "rate_limited",
+                            "provider_down",
+                            "timeout",
+                            "invalid_recipient",
+                            "rejected",
+                            "config",
+                            "render",
+                            "unknown"
+                        ],
+                        "nullable": true
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "sentAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "closedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "discardReason": {
+                        "type": "string",
+                        "enum": [
+                            "expired",
+                            "manual",
+                            "not_configured",
+                            "superseded"
+                        ],
+                        "nullable": true
+                    },
+                    "orderId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "canResend": {
+                        "type": "boolean",
+                        "description": "`true` si `POST :id/resend` puede reenviarlo ahora (fallido o descartado, del tipo reenviable, con cuerpo y, si lleva credencial, dentro de su vigencia)"
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "typeLabel",
+                    "recipientMasked",
+                    "subject",
+                    "status",
+                    "attempts",
+                    "maxAttempts",
+                    "nextAttemptAt",
+                    "lastError",
+                    "lastErrorKind",
+                    "createdAt",
+                    "sentAt",
+                    "closedAt",
+                    "discardReason",
+                    "orderId",
+                    "canResend"
+                ]
+            },
+            "EmailOutboxPageDto": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmailOutboxItemDto"
+                        }
+                    },
+                    "total": {
+                        "type": "number",
+                        "example": 12
+                    },
+                    "limit": {
+                        "type": "number",
+                        "example": 20
+                    },
+                    "offset": {
+                        "type": "number",
+                        "example": 0
+                    }
+                },
+                "required": [
+                    "data",
+                    "total",
+                    "limit",
+                    "offset"
+                ]
+            },
+            "IntentoDeCorreoDto": {
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "description": "`ok` si salió, o el tipo de error",
+                        "enum": [
+                            "ok",
+                            "rate_limited",
+                            "provider_down",
+                            "timeout",
+                            "invalid_recipient",
+                            "rejected",
+                            "config",
+                            "render",
+                            "unknown"
+                        ]
+                    },
+                    "error": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "ms": {
+                        "type": "number",
+                        "example": 420,
+                        "description": "Milisegundos que tardó el intento"
+                    }
+                },
+                "required": [
+                    "at",
+                    "kind",
+                    "error",
+                    "ms"
+                ]
+            },
+            "NotificationLogItemDto": {
+                "type": "object",
+                "properties": {
+                    "notificationLogId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "channel": {
+                        "type": "string",
+                        "enum": [
+                            "push",
+                            "email"
+                        ]
+                    },
+                    "type": {
+                        "type": "string",
+                        "example": "ORDER_CONFIRMATION",
+                        "description": "Tipo del aviso; `UNKNOWN` si quien envió no lo informó"
+                    },
+                    "recipientMasked": {
+                        "type": "string",
+                        "example": "n***@dominio.com",
+                        "description": "Correo enmascarado, o `***` más los últimos 6 del token"
+                    },
+                    "subject": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Asunto del correo o título del push"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "sent",
+                            "failed",
+                            "skipped",
+                            "discarded"
+                        ]
+                    },
+                    "error": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Motivo corto cuando `status` no es `sent` (`failed`, `skipped` o `discarded`)"
+                    },
+                    "orderId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "distributorId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "`null` en los avisos que no se pudieron ubicar en una empresa"
+                    }
+                },
+                "required": [
+                    "notificationLogId",
+                    "createdAt",
+                    "channel",
+                    "type",
+                    "recipientMasked",
+                    "subject",
+                    "status",
+                    "error",
+                    "orderId",
+                    "distributorId"
+                ]
+            },
+            "EmailOutboxDetailDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "type": {
+                        "type": "string",
+                        "example": "ADMIN_NOTIFICATION"
+                    },
+                    "typeLabel": {
+                        "type": "string",
+                        "example": "Aviso al administrador",
+                        "description": "El tipo en castellano, para mostrar"
+                    },
+                    "recipientMasked": {
+                        "type": "string",
+                        "example": "n***@dominio.com"
+                    },
+                    "subject": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "sent",
+                            "failed",
+                            "discarded"
+                        ]
+                    },
+                    "attempts": {
+                        "type": "number",
+                        "example": 2
+                    },
+                    "maxAttempts": {
+                        "type": "number",
+                        "example": 8
+                    },
+                    "nextAttemptAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "Cuándo vuelve a intentarse; `null` si ya está cerrado"
+                    },
+                    "lastError": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "lastErrorKind": {
+                        "type": "string",
+                        "enum": [
+                            "rate_limited",
+                            "provider_down",
+                            "timeout",
+                            "invalid_recipient",
+                            "rejected",
+                            "config",
+                            "render",
+                            "unknown"
+                        ],
+                        "nullable": true
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "sentAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "closedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "discardReason": {
+                        "type": "string",
+                        "enum": [
+                            "expired",
+                            "manual",
+                            "not_configured",
+                            "superseded"
+                        ],
+                        "nullable": true
+                    },
+                    "orderId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "canResend": {
+                        "type": "boolean",
+                        "description": "`true` si `POST :id/resend` puede reenviarlo ahora (fallido o descartado, del tipo reenviable, con cuerpo y, si lleva credencial, dentro de su vigencia)"
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "manualResends": {
+                        "type": "number",
+                        "example": 0,
+                        "description": "Reenvíos manuales hechos"
+                    },
+                    "attemptLog": {
+                        "description": "Los últimos 10 intentos, del más viejo al más nuevo",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/IntentoDeCorreoDto"
+                        }
+                    },
+                    "notifications": {
+                        "description": "Las filas del registro de avisos que cerraron este correo, del más nuevo al más viejo",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NotificationLogItemDto"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "typeLabel",
+                    "recipientMasked",
+                    "subject",
+                    "status",
+                    "attempts",
+                    "maxAttempts",
+                    "nextAttemptAt",
+                    "lastError",
+                    "lastErrorKind",
+                    "createdAt",
+                    "sentAt",
+                    "closedAt",
+                    "discardReason",
+                    "orderId",
+                    "canResend",
+                    "expiresAt",
+                    "manualResends",
+                    "attemptLog",
+                    "notifications"
+                ]
+            },
+            "ReenvioDeCorreoDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "status"
+                ]
+            },
+            "DescartarCorreoDto": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "example": "El cliente ya lo resolvió por teléfono",
+                        "description": "Por qué se descarta. Queda en la auditoría de la request; la fila guarda el motivo `manual`."
+                    }
+                }
+            },
+            "DescarteDeCorreoDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "discarded"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "status"
                 ]
             },
             "JobPositionResponseDto": {
@@ -69748,6 +70589,16 @@
                         "example": "cc_rejected_insufficient_amount",
                         "description": "Motivo del estado que informa Mercado Pago (`status_detail`), tal cual"
                     },
+                    "chargeKind": {
+                        "type": "string",
+                        "enum": [
+                            "order",
+                            "deposit",
+                            "balance"
+                        ],
+                        "nullable": true,
+                        "description": "Qué cobra el intento que representa al pedido: `order` el pedido completo, `deposit` la seña de una reserva, `balance` el saldo de una reserva con la seña paga (se paga al entregar: en efectivo al chofer o con este enlace). Una reserva que ya armó el checkout del saldo se informa por el saldo. `null`: sin pagos de Mercado Pago."
+                    },
                     "paymentStatusLabel": {
                         "type": "string",
                         "nullable": true,
@@ -69779,6 +70630,7 @@
                     "orderId",
                     "paymentStatus",
                     "paymentStatusDetail",
+                    "chargeKind",
                     "paymentStatusLabel",
                     "canRetry",
                     "paymentUrl",
@@ -69798,6 +70650,51 @@
                 },
                 "required": [
                     "reason"
+                ]
+            },
+            "OrderPaymentCheckoutResponseDto": {
+                "type": "object",
+                "properties": {
+                    "orderId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "chargeKind": {
+                        "type": "string",
+                        "enum": [
+                            "order",
+                            "deposit",
+                            "balance"
+                        ],
+                        "description": "Qué cobra el enlace: `order` el pedido completo, `deposit` la seña de la reserva, `balance` el saldo de la reserva con la seña paga"
+                    },
+                    "amount": {
+                        "type": "string",
+                        "example": "13950.00",
+                        "description": "Importe del enlace en pesos, con 2 decimales (lo calcula el back: el total, la seña, o el total menos la seña)"
+                    },
+                    "paymentUrl": {
+                        "type": "string",
+                        "example": "https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=123",
+                        "description": "Enlace de Checkout Pro para pagar"
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Hasta cuándo se puede pagar: el vencimiento del pedido (pedido común), del plazo de la seña sin pasar el día agendado (seña), o los minutos del pago online desde que se pide el enlace (saldo, que se paga al entregar y no vence con el día agendado)"
+                    },
+                    "reused": {
+                        "type": "boolean",
+                        "description": "`true`: ya había un enlace vigente de esa etapa y se devolvió ése, sin armar otro"
+                    }
+                },
+                "required": [
+                    "orderId",
+                    "chargeKind",
+                    "amount",
+                    "paymentUrl",
+                    "expiresAt",
+                    "reused"
                 ]
             },
             "AsignacionPorMetodoDto": {
@@ -75073,7 +75970,8 @@
                             "chat_attachment_scan",
                             "chat_inactivity_close",
                             "chat_auto_assign",
-                            "user_session_expiry"
+                            "user_session_expiry",
+                            "email_outbox_process"
                         ]
                     },
                     "title": {
@@ -75200,7 +76098,8 @@
                             "chat_attachment_scan",
                             "chat_inactivity_close",
                             "chat_auto_assign",
-                            "user_session_expiry"
+                            "user_session_expiry",
+                            "email_outbox_process"
                         ]
                     },
                     "title": {
@@ -75403,7 +76302,8 @@
                             "chat_attachment_scan",
                             "chat_inactivity_close",
                             "chat_auto_assign",
-                            "user_session_expiry"
+                            "user_session_expiry",
+                            "email_outbox_process"
                         ]
                     },
                     "title": {
@@ -75544,77 +76444,6 @@
                     "errorFingerprint",
                     "traceId",
                     "notifications"
-                ]
-            },
-            "NotificationLogItemDto": {
-                "type": "object",
-                "properties": {
-                    "notificationLogId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "createdAt": {
-                        "type": "string",
-                        "format": "date-time"
-                    },
-                    "channel": {
-                        "type": "string",
-                        "enum": [
-                            "push",
-                            "email"
-                        ]
-                    },
-                    "type": {
-                        "type": "string",
-                        "example": "ORDER_CONFIRMATION",
-                        "description": "Tipo del aviso; `UNKNOWN` si quien envió no lo informó"
-                    },
-                    "recipientMasked": {
-                        "type": "string",
-                        "example": "n***@dominio.com",
-                        "description": "Correo enmascarado, o `***` más los últimos 6 del token"
-                    },
-                    "subject": {
-                        "type": "string",
-                        "nullable": true,
-                        "description": "Asunto del correo o título del push"
-                    },
-                    "status": {
-                        "type": "string",
-                        "enum": [
-                            "sent",
-                            "failed",
-                            "skipped"
-                        ]
-                    },
-                    "error": {
-                        "type": "string",
-                        "nullable": true,
-                        "description": "Motivo corto cuando `status` es `failed` o `skipped`"
-                    },
-                    "orderId": {
-                        "type": "string",
-                        "format": "uuid",
-                        "nullable": true
-                    },
-                    "distributorId": {
-                        "type": "string",
-                        "format": "uuid",
-                        "nullable": true,
-                        "description": "`null` en los avisos que no se pudieron ubicar en una empresa"
-                    }
-                },
-                "required": [
-                    "notificationLogId",
-                    "createdAt",
-                    "channel",
-                    "type",
-                    "recipientMasked",
-                    "subject",
-                    "status",
-                    "error",
-                    "orderId",
-                    "distributorId"
                 ]
             },
             "NotificationLogPageDto": {
@@ -80394,93 +81223,6 @@
                     "stops"
                 ]
             },
-            "FailedStopDto": {
-                "type": "object",
-                "properties": {
-                    "reason": {
-                        "type": "string",
-                        "enum": [
-                            "customer_absent",
-                            "rejected",
-                            "wrong_address",
-                            "no_access",
-                            "other"
-                        ],
-                        "description": "customer_absent (no estaba), rejected (rechazó el pedido), wrong_address (la dirección no es correcta), no_access (no se pudo llegar), other (otro: `note` obligatoria)"
-                    },
-                    "note": {
-                        "type": "string",
-                        "maxLength": 280,
-                        "description": "Detalle; obligatorio (3 a 280 caracteres) con `reason: other`"
-                    }
-                },
-                "required": [
-                    "reason"
-                ]
-            },
-            "RouteSheetStopActionResponseDto": {
-                "type": "object",
-                "properties": {
-                    "sheetId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "orderId": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "nextOrderId": {
-                        "type": "string",
-                        "format": "uuid",
-                        "nullable": true,
-                        "description": "La parada que la app le propone al chofer ahora"
-                    },
-                    "detour": {
-                        "type": "boolean",
-                        "description": "Era otra la siguiente: la cola se reordenó desde esta parada (desvío)"
-                    },
-                    "attempt": {
-                        "type": "number",
-                        "enum": [
-                            1,
-                            2
-                        ],
-                        "description": "«No pude entregar»: qué intento fue"
-                    },
-                    "outcome": {
-                        "type": "string",
-                        "enum": [
-                            "requeued",
-                            "rescheduled"
-                        ],
-                        "description": "«No pude entregar»: `requeued` (primer intento: la parada pasó al final de la cola del chofer y la ruta se recalculó) o `rescheduled` (segundo: salió de la hoja y el pedido se reprogramó solo para el primer día hábil con la planificación abierta, sin franja fija; no vuelve al despacho común)"
-                    },
-                    "rescheduledTo": {
-                        "type": "string",
-                        "format": "date",
-                        "nullable": true,
-                        "example": "2026-11-16",
-                        "description": "Segundo intento: la fecha nueva del pedido (el primer día hábil con la planificación abierta, sin franja fija); `null` si no se pudo reprogramar solo (se canceló o se asignó en el medio) y espera al admin"
-                    },
-                    "newWindowStart": {
-                        "type": "string",
-                        "format": "date-time",
-                        "nullable": true,
-                        "description": "Primer intento: inicio de la franja estimada nueva del pedido («se reprogramó para más tarde»), con la ruta recalculada desde la posición actual; `null` si no tiene hora estimada"
-                    },
-                    "newWindowEnd": {
-                        "type": "string",
-                        "format": "date-time",
-                        "nullable": true,
-                        "description": "Primer intento: fin de la franja estimada nueva"
-                    }
-                },
-                "required": [
-                    "sheetId",
-                    "orderId",
-                    "nextOrderId"
-                ]
-            },
             "CloseRouteSheetDto": {
                 "type": "object",
                 "properties": {
@@ -80829,6 +81571,69 @@
                         "description": "`fixed` (por omisión): la propuesta usa `serviceMinutes`. `learned`: usa la mediana de lo que tardaron los choferes en los últimos 30 días, si hay entregas suficientes; si no, el fijo. Cambia las horas prometidas a los clientes"
                     }
                 }
+            },
+            "RouteSheetStopActionResponseDto": {
+                "type": "object",
+                "properties": {
+                    "sheetId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "orderId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "nextOrderId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "La parada que la app le propone al chofer ahora"
+                    },
+                    "detour": {
+                        "type": "boolean",
+                        "description": "Era otra la siguiente: la cola se reordenó desde esta parada (desvío)"
+                    },
+                    "attempt": {
+                        "type": "number",
+                        "enum": [
+                            1,
+                            2
+                        ],
+                        "description": "«No pude entregar»: qué intento fue"
+                    },
+                    "outcome": {
+                        "type": "string",
+                        "enum": [
+                            "requeued",
+                            "rescheduled"
+                        ],
+                        "description": "«No pude entregar»: `requeued` (primer intento: la parada pasó al final de la cola del chofer y la ruta se recalculó) o `rescheduled` (segundo: salió de la hoja y el pedido se reprogramó solo para el primer día hábil con la planificación abierta, sin franja fija; no vuelve al despacho común)"
+                    },
+                    "rescheduledTo": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "example": "2026-11-16",
+                        "description": "Segundo intento: la fecha nueva del pedido (el primer día hábil con la planificación abierta, sin franja fija); `null` si no se pudo reprogramar solo (se canceló o se asignó en el medio) y espera al admin"
+                    },
+                    "newWindowStart": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "Primer intento: inicio de la franja estimada nueva del pedido («se reprogramó para más tarde»), con la ruta recalculada desde la posición actual; `null` si no tiene hora estimada"
+                    },
+                    "newWindowEnd": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "Primer intento: fin de la franja estimada nueva"
+                    }
+                },
+                "required": [
+                    "sheetId",
+                    "orderId",
+                    "nextOrderId"
+                ]
             },
             "RouteSheetArrivedResponseDto": {
                 "type": "object",
@@ -89939,7 +90744,8 @@
                             "chat_attachment_scan",
                             "chat_inactivity_close",
                             "chat_auto_assign",
-                            "user_session_expiry"
+                            "user_session_expiry",
+                            "email_outbox_process"
                         ]
                     },
                     "title": {
@@ -90237,7 +91043,8 @@
                             "chat_attachment_scan",
                             "chat_inactivity_close",
                             "chat_auto_assign",
-                            "user_session_expiry"
+                            "user_session_expiry",
+                            "email_outbox_process"
                         ]
                     },
                     "title": {

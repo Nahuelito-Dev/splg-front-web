@@ -116,4 +116,24 @@ describe('ReservationDetailDrawer', () => {
     renderDrawer(reservation({ paymentMethod: 'mercadopago', paymentUrl: null }));
     expect(screen.getByText(/No hay un enlace de pago vigente/)).toBeInTheDocument();
   });
+  it('C3: con la seña paga por Mercado Pago muestra el saldo que manda el back, sin generar el enlace desde acá', () => {
+    renderDrawer(
+      reservation({
+        paymentMethod: 'mercadopago',
+        depositPaid: true,
+        balanceDue: 12345,
+        paymentUrl: 'https://mp.test/saldo',
+      }),
+    );
+    expect(screen.getByText('Saldo al entregar').nextElementSibling).toHaveTextContent('12.345');
+    expect(screen.getByText(/Enlace de pago del saldo/)).toBeInTheDocument();
+    expect(screen.getByText('https://mp.test/saldo')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Generar enlace de pago' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver pedido' })).toBeInTheDocument();
+  });
+
+  it('C3: una reserva en efectivo no ofrece enlace de pago', () => {
+    renderDrawer(reservation({ paymentMethod: 'cash' }));
+    expect(screen.queryByRole('button', { name: 'Generar enlace de pago' })).not.toBeInTheDocument();
+  });
 });

@@ -12,6 +12,7 @@ import type {
   Message,
   MotivoDeCobroBody,
   Order,
+  OrderPaymentCheckout,
   OrderPaymentState,
   OrderStatusHistoryEntry,
   PaginatedOrders,
@@ -89,6 +90,19 @@ export const getOrderPaymentState = async (id: string): Promise<OrderPaymentStat
  */
 export const releaseFraudHold = async (id: string, reason: string, key: string): Promise<void> => {
   await http.patch(`/orders/${id}/payment/fraud-hold/release`, { reason }, { ...v2, headers: idempotencyHeaders(key) });
+};
+
+/**
+ * POST /v3/orders/:id/payment/checkout: el enlace de Mercado Pago de lo que falte cobrar (el pedido, la seña o el saldo
+ * de la reserva). Si ya hay uno vigente el back lo devuelve (`reused`). El importe lo calcula el back.
+ */
+export const createOrderPaymentCheckout = async (id: string): Promise<OrderPaymentCheckout> => {
+  const { data } = await http.post<OrderPaymentCheckout>(
+    `/orders/${encodeURIComponent(id)}/payment/checkout`,
+    undefined,
+    { baseURL: env.apiUrlV3 },
+  );
+  return data;
 };
 
 /** GET /v2/orders/payments?ids=…: el estado del pago de varios pedidos (la lista), hasta 50 por consulta. */

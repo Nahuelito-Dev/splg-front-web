@@ -45,6 +45,7 @@ export const queryKeys = {
   health: resource('health'),
   failedVisits: resource('failedVisits'),
   notificationLog: resource('notificationLog'),
+  emailOutbox: resource('emailOutbox'),
   incidents: resource('incidents'),
   insurance: resource('insurance'),
   insurers: resource('insurers'),

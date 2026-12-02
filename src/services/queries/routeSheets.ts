@@ -11,7 +11,6 @@ import {
   confirmRouteSheet,
   createRouteSheet,
   deleteRoutePlanningHoliday,
-  failRouteSheetStop,
   getLateOrders,
   getLoadSuggestion,
   getRoutePlanDay,
@@ -27,6 +26,7 @@ import {
   optimizeRouteSheet,
   patchRoutePlanningSettings,
   proposeRoutePlan,
+  reportFailedDelivery,
   removeRouteSheetStop,
   reopenRouteSheet,
   setRouteSheetSequence,
@@ -37,7 +37,7 @@ import { cancelOrder, updateOrder } from '../api/orders';
 import type {
   CreateRoutePlanningHolidayBody,
   CreateRouteSheetBody,
-  FailedStopBody,
+  FailedDeliveryBody,
   PatchRoutePlanningSettingsV3Body,
   RoutePlanDay,
   RouteSheet,
@@ -344,9 +344,11 @@ export const useStartRouteSheet = () =>
     startRouteSheet(sheetId, { acknowledgeShortages: Boolean(acknowledgeShortages) }),
   );
 
-export const useFailRouteSheetStop = () =>
-  useExecutionMutation(({ sheetId, orderId, body }: { sheetId: string; orderId: string; body: FailedStopBody }) =>
-    failRouteSheetStop(sheetId, orderId, body),
+/** «No pude entregar» (v3): refresca el día, las hojas y los pedidos (el pedido vuelve al circuito o a una nueva visita). */
+export const useReportFailedDelivery = () =>
+  useExecutionMutation(
+    ({ orderId, body, idempotencyKey }: { orderId: string; body: FailedDeliveryBody; idempotencyKey: string }) =>
+      reportFailedDelivery(orderId, body, idempotencyKey),
   );
 
 export const useCloseRouteSheet = () =>

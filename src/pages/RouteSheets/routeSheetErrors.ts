@@ -29,3 +29,16 @@ export const pathErrorText = (error: unknown): string => {
     return `No hay un servicio de mapas configurado: ${STRAIGHT}.`;
   return `No se pudo trazar el recorrido por calles (${errorMessage(error)}): ${STRAIGHT}.`;
 };
+
+const FAILED_DELIVERY_CODES: Record<string, string> = {
+  ORDER_NOT_ON_THE_WAY: 'El pedido ya no está en camino: actualizá la hoja para ver cómo quedó',
+  REVISIT_DAY_NOT_AVAILABLE: 'Ese día no es hábil o queda fuera de las próximas dos semanas',
+  REVISIT_SLOT_NOT_AVAILABLE: 'La franja elegida ya no tiene cupo',
+  REVISIT_AGREEMENT_NOT_ALLOWED: 'En el primer intento de una hoja de ruta no se puede acordar otro día',
+};
+
+/** Por qué no se pudo informar la entrega fallida: el código estable del back, o su mensaje en castellano. */
+export const failedDeliveryErrorText = (error: unknown): string => {
+  const { code } = toApiError(error);
+  return (code && FAILED_DELIVERY_CODES[code]) || errorMessage(error);
+};

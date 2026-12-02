@@ -10,10 +10,13 @@ const state = vi.hoisted(() => ({
   enabledArg: undefined as unknown,
   release: undefined as unknown,
   canOperate: true,
+  gestionar: true,
+  checkout: undefined as unknown,
 }));
 vi.mock('../../../../hooks', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   usePermissions: () => ({ canOperate: state.canOperate, operateHint: undefined }),
+  usePermiso: (code: string) => ({ allowed: state.gestionar && code === 'pedidos.gestionar', known: true }),
 }));
 vi.mock('../../../../utils/notifications', () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../../../../services/queries/orders', () => ({
@@ -22,9 +25,17 @@ vi.mock('../../../../services/queries/orders', () => ({
     return state.result;
   },
   useReleaseFraudHold: () => state.release,
+  useCreatePaymentCheckout: () => state.checkout,
 }));
 
-const order = (method = 'mercadopago') => ({ order_id: 'o-1', paymentMethodDetail: method }) as unknown as Order;
+const order = (method = 'mercadopago', over: Record<string, unknown> = {}) =>
+  ({
+    order_id: 'o-1',
+    paymentMethodDetail: method,
+    status: 'pending',
+    paymentStatus: 'pending',
+    ...over,
+  }) as unknown as Order;
 const pago = (over: Record<string, unknown> = {}) => ({
   orderId: 'o-1',
   paymentStatus: 'rejected',
@@ -39,10 +50,12 @@ const pago = (over: Record<string, unknown> = {}) => ({
 afterEach(() => {
   cleanup();
   state.canOperate = true;
+  state.gestionar = true;
 });
 
 beforeEach(() => {
   state.release = mutation();
+  state.checkout = mutation();
 });
 
 describe('OrderMercadoPagoPayment', () => {
@@ -133,9 +146,15 @@ describe('OrderMercadoPagoPayment', () => {
     expect(screen.getByText('Contracargo: el dinero quedó retenido')).toBeInTheDocument();
   });
 
-  it('sin pagos de Mercado Pago todavía (estado nulo) no dibuja la tarjeta', () => {
+  it('sin pagos de Mercado Pago todavía (estado nulo) no dibuja la tarjeta del estado', () => {
     state.result = ok(pago({ paymentStatus: null, paymentStatusLabel: null }));
-    const { container } = render(<OrderMercadoPagoPayment order={order()} />);
+    render(<OrderMercadoPagoPayment order={order()} />);
+    expect(screen.queryByText('Pago de Mercado Pago')).not.toBeInTheDocument();
+  });
+
+  it('sin pagos y con el pedido cancelado no dibuja nada', () => {
+    state.result = ok(pago({ paymentStatus: null, paymentStatusLabel: null }));
+    const { container } = render(<OrderMercadoPagoPayment order={order('mercadopago', { status: 'cancelled' })} />);
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -180,6 +199,52 @@ describe('OrderMercadoPagoPayment', () => {
       state.result = ok(pago({ paymentFraudHold: true }));
       render(<OrderMercadoPagoPayment order={order()} />);
       expect(screen.getByRole('button', { name: 'Liberar retención' })).toBeDisabled();
+    });
+  });
+  describe('C3: qué cobra el enlace y «Generar enlace de pago»', () => {
+    it.each([
+      ['order', 'Pedido'],
+      ['deposit', 'Seña'],
+      ['balance', 'Saldo'],
+    ])('muestra qué cobra el intento: %s -> %s', (chargeKind, text) => {
+      state.result = ok(pago({ chargeKind }));
+      render(<OrderMercadoPagoPayment order={order()} />);
+      expect(screen.getByText(`Cobra: ${text}`)).toBeInTheDocument();
+    });
+
+    it('sin chargeKind no inventa nada', () => {
+      state.result = ok(pago({ chargeKind: null }));
+      render(<OrderMercadoPagoPayment order={order()} />);
+      expect(screen.queryByText(/Cobra:/)).not.toBeInTheDocument();
+    });
+
+    it('ofrece generar el enlace en un pedido por Mercado Pago vivo y sin pagar', () => {
+      state.result = ok(pago());
+      render(<OrderMercadoPagoPayment order={order()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Generar enlace de pago' }));
+      expect((state.checkout as ReturnType<typeof mutation>).mutate).toHaveBeenCalledWith('o-1', expect.anything());
+    });
+
+    it('también si todavía no tiene pagos (estado nulo)', () => {
+      state.result = ok(pago({ paymentStatus: null, paymentStatusLabel: null }));
+      render(<OrderMercadoPagoPayment order={order()} />);
+      expect(screen.getByRole('button', { name: 'Generar enlace de pago' })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['cancelado', { status: 'cancelled' }],
+      ['pagado', { paymentStatus: 'paid' }],
+    ])('un pedido %s no ofrece el botón', (_name, over) => {
+      state.result = ok(pago());
+      render(<OrderMercadoPagoPayment order={order('mercadopago', over)} />);
+      expect(screen.queryByRole('button', { name: 'Generar enlace de pago' })).not.toBeInTheDocument();
+    });
+
+    it('sin el permiso pedidos.gestionar no se muestra', () => {
+      state.gestionar = false;
+      state.result = ok(pago());
+      render(<OrderMercadoPagoPayment order={order()} />);
+      expect(screen.queryByRole('button', { name: 'Generar enlace de pago' })).not.toBeInTheDocument();
     });
   });
 });

@@ -6,6 +6,7 @@ import {
   assignOrderDelivery,
   cancelOrder,
   confirmOrderDelivery,
+  createOrderPaymentCheckout,
   createOrder,
   getDeliveryOptions,
   getOrder,
@@ -415,6 +416,18 @@ export const useReleaseFraudHold = () => {
     mutationFn: ({ id, reason, scope }: { id: string; reason: string; scope: string }) =>
       runIntent(queryClient, scope, { id, reason }, (key) => releaseFraudHold(id, reason, key)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+  });
+};
+
+/** POST /v3/orders/:id/payment/checkout: genera (o recupera) el enlace de pago de Mercado Pago de lo que falte cobrar. */
+export const useCreatePaymentCheckout = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => createOrderPaymentCheckout(id),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reservations.all });
+    },
   });
 };
 

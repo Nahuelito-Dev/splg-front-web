@@ -33,13 +33,13 @@ export const sheetFormSchema = z.object({
 
 export type SheetFormValues = z.infer<typeof sheetFormSchema>;
 
-/** Las reglas de `FailedStopDto`: motivo de la lista; la nota, obligatoria con «Otro» y, si se escribe, de 3 a 280. */
+/** Las reglas de `FailedDeliveryDto`: motivo de la lista; la nota, obligatoria con «Otro» y, si se escribe, de 3 a 300. */
 export const failedStopSchema = z
   .object({
-    reason: z.enum(['customer_absent', 'rejected', 'wrong_address', 'no_access', 'other'], {
+    reason: z.enum(['customer_absent', 'address_closed', 'rejected', 'other'], {
       errorMap: () => ({ message: 'Elegí el motivo' }),
     }),
-    note: z.string().trim().max(280, 'Hasta 280 caracteres'),
+    note: z.string().trim().max(300, 'Hasta 300 caracteres'),
   })
   .superRefine((values, ctx) => {
     if (values.reason === 'other' && values.note === '') {
