@@ -122,7 +122,9 @@ const FROM_LIST = ORDER_FLOW.filter((status) => !(FROM_SUMMARY as readonly strin
  * sin dato (cargando o con error) queda en `null`, nunca en 0, y `total` es `null` si falta alguno.
  */
 export const useOrderStatusCounts = (filters: Omit<OrderFilters, 'status'> = {}) => {
-  const filtered = Boolean(filters.search || filters.paymentStatus || filters.from || filters.to);
+  const filtered = Boolean(
+    filters.search || filters.paymentStatus || filters.awaitingAdmin || filters.from || filters.to,
+  );
   const summary = useOrderStats();
   const statuses = filtered ? ORDER_FLOW : FROM_LIST;
   const results = useQueries({

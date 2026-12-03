@@ -27,6 +27,15 @@ describe('zoneSchema', () => {
     expect(zoneSchema.safeParse({ ...valid, surchargeType: 'fixed', surchargeValue: 1800 }).success).toBe(true);
   });
 
+  it('rechaza un nombre en blanco, una prioridad mayor a 9999 y un recargo fuera de lo que admite la API', () => {
+    expect(zoneSchema.safeParse({ ...valid, name: '   ' }).success).toBe(false);
+    expect(zoneSchema.safeParse({ ...valid, priority: 10000 }).success).toBe(false);
+    expect(zoneSchema.safeParse({ ...valid, priority: 9999 }).success).toBe(true);
+    expect(zoneSchema.safeParse({ ...valid, surchargeType: 'fixed', surchargeValue: 1e30 }).success).toBe(false);
+    expect(zoneSchema.safeParse({ ...valid, surchargeType: 'fixed', surchargeValue: 12.345 }).success).toBe(false);
+    expect(zoneSchema.safeParse({ ...valid, surchargeType: 'fixed', surchargeValue: 12.34 }).success).toBe(true);
+  });
+
   it('rechaza un color que no es hexadecimal', () => {
     expect(zoneSchema.safeParse({ ...valid, color: 'naranja' }).success).toBe(false);
   });

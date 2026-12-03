@@ -54,6 +54,14 @@ describe('screenResults', () => {
       '/cylinders',
       '/physical-cylinders',
       '/physical-cylinders/recovery',
+      '/stock',
+      '/truck-loads',
+      '/stock/warehouses',
+      '/stock/movements',
+      '/stock/transfers',
+      '/stock/adjustments',
+      '/stock/thresholds',
+      '/stock/reconciliation',
     ]);
   });
 });

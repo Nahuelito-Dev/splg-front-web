@@ -32,7 +32,7 @@ const DeliveryDetails = ({ user }: { user: User }) => {
         <Stat label="Disponibilidad">
           <Badge
             label={
-              delivery.isActive ? { text: 'Conectado', tone: 'success' } : { text: 'Desconectado', tone: 'neutral' }
+              delivery.isAvailable ? { text: 'Conectado', tone: 'success' } : { text: 'Desconectado', tone: 'neutral' }
             }
           />
         </Stat>

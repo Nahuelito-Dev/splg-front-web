@@ -11622,43 +11622,16 @@
         },
         "/api/v1/auth/login/dashboard": {
             "post": {
+                "deprecated": true,
+                "description": "Obsoleta: el panel ingresa con Firebase y abre su sesión en `POST /api/v3/auth/session`.",
                 "operationId": "AuthController_dashboardLogin",
                 "parameters": [],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/LoginDto"
-                            }
-                        }
-                    }
-                },
                 "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/SesionIniciadaDto"
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Falta el correo o la contraseña, o no son válidos"
-                    },
-                    "401": {
-                        "description": "Email o contraseña incorrectos, cuenta no habilitada o no es de un administrador"
-                    },
-                    "429": {
-                        "description": "Demasiados intentos fallidos"
-                    },
-                    "503": {
-                        "description": "El proveedor de acceso no responde: probar de nuevo en unos minutos"
+                    "410": {
+                        "description": "Ruta retirada. Usá POST /api/v3/auth/session (USE_V3_AUTH_SESSION)."
                     }
                 },
-                "summary": "Iniciar sesión en el panel",
+                "summary": "Iniciar sesión en el panel (retirada)",
                 "tags": [
                     "Auth"
                 ]
@@ -22414,7 +22387,7 @@
                 ]
             },
             "get": {
-                "description": "Admite `term` (nombre/email/teléfono del cliente o los últimos caracteres del id del pedido), `status` y rango `from`/`to` (fecha local, `to` inclusivo).",
+                "description": "Admite `term` (nombre/email/teléfono del cliente o los últimos caracteres del id del pedido), `status`, `paymentStatus`, rango `from`/`to` (fecha local, `to` inclusivo) y `awaitingAdmin=true` (pedidos que salieron de una hoja de ruta en la calle y esperan al admin).",
                 "operationId": "OrderController_findAll",
                 "parameters": [
                     {
@@ -22469,6 +22442,15 @@
                                 "delivered",
                                 "cancelled"
                             ]
+                        }
+                    },
+                    {
+                        "name": "awaitingAdmin",
+                        "required": false,
+                        "in": "query",
+                        "description": "Con `true` lista sólo los pedidos «esperando al admin»: salieron de una hoja de ruta en la calle (los sacó el admin, se liberaron por fuera de la hoja o el sistema no pudo reprogramarlos), siguen pendientes y sin chofer, y no están en otra hoja. Con `false` o sin el parámetro no filtra. Se combina con el resto de los filtros.",
+                        "schema": {
+                            "type": "boolean"
                         }
                     },
                     {
@@ -22572,7 +22554,7 @@
                         }
                     },
                     "400": {
-                        "description": "status, from o to inválidos, o from posterior a to"
+                        "description": "status, awaitingAdmin, from o to inválidos, o from posterior a to"
                     },
                     "401": {
                         "description": "Sin token o token inválido"
@@ -27215,7 +27197,7 @@
                         }
                     },
                     "400": {
-                        "description": "Datos inválidos (p. ej.: Polígono: tiene que tener al menos 3 elementos; Valor del recargo: un recargo porcentual tiene que estar entre 0 y 100; Color: tiene que ser un hexadecimal de 6 dígitos, ej. #FF7A00), o un polígono que se autointersecta (400 con el motivo que da PostGIS)"
+                        "description": "Datos inválidos (p. ej.: Nombre: no puede quedar vacío; Prioridad: de 0 a 9999; Polígono: tiene que tener al menos 3 elementos; Valor del recargo: un recargo porcentual tiene que estar entre 0 y 100; Color: tiene que ser un hexadecimal de 6 dígitos, ej. #FF7A00), o un polígono que se autointersecta (400 con el motivo que da PostGIS)"
                     },
                     "401": {
                         "description": "Sin token o token inválido"
@@ -27448,7 +27430,7 @@
                         }
                     },
                     "400": {
-                        "description": "Datos inválidos (p. ej.: Polígono: tiene que tener al menos 3 elementos; Valor del recargo: un recargo porcentual tiene que estar entre 0 y 100; Color: tiene que ser un hexadecimal de 6 dígitos, ej. #FF7A00), o validUntil anterior o igual a validFrom"
+                        "description": "Datos inválidos (p. ej.: Nombre: no puede quedar vacío; Prioridad: de 0 a 9999; Polígono: tiene que tener al menos 3 elementos; Valor del recargo: un recargo porcentual tiene que estar entre 0 y 100; Color: tiene que ser un hexadecimal de 6 dígitos, ej. #FF7A00), o validUntil anterior o igual a validFrom"
                     },
                     "401": {
                         "description": "Sin token o token inválido"
@@ -52276,11 +52258,6 @@
                         "type": "boolean",
                         "description": "Presencia: true mientras el chofer está en línea en su app"
                     },
-                    "isActive": {
-                        "type": "boolean",
-                        "deprecated": true,
-                        "description": "Deprecado, se mantiene por compatibilidad con paneles existentes: alias de `isEnabled` (NO de `isAvailable`). Usar `isEnabled` para la habilitación e `isAvailable` para si está en línea."
-                    },
                     "balance": {
                         "type": "number"
                     },
@@ -52314,7 +52291,6 @@
                     "validated",
                     "isEnabled",
                     "isAvailable",
-                    "isActive",
                     "balance",
                     "createdAt",
                     "deletedAt"
@@ -60645,7 +60621,7 @@
                     },
                     "unpaidMercadoPagoExpirySeconds": {
                         "type": "number",
-                        "description": "Vencimiento de pedidos de MercadoPago sin pagar, en segundos. Múltiplo de 1800, hasta 24 h",
+                        "description": "Vencimiento de pedidos de MercadoPago sin pagar, en segundos. Múltiplo de 300, hasta 24 h",
                         "example": 1800
                     },
                     "fleetAlertHour": {
@@ -72321,7 +72297,9 @@
                 "properties": {
                     "name": {
                         "type": "string",
-                        "example": "Villa Lanús"
+                        "example": "Villa Lanús",
+                        "maxLength": 120,
+                        "description": "Nombre de la zona: no puede quedar vacío (se recorta)."
                     },
                     "polygon": {
                         "type": "array",
@@ -72381,7 +72359,9 @@
                     "priority": {
                         "type": "number",
                         "default": 0,
-                        "description": "Desempate entre zonas superpuestas: gana la de mayor prioridad (y, a igual prioridad, la de menor área)."
+                        "minimum": 0,
+                        "maximum": 9999,
+                        "description": "Desempate entre zonas superpuestas: gana la de mayor prioridad (y, a igual prioridad, la de menor área). De 0 a 9999."
                     },
                     "validFrom": {
                         "type": "string",
@@ -72612,7 +72592,9 @@
                 "properties": {
                     "name": {
                         "type": "string",
-                        "example": "Villa Lanús"
+                        "example": "Villa Lanús",
+                        "maxLength": 120,
+                        "description": "Nombre de la zona: no puede quedar vacío (se recorta)."
                     },
                     "polygon": {
                         "type": "array",
@@ -72672,7 +72654,9 @@
                     "priority": {
                         "type": "number",
                         "default": 0,
-                        "description": "Desempate entre zonas superpuestas: gana la de mayor prioridad (y, a igual prioridad, la de menor área)."
+                        "minimum": 0,
+                        "maximum": 9999,
+                        "description": "Desempate entre zonas superpuestas: gana la de mayor prioridad (y, a igual prioridad, la de menor área). De 0 a 9999."
                     },
                     "isActive": {
                         "type": "boolean",
@@ -88175,6 +88159,11 @@
                         "type": "string",
                         "example": "Lucía Gómez"
                     },
+                    "email": {
+                        "type": "string",
+                        "example": "lucia@distribuidora.com",
+                        "description": "Correo de la persona: sirve para distinguir a dos con el mismo nombre"
+                    },
                     "photoUrl": {
                         "type": "string",
                         "description": "Foto de perfil (URL firmada, vence): no viene si no tiene foto"
@@ -90987,7 +90976,7 @@
                     },
                     "unpaidMercadoPagoExpirySeconds": {
                         "type": "number",
-                        "description": "Vencimiento de pedidos de MercadoPago sin pagar, en segundos. Múltiplo de 1800, hasta 24 h",
+                        "description": "Vencimiento de pedidos de MercadoPago sin pagar, en segundos. Múltiplo de 300, hasta 24 h",
                         "example": 1800
                     }
                 }

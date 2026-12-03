@@ -2710,7 +2710,11 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Iniciar sesión en el panel */
+    /**
+     * Iniciar sesión en el panel (retirada)
+     * @deprecated
+     * @description Obsoleta: el panel ingresa con Firebase y abre su sesión en `POST /api/v3/auth/session`.
+     */
     post: operations['AuthController_dashboardLogin'];
     delete?: never;
     options?: never;
@@ -5333,7 +5337,7 @@ export interface paths {
     };
     /**
      * Get all orders with pagination
-     * @description Admite `term` (nombre/email/teléfono del cliente o los últimos caracteres del id del pedido), `status` y rango `from`/`to` (fecha local, `to` inclusivo).
+     * @description Admite `term` (nombre/email/teléfono del cliente o los últimos caracteres del id del pedido), `status`, `paymentStatus`, rango `from`/`to` (fecha local, `to` inclusivo) y `awaitingAdmin=true` (pedidos que salieron de una hoja de ruta en la calle y esperan al admin).
      */
     get: operations['OrderController_findAll'];
     put?: never;
@@ -13909,11 +13913,6 @@ export interface components {
       isEnabled: boolean;
       /** @description Presencia: true mientras el chofer está en línea en su app */
       isAvailable: boolean;
-      /**
-       * @deprecated
-       * @description Deprecado, se mantiene por compatibilidad con paneles existentes: alias de `isEnabled` (NO de `isAvailable`). Usar `isEnabled` para la habilitación e `isAvailable` para si está en línea.
-       */
-      isActive: boolean;
       balance: number;
       /** Format: date-time */
       createdAt: string | null;
@@ -17435,7 +17434,7 @@ export interface components {
        */
       unpaidReservationExpirySeconds?: number;
       /**
-       * @description Vencimiento de pedidos de MercadoPago sin pagar, en segundos. Múltiplo de 1800, hasta 24 h
+       * @description Vencimiento de pedidos de MercadoPago sin pagar, en segundos. Múltiplo de 300, hasta 24 h
        * @example 1800
        */
       unpaidMercadoPagoExpirySeconds?: number;
@@ -22425,7 +22424,10 @@ export interface components {
       note?: string;
     };
     CreateCoverageZoneDto: {
-      /** @example Villa Lanús */
+      /**
+       * @description Nombre de la zona: no puede quedar vacío (se recorta).
+       * @example Villa Lanús
+       */
       name: string;
       /**
        * @description Anillo del polígono como lista de puntos [longitud, latitud] (orden GeoJSON: longitud primero). Mínimo tres vértices.
@@ -22469,7 +22471,7 @@ export interface components {
        */
       color?: string;
       /**
-       * @description Desempate entre zonas superpuestas: gana la de mayor prioridad (y, a igual prioridad, la de menor área).
+       * @description Desempate entre zonas superpuestas: gana la de mayor prioridad (y, a igual prioridad, la de menor área). De 0 a 9999.
        * @default 0
        */
       priority: number;
@@ -22568,7 +22570,10 @@ export interface components {
       amount?: number;
     };
     UpdateCoverageZoneDto: {
-      /** @example Villa Lanús */
+      /**
+       * @description Nombre de la zona: no puede quedar vacío (se recorta).
+       * @example Villa Lanús
+       */
       name?: string;
       /**
        * @description Anillo del polígono como lista de puntos [longitud, latitud] (orden GeoJSON: longitud primero). Mínimo tres vértices.
@@ -22612,7 +22617,7 @@ export interface components {
        */
       color?: string;
       /**
-       * @description Desempate entre zonas superpuestas: gana la de mayor prioridad (y, a igual prioridad, la de menor área).
+       * @description Desempate entre zonas superpuestas: gana la de mayor prioridad (y, a igual prioridad, la de menor área). De 0 a 9999.
        * @default 0
        */
       priority: number;
@@ -28624,6 +28629,11 @@ export interface components {
       userId: string;
       /** @example Lucía Gómez */
       fullName: string;
+      /**
+       * @description Correo de la persona: sirve para distinguir a dos con el mismo nombre
+       * @example lucia@distribuidora.com
+       */
+      email?: string;
       /** @description Foto de perfil (URL firmada, vence): no viene si no tiene foto */
       photoUrl?: string;
     };
@@ -29701,7 +29711,7 @@ export interface components {
        */
       unpaidReservationExpirySeconds?: number;
       /**
-       * @description Vencimiento de pedidos de MercadoPago sin pagar, en segundos. Múltiplo de 1800, hasta 24 h
+       * @description Vencimiento de pedidos de MercadoPago sin pagar, en segundos. Múltiplo de 300, hasta 24 h
        * @example 1800
        */
       unpaidMercadoPagoExpirySeconds?: number;
@@ -40889,43 +40899,10 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['LoginDto'];
-      };
-    };
+    requestBody?: never;
     responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['SesionIniciadaDto'];
-        };
-      };
-      /** @description Falta el correo o la contraseña, o no son válidos */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Email o contraseña incorrectos, cuenta no habilitada o no es de un administrador */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Demasiados intentos fallidos */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description El proveedor de acceso no responde: probar de nuevo en unos minutos */
-      503: {
+      /** @description Ruta retirada. Usá POST /api/v3/auth/session (USE_V3_AUTH_SESSION). */
+      410: {
         headers: {
           [name: string]: unknown;
         };
@@ -50044,6 +50021,8 @@ export interface operations {
         term?: string;
         /** @description Filtra por estado, con los mismos valores que devuelve la respuesta (`out_for_delivery` es el pedido en camino) */
         status?: 'reserved' | 'pending' | 'accepted' | 'out_for_delivery' | 'delivered' | 'cancelled';
+        /** @description Con `true` lista sólo los pedidos «esperando al admin»: salieron de una hoja de ruta en la calle (los sacó el admin, se liberaron por fuera de la hoja o el sistema no pudo reprogramarlos), siguen pendientes y sin chofer, y no están en otra hoja. Con `false` o sin el parámetro no filtra. Se combina con el resto de los filtros. */
+        awaitingAdmin?: boolean;
         /** @description Filtra por estado del pago. `pending` + `status=delivered` lista el efectivo entregado sin confirmar; `unpaid` los impagos sin resolver; `written_off` las pérdidas. Siempre acotado a la distribuidora en contexto. */
         paymentStatus?: 'pending' | 'paid' | 'failed' | 'unpaid' | 'written_off';
         /** @description Fecha desde (inclusive), día en hora argentina, YYYY-MM-DD */
@@ -50073,7 +50052,7 @@ export interface operations {
           'application/json': components['schemas']['PaginatedOrdersResponseDto'];
         };
       };
-      /** @description status, from o to inválidos, o from posterior a to */
+      /** @description status, awaitingAdmin, from o to inválidos, o from posterior a to */
       400: {
         headers: {
           [name: string]: unknown;
@@ -54391,7 +54370,7 @@ export interface operations {
           'application/json': components['schemas']['CoverageZoneResponseDto'];
         };
       };
-      /** @description Datos inválidos (p. ej.: Polígono: tiene que tener al menos 3 elementos; Valor del recargo: un recargo porcentual tiene que estar entre 0 y 100; Color: tiene que ser un hexadecimal de 6 dígitos, ej. #FF7A00), o un polígono que se autointersecta (400 con el motivo que da PostGIS) */
+      /** @description Datos inválidos (p. ej.: Nombre: no puede quedar vacío; Prioridad: de 0 a 9999; Polígono: tiene que tener al menos 3 elementos; Valor del recargo: un recargo porcentual tiene que estar entre 0 y 100; Color: tiene que ser un hexadecimal de 6 dígitos, ej. #FF7A00), o un polígono que se autointersecta (400 con el motivo que da PostGIS) */
       400: {
         headers: {
           [name: string]: unknown;
@@ -54591,7 +54570,7 @@ export interface operations {
           'application/json': components['schemas']['CoverageZoneResponseDto'];
         };
       };
-      /** @description Datos inválidos (p. ej.: Polígono: tiene que tener al menos 3 elementos; Valor del recargo: un recargo porcentual tiene que estar entre 0 y 100; Color: tiene que ser un hexadecimal de 6 dígitos, ej. #FF7A00), o validUntil anterior o igual a validFrom */
+      /** @description Datos inválidos (p. ej.: Nombre: no puede quedar vacío; Prioridad: de 0 a 9999; Polígono: tiene que tener al menos 3 elementos; Valor del recargo: un recargo porcentual tiene que estar entre 0 y 100; Color: tiene que ser un hexadecimal de 6 dígitos, ej. #FF7A00), o validUntil anterior o igual a validFrom */
       400: {
         headers: {
           [name: string]: unknown;

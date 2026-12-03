@@ -32,6 +32,8 @@ export interface OrderFilters {
   search?: string;
   status?: Order['status'];
   paymentStatus?: NonNullable<Order['paymentStatus']>;
+  /** Sólo los que salieron de una hoja de ruta en la calle y esperan al admin (pendientes y sin chofer). */
+  awaitingAdmin?: boolean;
   from?: string;
   to?: string;
   /** Entregados desde/hasta (YYYY-MM-DD, `deliveredTo` inclusivo): filtra por fecha de entrega, no de alta. */
@@ -44,11 +46,12 @@ export interface OrderFilters {
 
 /** Los parámetros de GET /orders sin paginar: los mismos que usa el exporte completo. */
 export const orderQuery = (filters: OrderFilters = {}) => {
-  const { search, status, paymentStatus, from, to, deliveredFrom, deliveredTo, sort, order } = filters;
+  const { search, status, paymentStatus, awaitingAdmin, from, to, deliveredFrom, deliveredTo, sort, order } = filters;
   return {
     term: search || undefined,
     status,
     paymentStatus,
+    awaitingAdmin: awaitingAdmin || undefined,
     from: from || undefined,
     to: to || undefined,
     deliveredFrom: deliveredFrom || undefined,

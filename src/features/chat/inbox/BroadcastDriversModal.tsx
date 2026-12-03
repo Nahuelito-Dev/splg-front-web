@@ -136,7 +136,12 @@ export const BroadcastDriversModal = ({ open, onClose }: Props) => {
             ) : (
               <>
                 <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-hover">
-                  <input type="checkbox" className="h-4 w-4 accent-primary" checked={allVisible} onChange={toggleAll} />
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 shrink-0 accent-primary"
+                    checked={allVisible}
+                    onChange={toggleAll}
+                  />
                   Elegir todos los que se ven
                 </label>
                 {visible.map((driver) => (
@@ -146,7 +151,7 @@ export const BroadcastDriversModal = ({ open, onClose }: Props) => {
                   >
                     <input
                       type="checkbox"
-                      className="h-4 w-4 accent-primary"
+                      className="h-4 w-4 shrink-0 accent-primary"
                       checked={selected.includes(driver.user_id)}
                       onChange={() => toggle(driver.user_id)}
                     />

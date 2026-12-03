@@ -18,3 +18,13 @@ export const orderAssignees = (
   const me = matching.filter((item) => item.userId === myUserId);
   return [...me, ...matching.filter((item) => item.userId !== myUserId)];
 };
+
+/**
+ * Lo que distingue a dos personas con el mismo nombre en la lista de asignar: su correo. Sólo se muestra a quien
+ * comparte nombre (sin tildes ni mayúsculas) con otra; el resto no lleva nada de más.
+ */
+export const homonymDetail = (items: InboxAssigneeOption[], person: InboxAssigneeOption): string | undefined => {
+  const name = normalizeText(person.fullName);
+  const shared = items.some((other) => other.userId !== person.userId && normalizeText(other.fullName) === name);
+  return shared ? (person.email ?? 'Sin correo') : undefined;
+};

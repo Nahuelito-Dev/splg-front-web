@@ -266,6 +266,24 @@ describe('Orders: filtros en la URL y exportación', () => {
     expect(screen.getByTestId('search')).toHaveTextContent('');
   });
 
+  it('«Esperando al admin» queda en la URL, filtra el listado y se saca con su chip', () => {
+    render(
+      <MemoryRouter>
+        <Orders />
+        <Search />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: /Esperando al admin/ }));
+    expect(screen.getByTestId('search')).toHaveTextContent('waiting=1');
+    expect(useOrdersSpy).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ awaitingAdmin: true }));
+    fireEvent.click(screen.getByRole('button', { name: /Quitar.*Esperando al admin|Esperando al admin.*quitar/i }));
+    expect(screen.getByTestId('search')).not.toHaveTextContent('waiting');
+    expect(useOrdersSpy).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ awaitingAdmin: undefined }),
+    );
+  });
+
   it('un estado inválido en la URL se ignora', () => {
     render(
       <MemoryRouter initialEntries={['/orders?status=inventado']}>
