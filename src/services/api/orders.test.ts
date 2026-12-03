@@ -35,6 +35,8 @@ describe('API de pedidos: cobros', () => {
   it('el listado manda awaitingAdmin sólo cuando está puesto', async () => {
     await listOrders({ page: 0, pageSize: 10 }, { awaitingAdmin: true });
     expect(http.get.mock.calls[0][1].params).toMatchObject({ awaitingAdmin: true });
+    const [, config] = http.get.mock.calls[0] as unknown as [string, { baseURL?: string }];
+    expect(config.baseURL).toMatch(/\/v3$/);
     await listOrders({ page: 0, pageSize: 10 }, { awaitingAdmin: false });
     expect(http.get.mock.calls[1][1].params.awaitingAdmin).toBeUndefined();
     await listOrders({ page: 0, pageSize: 10 });

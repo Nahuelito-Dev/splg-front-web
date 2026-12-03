@@ -61,9 +61,10 @@ export const orderQuery = (filters: OrderFilters = {}) => {
   };
 };
 
-/** GET /orders: pedidos de la distribuidora, paginados y filtrados en la API. */
+/** GET /v3/orders: pedidos de la distribuidora, paginados y filtrados en la API. */
 export const listOrders = async (params: PageParams, filters: OrderFilters = {}): Promise<PaginatedOrders> => {
   const { data } = await http.get<PaginatedOrders>('/orders', {
+    baseURL: env.apiUrlV3,
     params: { ...toQuery(params), ...orderQuery(filters) },
   });
   return data;
