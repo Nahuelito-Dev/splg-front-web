@@ -3,7 +3,7 @@ import type {
   CompanyListItem,
   CompanyMetrics,
   PlatformOverview,
-  PlatformProcesses,
+  PlatformProcessesV3,
 } from '../services/api/types';
 
 /** Datos del panel de plataforma para los tests de pantalla (con la forma de los tipos generados). */
@@ -100,7 +100,7 @@ export const companyDetail = (over: Partial<CompanyDetail['company']> = {}): Com
   ],
 });
 
-export const platformProcesses = (): PlatformProcesses => ({
+export const platformProcesses = (): PlatformProcessesV3 => ({
   items: [
     {
       process: 'dispatch_tick',
@@ -113,6 +113,13 @@ export const platformProcesses = (): PlatformProcesses => ({
       alerts: 0,
       failuresLast24h: 0,
       lastRunAt: '2026-11-14T17:10:00.000Z',
+      moduleKey: null,
+      manualRun: 'no',
+      paused: false,
+      pausedCompanies: 0,
+      openCircuits: 0,
+      slo: { success7d: 1, punctuality7d: 1, target: { success: 0.99, punctuality: 0.95 }, budgetLeft: 1 },
+      trend7d: [],
     },
     {
       process: 'stock_low_alert',
@@ -125,6 +132,16 @@ export const platformProcesses = (): PlatformProcesses => ({
       alerts: 1,
       failuresLast24h: 2,
       lastRunAt: null,
+      moduleKey: null,
+      manualRun: 'global',
+      paused: false,
+      pausedCompanies: 0,
+      openCircuits: 0,
+      slo: { success7d: 0.5, punctuality7d: null, target: { success: 0.99, punctuality: 0.95 }, budgetLeft: 0 },
+      trend7d: [
+        { day: '2026-11-13', ok: 1, failed: 1 },
+        { day: '2026-11-14', ok: 0, failed: 1 },
+      ],
     },
   ],
   alerts: 1,

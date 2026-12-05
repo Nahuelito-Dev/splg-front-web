@@ -1,3 +1,4 @@
+import { ModuleStatusCard } from '../../../common/components/ModuleStatusCard';
 import { CalendarClock, Play, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -70,6 +71,7 @@ export const FleetPlanner = () => {
           </>
         }
       />
+      <ModuleStatusCard module="fleet_planner" />
       {needsDistributor ? (
         <Card className="p-6">
           <EmptyState

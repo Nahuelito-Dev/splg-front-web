@@ -1,3 +1,4 @@
+import { ModuleStatusCard } from '../../../common/components/ModuleStatusCard';
 import { PackageSearch, Play, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -84,6 +85,7 @@ export const RecoveryCases = () => {
           </>
         }
       />
+      <ModuleStatusCard module="cylinder_recovery" />
       {needsDistributor ? (
         <Card className="p-6">
           <EmptyState

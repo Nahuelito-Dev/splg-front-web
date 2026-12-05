@@ -20,6 +20,7 @@ export const queryKeys = {
   staffRoles: resource('staffRoles'),
   paymentSurcharges: resource('paymentSurcharges'),
   processRuns: resource('processRuns'),
+  processMonitor: resource('processMonitor'),
   attendance: resource('attendance'),
   audit: resource('audit'),
   cars: resource('cars'),

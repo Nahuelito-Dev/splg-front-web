@@ -30,21 +30,21 @@ export const processRunsQuery = ({ from, to, process, status, distributorId, lim
 });
 
 /**
- * GET /v2/process-runs/summary (sólo plataforma): la última corrida de cada proceso automático con su salud, por
+ * GET /v3/process-runs/summary (sólo plataforma): la última corrida de cada proceso automático con su salud, por
  * empresa y las globales; con `distributorId`, sólo los de esa empresa.
  */
 export const getProcessSummary = async (distributorId?: string): Promise<ProcessSummary> => {
   const { data } = await http.get<ProcessSummary>('/process-runs/summary', {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
     params: { distributorId: distributorId || undefined },
   });
   return data;
 };
 
-/** GET /v2/process-runs (sólo plataforma): el historial de corridas, las más nuevas primero. */
+/** GET /v3/process-runs (sólo plataforma): el historial de corridas, las más nuevas primero. */
 export const listProcessRuns = async (params: ProcessRunsParams): Promise<ProcessRunList> => {
   const { data } = await http.get<ProcessRunList>('/process-runs', {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
     params: processRunsQuery(params),
   });
   return data;

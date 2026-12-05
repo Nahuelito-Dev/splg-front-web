@@ -1,3 +1,4 @@
+import { ModuleStatusCard } from '../../../common/components/ModuleStatusCard';
 import { BadgeCheck, Percent, Play, Repeat, SlidersHorizontal, Wallet, FlaskConical } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -104,6 +105,7 @@ export const Repurchase = () => {
           </>
         }
       />
+      <ModuleStatusCard module="repurchase" />
       {needsDistributor ? (
         <Card className="p-6">
           <EmptyState

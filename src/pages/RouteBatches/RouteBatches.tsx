@@ -1,3 +1,4 @@
+import { ModuleStatusCard } from '../../common/components/ModuleStatusCard';
 import type { GridColDef } from '@mui/x-data-grid';
 import { Play, Route as RouteIcon, SlidersHorizontal } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -173,6 +174,7 @@ export const RouteBatches = () => {
           </>
         }
       />
+      <ModuleStatusCard module="route_batching" />
       {needsDistributor ? (
         <Card className="p-6">
           <EmptyState

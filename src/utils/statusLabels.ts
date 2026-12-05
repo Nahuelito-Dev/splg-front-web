@@ -60,6 +60,9 @@ import type {
   RegressionCase,
   RegressionCaseResult,
   RegressionRun,
+  ProcessCompanyRow,
+  RunCompanyRow,
+  ModuleStatus,
 } from '../services/api/types';
 
 /** Tono visual de una etiqueta (lo interpreta <Badge>). */
@@ -211,6 +214,37 @@ export const PROCESS_RUN_STATUS: LabelMap<ProcessRun['status']> = {
   partial: { text: 'Con errores', tone: 'warn' },
   failed: { text: 'Falló', tone: 'danger' },
   skipped: { text: 'Salteada (otra instancia)', tone: 'neutral' },
+};
+
+/** Lo que se muestra de un proceso en una empresa (la matriz de la ficha del proceso). */
+export const PROCESS_COMPANY_STATE: LabelMap<ProcessCompanyRow['state']> = {
+  ok: { text: 'Al día', tone: 'success' },
+  partial: { text: 'Con errores', tone: 'warn' },
+  failed: { text: 'Falló', tone: 'danger' },
+  timeout: { text: 'Tardó demasiado', tone: 'danger' },
+  circuit_open: { text: 'Pausa automática', tone: 'danger' },
+  paused: { text: 'En pausa', tone: 'warn' },
+  never: { text: 'Sin corridas', tone: 'neutral' },
+};
+
+/** Qué pasó con una empresa en una corrida. */
+export const RUN_COMPANY_STATUS: LabelMap<RunCompanyRow['status']> = {
+  ok: { text: 'Correcta', tone: 'success' },
+  partial: { text: 'Con errores', tone: 'warn' },
+  failed: { text: 'Falló', tone: 'danger' },
+  timeout: { text: 'Tardó demasiado', tone: 'danger' },
+  locked: { text: 'Ocupada por otra instancia', tone: 'neutral' },
+  circuit_open: { text: 'Salteada por fallas seguidas', tone: 'danger' },
+  paused: { text: 'En pausa', tone: 'warn' },
+};
+
+/** El estado de un módulo como lo ve la propia empresa. */
+export const MODULE_STATE: LabelMap<ModuleStatus['state']> = {
+  working: { text: 'Funcionando', tone: 'success' },
+  delayed: { text: 'Demorado', tone: 'warn' },
+  paused: { text: 'En pausa', tone: 'warn' },
+  off: { text: 'Apagado por vos', tone: 'neutral' },
+  not_in_plan: { text: 'No incluido en tu plan', tone: 'neutral' },
 };
 
 /** Quién disparó una corrida del historial. */

@@ -83,7 +83,7 @@ describe('panel de plataforma: una función por endpoint de la v2', () => {
 
   it('procesos y uso del lector por mes', async () => {
     await getPlatformProcesses();
-    expect(http.get).toHaveBeenCalledWith('/platform/processes', v2);
+    expect(http.get).toHaveBeenCalledWith('/platform/processes', { baseURL: env.apiUrlV3 });
     await getDocumentReadingUsage('2026-10');
     expect(http.get).toHaveBeenCalledWith('/platform/document-reading-usage', { ...v2, params: { month: '2026-10' } });
   });

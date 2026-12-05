@@ -32,6 +32,14 @@ const COUNTER_LABELS: Record<string, string> = {
   cases: 'Casos',
   sent: 'Enviados',
   deleted: 'Borrados',
+  ok: 'Correctas',
+  partial: 'Con errores',
+  locked: 'Tomadas por otra instancia',
+  paused: 'En pausa',
+  skipped: 'Salteadas',
+  timeout: 'Tardaron demasiado',
+  circuitOpen: 'En pausa automática',
+  circuit_open: 'En pausa automática',
 };
 
 /** «anticipationDays» → «Anticipation days»: un contador que el panel no conoce se muestra legible igual. */

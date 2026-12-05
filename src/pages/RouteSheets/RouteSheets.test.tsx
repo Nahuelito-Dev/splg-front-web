@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   propose: {} as Record<string, unknown>,
 }));
 
+// La tarjeta «Estado» del módulo tiene su propio test; acá no se piden los módulos de la empresa.
+vi.mock('../../common/components/ModuleStatusCard', () => ({ ModuleStatusCard: () => null }));
 vi.mock('../../hooks', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   usePermissions: () => ({

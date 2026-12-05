@@ -6,7 +6,7 @@ export interface NavViewer {
   /** Permisos F37 del admin de la empresa; `'all'` si los tiene todos; `null` mientras no se saben (no se esconde nada). */
   permissions: string[] | 'all' | null;
   /**
-   * Módulos que la plataforma le habilitó a la empresa que se mira, por clave (`GET /v2/company/modules`). `null`
+   * Módulos que la plataforma le habilitó a la empresa que se mira, por clave (`GET /v3/company/modules`). `null`
    * mientras no se saben o en la plataforma: no se esconde nada por módulo.
    */
   modules?: Readonly<Record<string, boolean>> | null;

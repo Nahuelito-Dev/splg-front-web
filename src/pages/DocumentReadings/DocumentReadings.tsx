@@ -1,3 +1,4 @@
+import { ModuleStatusCard } from '../../common/components/ModuleStatusCard';
 import type { GridColDef } from '@mui/x-data-grid';
 import { FileText, ScanText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -168,6 +169,7 @@ export const DocumentReadings = () => {
           </Button>
         }
       />
+      <ModuleStatusCard module="document_reading" />
       {needsDistributor ? (
         <DistributorRequired />
       ) : (

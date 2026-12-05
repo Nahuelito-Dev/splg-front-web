@@ -71,6 +71,7 @@ const DispatchSettings = lazyPage(() => import('../pages/Configuration/DispatchS
 const Appearance = lazyPage(() => import('../pages/Configuration/Appearance'), 'Appearance');
 const AutomaticProcesses = lazyPage(() => import('../pages/Configuration/AutomaticProcesses'), 'AutomaticProcesses');
 const PlatformMonitoring = lazyPage(() => import('../pages/Platform/PlatformMonitoring'), 'PlatformMonitoring');
+const ProcessDetailPage = lazyPage(() => import('../pages/Platform/Monitoring/ProcessDetailPage'), 'ProcessDetailPage');
 const PlatformScheduledTasks = lazyPage(
   () => import('../pages/Platform/PlatformScheduledTasks'),
   'PlatformScheduledTasks',
@@ -250,6 +251,7 @@ export const DashboardRoutes = () => {
             <Route path="platform/tickets/:id" element={<PlatformTicketDetail />} />
             <Route path="platform/support-metrics" element={<SupportMetrics />} />
             <Route path="platform/monitoring" element={<PlatformMonitoring />} />
+            <Route path="platform/monitoring/processes/:process" element={<ProcessDetailPage />} />
             <Route path="platform/scheduled-tasks" element={<PlatformScheduledTasks />} />
             <Route path="platform/service-usage" element={<ServiceUsage />} />
             <Route path="platform/activity" element={<PlatformActivity />} />

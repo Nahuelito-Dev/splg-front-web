@@ -33,11 +33,11 @@ describe('processRunsQuery', () => {
 });
 
 describe('servicios', () => {
-  it('summary pide GET /process-runs/summary en la v2', async () => {
+  it('summary pide GET /process-runs/summary en la v3', async () => {
     http.get.mockResolvedValue({ data: { items: [], alerts: 0 } });
     await expect(getProcessSummary()).resolves.toEqual({ items: [], alerts: 0 });
     expect(http.get).toHaveBeenCalledWith('/process-runs/summary', {
-      baseURL: env.apiUrlV2,
+      baseURL: env.apiUrlV3,
       params: { distributorId: undefined },
     });
   });
@@ -46,7 +46,7 @@ describe('servicios', () => {
     http.get.mockResolvedValue({ data: { items: [], alerts: 0 } });
     await getProcessSummary('d1');
     expect(http.get).toHaveBeenCalledWith('/process-runs/summary', {
-      baseURL: env.apiUrlV2,
+      baseURL: env.apiUrlV3,
       params: { distributorId: 'd1' },
     });
   });
@@ -57,7 +57,7 @@ describe('servicios', () => {
     expect(http.get).toHaveBeenCalledWith(
       '/process-runs',
       expect.objectContaining({
-        baseURL: env.apiUrlV2,
+        baseURL: env.apiUrlV3,
         params: expect.objectContaining({ status: 'failed', distributorId: 'd1', limit: 25, offset: 0 }) as unknown,
       }),
     );

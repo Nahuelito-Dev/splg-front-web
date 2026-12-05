@@ -7909,6 +7909,130 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/platform/processes/{process}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ficha de un proceso automático
+     * @description Datos del catálogo (título, módulo, período, si se puede correr a mano y pausar), salud de la corrida global, la pausa vigente, cuántas empresas están en pausa o con el cortacircuito abierto, SLO de 7 y 30 días (éxito, puntualidad y margen de fallas), la serie diaria de 30 días (corridas por estado, p95 y máximo de duración) y las últimas 20 corridas.
+     */
+    get: operations['PlatformProcessesController_ficha'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/processes/{process}/companies': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * El proceso en cada empresa
+     * @description Una fila por empresa vigente: lo que se muestra (`state`: en pausa, cortacircuito abierto, resultado de la última corrida o `never`), última corrida, última buena, última falla con su error saneado, fallas seguidas, hasta cuándo queda abierto el cortacircuito, la pausa de la empresa y si tiene el módulo habilitado y encendido. Primero las que fallan. Una empresa nunca ve esto: es de la plataforma.
+     */
+    get: operations['PlatformProcessesController_empresas'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/processes/{process}/run': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Correr un proceso ahora o reintentar una empresa
+     * @description Arranca el proceso en segundo plano por el mismo camino que su tarea programada (mismo cerrojo y mismo registro) y responde con el id de la corrida, que queda con disparo `manual`, quién la pidió y la traza del pedido. Con `distributorId` corre sólo esa empresa, sin mirar su cortacircuito (si sale bien, lo cierra), y la corrida queda a nombre de esa empresa. Entre dos pedidos del mismo proceso tiene que pasar un minuto.
+     */
+    post: operations['PlatformProcessesController_correr'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/processes/{process}/pause': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Pausar un proceso o una empresa
+     * @description Sin `distributorId` pausa el proceso entero: sus corridas quedan salteadas (`skipped`, con `paused` en los contadores) y no se avisa atraso. Con `distributorId` pausa sólo esa empresa: queda `paused` en cada corrida y las demás siguen. Si ya estaba en pausa, reemplaza motivo, mensaje y vencimiento. El motivo es interno; a la empresa sólo le llega `publicMessage`. Con `until`, se levanta sola a esa hora. Queda en la auditoría.
+     */
+    put: operations['PlatformProcessesController_pausar'];
+    post?: never;
+    /**
+     * Reanudar un proceso o una empresa
+     * @description Levanta la pausa del proceso entero o, con `distributorId`, la de esa empresa. La pausa no se borra: queda dada de baja en la auditoría.
+     */
+    delete: operations['PlatformProcessesController_reanudar'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/processes/{process}/companies/{distributorId}/circuit/reset': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cerrar el cortacircuito de una empresa
+     * @description Tras tres fallas seguidas el proceso saltea a la empresa con espera creciente. Esto borra esa espera: la próxima corrida la vuelve a intentar.
+     */
+    post: operations['PlatformProcessesController_cerrarCircuito'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/process-runs/{runId}/companies': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Las empresas de una corrida
+     * @description Qué pasó con cada empresa que la corrida recorrió: `ok`, `partial`, `failed` o `timeout` (con su error saneado), `locked` (otra instancia la estaba procesando), `circuit_open` (salteada por fallas seguidas) o `paused`. Trae duración y contadores de cada una. Las salteadas por módulo o estado no tienen fila: sólo suman en `companies.skipped` del detalle (`GET /v2/process-runs/{runId}`). En los procesos de alta frecuencia las `ok` sólo quedan en las corridas registradas. Sólo el administrador general.
+     */
+    get: operations['ProcessRunCompaniesController_empresas'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v3/notification-log': {
     parameters: {
       query?: never;
@@ -12900,6 +13024,66 @@ export interface paths {
      * @description Del más nuevo al más viejo: estado anterior y nuevo, motivo, actor (id y nombre al momento del cambio; id `null` en lo que dejó la migración) y fecha. `total` cuenta todos los cambios, aunque la página venga vacía.
      */
     get: operations['CompanyStatusController_historial'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/processes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Monitoreo agregado de los procesos automáticos
+     * @description Por proceso: cuántas empresas hay en cada estado de salud, alertas actuales (un proceso en pausa no cuenta), corridas fallidas en 24 h y la última corrida; más su módulo (`moduleKey`), si se puede correr a mano (`manualRun`), si está en pausa (`paused`), cuántas empresas lo tienen en pausa o con el cortacircuito abierto, el objetivo de servicio de 7 días (`slo`) y la tendencia de la semana (`trend7d`). La ficha de cada uno está en `GET /v3/platform/processes/{process}`.
+     */
+    get: operations['PlatformProcessListV3Controller_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/companies/{id}/modules': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Módulos de una empresa, con cómo vienen operando
+     * @description Lo mismo que `GET /v2/platform/companies/{id}/modules` más `operation`: la peor salud de los procesos automáticos del módulo en esa empresa, su última corrida y su última corrida correcta.
+     */
+    get: operations['PlatformModulesV3Controller_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/company/modules': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Los módulos de mi empresa, con su estado
+     * @description Lo mismo que `GET /v2/company/modules` más `status`: si el módulo está funcionando, en pausa (con el mensaje de la plataforma), apagado por la empresa o no incluido, su última actividad y cuándo vuelve a correr. Nunca lleva errores, trazas, corridas ni instancias.
+     */
+    get: operations['CompanyModulesV3Controller_list'];
     put?: never;
     post?: never;
     delete?: never;
@@ -24581,6 +24765,385 @@ export interface components {
       /** @description Avisos de la bandeja con la misma traza */
       notifications: components['schemas']['ProcessRunNotificationDto'][];
     };
+    ProcessControlResponseDto: {
+      /** @enum {string} */
+      process:
+        | 'dispatch_tick'
+        | 'fleet_planner_daily'
+        | 'fleet_planner_expiry'
+        | 'vehicle_usage_feed'
+        | 'repurchase_anticipate'
+        | 'repurchase_expiry'
+        | 'route_batch_build'
+        | 'route_batch_expiry'
+        | 'cylinder_recovery'
+        | 'attendance_open_alert'
+        | 'receiver_retention'
+        | 'mp_pending_reconciliation'
+        | 'mp_cancelled_reconciliation'
+        | 'reservations_activate'
+        | 'reservations_expire_unpaid'
+        | 'orders_expire_mp_unpaid'
+        | 'payment_inbox_process'
+        | 'payment_inbox_purge'
+        | 's3_orphans_retry'
+        | 'driver_settlement_generate'
+        | 'driver_settlement_alert'
+        | 'driver_cash_alert'
+        | 'coverage_zone_expiry'
+        | 'fine_due_alerts'
+        | 'finance_reconciliation'
+        | 'mp_reconciliation_sync'
+        | 'fleet_alerts'
+        | 'stock_low_alert'
+        | 'stock_reconciliation'
+        | 'insurance_alerts'
+        | 'import_cleanup'
+        | 'process_run_watch'
+        | 'process_run_purge'
+        | 'document_reading'
+        | 'document_reading_proposals'
+        | 'route_planning_propose'
+        | 'route_planning_close_days'
+        | 'route_sheet_watch'
+        | 'route_service_time_learn'
+        | 'support_session_expiry'
+        | 'support_housekeeping'
+        | 'assistant_ai_sweep'
+        | 'chat_attachment_scan'
+        | 'chat_inactivity_close'
+        | 'chat_auto_assign'
+        | 'user_session_expiry'
+        | 'email_outbox_process';
+      /**
+       * Format: uuid
+       * @description `null`: la pausa es del proceso entero
+       */
+      distributorId: string | null;
+      /** @example true */
+      paused: boolean;
+      /** @description Motivo interno de la plataforma */
+      reason: string;
+      /** @description Lo que ve la empresa; `null` si no se escribió */
+      publicMessage: string | null;
+      /**
+       * Format: date-time
+       * @description Hasta cuándo rige; `null` = hasta que se reanude
+       */
+      until: string | null;
+      /**
+       * Format: uuid
+       * @description Quién la puso o la cambió
+       */
+      updatedBy: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    ProcessSloTargetDto: {
+      /**
+       * @description Objetivo de éxito
+       * @example 0.99
+       */
+      success: number;
+      /**
+       * @description Objetivo de puntualidad
+       * @example 0.98
+       */
+      punctuality: number;
+    };
+    ProcessSloDetailDto: {
+      /**
+       * @description Éxito de 7 días: (ok + partial) / corridas terminadas sin contar las salteadas. `null` sin corridas
+       * @example 0.997
+       */
+      success7d: number | null;
+      /**
+       * @description Puntualidad de 7 días: ventanas del período en que arrancó al menos una corrida / ventanas esperadas. `null` sin corridas
+       * @example 0.99
+       */
+      punctuality7d: number | null;
+      target: components['schemas']['ProcessSloTargetDto'];
+      /**
+       * @description Cuánto queda del margen de fallas de la semana (1 = intacto, 0 = agotado). `null` sin corridas
+       * @example 0.7
+       */
+      budgetLeft: number | null;
+      success30d: number | null;
+      punctuality30d: number | null;
+    };
+    ProcessSeriesPointDto: {
+      /**
+       * @description Día argentino
+       * @example 2026-12-01
+       */
+      day: string;
+      /**
+       * @description Corridas ok o parciales
+       * @example 24
+       */
+      ok: number;
+      /** @example 0 */
+      failed: number;
+      /** @example 24 */
+      runs: number;
+      /** @example 1 */
+      partial: number;
+      /** @example 0 */
+      skipped: number;
+      /** @example 812 */
+      p95Ms: number | null;
+      /** @example 1530 */
+      maxMs: number | null;
+    };
+    ProcessDetailResponseDto: {
+      /** @enum {string} */
+      process:
+        | 'dispatch_tick'
+        | 'fleet_planner_daily'
+        | 'fleet_planner_expiry'
+        | 'vehicle_usage_feed'
+        | 'repurchase_anticipate'
+        | 'repurchase_expiry'
+        | 'route_batch_build'
+        | 'route_batch_expiry'
+        | 'cylinder_recovery'
+        | 'attendance_open_alert'
+        | 'receiver_retention'
+        | 'mp_pending_reconciliation'
+        | 'mp_cancelled_reconciliation'
+        | 'reservations_activate'
+        | 'reservations_expire_unpaid'
+        | 'orders_expire_mp_unpaid'
+        | 'payment_inbox_process'
+        | 'payment_inbox_purge'
+        | 's3_orphans_retry'
+        | 'driver_settlement_generate'
+        | 'driver_settlement_alert'
+        | 'driver_cash_alert'
+        | 'coverage_zone_expiry'
+        | 'fine_due_alerts'
+        | 'finance_reconciliation'
+        | 'mp_reconciliation_sync'
+        | 'fleet_alerts'
+        | 'stock_low_alert'
+        | 'stock_reconciliation'
+        | 'insurance_alerts'
+        | 'import_cleanup'
+        | 'process_run_watch'
+        | 'process_run_purge'
+        | 'document_reading'
+        | 'document_reading_proposals'
+        | 'route_planning_propose'
+        | 'route_planning_close_days'
+        | 'route_sheet_watch'
+        | 'route_service_time_learn'
+        | 'support_session_expiry'
+        | 'support_housekeeping'
+        | 'assistant_ai_sweep'
+        | 'chat_attachment_scan'
+        | 'chat_inactivity_close'
+        | 'chat_auto_assign'
+        | 'user_session_expiry'
+        | 'email_outbox_process';
+      /** @example Recupero de envases */
+      title: string;
+      /** @example M5 */
+      module: string | null;
+      /**
+       * @description Módulo de la plataforma al que pertenece; `null` = núcleo
+       * @enum {string|null}
+       */
+      moduleKey:
+        | 'document_reading'
+        | 'route_planning'
+        | 'route_batching'
+        | 'repurchase'
+        | 'cylinder_recovery'
+        | 'fleet_planner'
+        | 'whatsapp'
+        | 'mercadopago'
+        | 'express'
+        | 'chat'
+        | 'assistant'
+        | null;
+      /**
+       * @description Cada cuánto corre su cron
+       * @example 3600
+       */
+      periodSeconds: number;
+      /**
+       * @description Cada cuánto se espera ver una corrida registrada
+       * @example 3600
+       */
+      expectedEverySeconds: number;
+      /**
+       * @description Si se puede correr a mano: entero (`global`), entero o una empresa (`empresa`) o no
+       * @enum {string}
+       */
+      manualRun: 'global' | 'empresa' | 'no';
+      /** @description Si se puede pausar */
+      pausable: boolean;
+      /** @description Si recorre las empresas una por una (tiene matriz, pausa por empresa y cortacircuito) */
+      perCompany: boolean;
+      /**
+       * @description Salud de la corrida global
+       * @enum {string}
+       */
+      health: 'ok' | 'partial' | 'running' | 'failed' | 'late' | 'stuck' | 'never';
+      /** Format: date-time */
+      lastRunAt: string | null;
+      /** Format: date-time */
+      lastOkAt: string | null;
+      /** Format: date-time */
+      nextExpectedAt: string | null;
+      /** @description La pausa del proceso entero, si rige */
+      control: components['schemas']['ProcessControlResponseDto'] | null;
+      /**
+       * @description Empresas con el proceso en pausa
+       * @example 1
+       */
+      pausedCompanies: number;
+      /**
+       * @description Empresas con el cortacircuito abierto ahora
+       * @example 0
+       */
+      openCircuits: number;
+      slo: components['schemas']['ProcessSloDetailDto'];
+      /** @description Los últimos 30 días argentinos, del más viejo al más nuevo */
+      series30d: components['schemas']['ProcessSeriesPointDto'][];
+      /** @description Las últimas 20 corridas */
+      lastRuns: components['schemas']['ProcessRunResponseDto'][];
+      /** Format: date-time */
+      generatedAt: string;
+    };
+    ProcessCompanyPauseDto: {
+      /** @description Motivo interno de la plataforma */
+      reason: string;
+      publicMessage: string | null;
+      /** Format: date-time */
+      until: string | null;
+    };
+    ProcessCompanyRowDto: {
+      /** Format: uuid */
+      distributorId: string;
+      /** @example Distribuidora Demo */
+      name: string;
+      /**
+       * @description Estado de la empresa
+       * @example active
+       */
+      companyStatus: string;
+      /** @description Si la plataforma le habilitó el módulo del proceso; `null` si el proceso es del núcleo */
+      moduleEnabled: boolean | null;
+      /** @description Si la empresa lo tiene encendido; `null` si el módulo no tiene interruptor de la empresa o el proceso es del núcleo */
+      moduleOn: boolean | null;
+      /**
+       * @description Lo que se muestra: `paused` si la empresa está en pausa, `circuit_open` si su cortacircuito sigue abierto, si no el resultado de la última vez que el proceso corrió para ella, o `never`
+       * @enum {string}
+       */
+      state: 'ok' | 'partial' | 'failed' | 'timeout' | 'circuit_open' | 'paused' | 'never';
+      /**
+       * @description Resultado de la última vez que el proceso corrió para la empresa (`ok`, `partial`, `failed`, `timeout`). Los tics en que no corrió (en pausa, cortacircuito abierto u ocupada por otra instancia) no lo cambian
+       * @enum {string|null}
+       */
+      lastStatus: 'ok' | 'partial' | 'failed' | 'timeout' | 'locked' | 'circuit_open' | 'paused' | null;
+      /** Format: date-time */
+      lastRunAt: string | null;
+      /** Format: date-time */
+      lastOkAt: string | null;
+      /** Format: date-time */
+      lastFailureAt: string | null;
+      /** @description Error saneado de la última falla */
+      lastError: string | null;
+      /** @example 0 */
+      consecutiveFailures: number;
+      /**
+       * Format: date-time
+       * @description Hasta cuándo se saltea la empresa (cortacircuito abierto)
+       */
+      circuitOpenUntil: string | null;
+      pause: components['schemas']['ProcessCompanyPauseDto'] | null;
+    };
+    ProcessCompaniesResponseDto: {
+      items: components['schemas']['ProcessCompanyRowDto'][];
+      /** @example 4 */
+      total: number;
+      /** Format: date-time */
+      generatedAt: string;
+    };
+    RunProcessDto: {
+      /**
+       * Format: uuid
+       * @description Reintentar sólo esa empresa (procesos con `manualRun: empresa`). Sin él, corre el proceso entero.
+       */
+      distributorId?: string;
+      /** @description Por qué se corre a mano. Queda en la auditoría de datos (alta de `ProcessRun` con el id de la corrida, quién la pidió, el proceso y la empresa) y en la actividad de la plataforma. Es interno: la empresa no lo ve. */
+      reason?: string;
+    };
+    RunAcceptedResponseDto: {
+      /**
+       * Format: uuid
+       * @description La corrida que arrancó: `GET /v2/process-runs/{runId}`
+       */
+      runId: string;
+      /**
+       * @description La traza del pedido (su `X-Request-Id`): `GET /v2/platform/traces/{traceId}`
+       * @example 0f6f0c1e-7d0b-4f43-9a52-0d0a3a5d2a11
+       */
+      traceId: string;
+    };
+    PauseProcessDto: {
+      /**
+       * Format: uuid
+       * @description La empresa a pausar. Sin él, se pausa el proceso entero (todas las empresas).
+       */
+      distributorId?: string;
+      /**
+       * @description Por qué se pausa. Es interno de la plataforma: la empresa nunca lo ve.
+       * @example Mantenimiento de la base de envases hasta el lunes
+       */
+      reason: string;
+      /**
+       * @description Lo que ve la empresa en el estado de su módulo mientras dura la pausa. Opcional.
+       * @example Estamos haciendo mejoras: vuelve el lunes
+       */
+      publicMessage?: string;
+      /**
+       * Format: date-time
+       * @description Hasta cuándo rige (ISO 8601, futura): a esa hora la pausa se levanta sola. Sin fecha, hasta que se reanude.
+       */
+      until?: string;
+    };
+    RunCompanyRowDto: {
+      /** Format: uuid */
+      distributorId: string;
+      /** @example Distribuidora Demo */
+      name: string | null;
+      /** @enum {string} */
+      status: 'ok' | 'partial' | 'failed' | 'timeout' | 'locked' | 'circuit_open' | 'paused';
+      /** Format: date-time */
+      startedAt: string;
+      /** @description `null` si no corrió (en pausa, cortacircuito o cerrojo) */
+      durationMs: number | null;
+      /**
+       * @example {
+       *       "invited": 2
+       *     }
+       */
+      counters: {
+        [key: string]: number;
+      };
+      error: string | null;
+      /** @example a91f03c2d4e5b6f7 */
+      errorFingerprint: string | null;
+    };
+    RunCompaniesResponseDto: {
+      /** Format: uuid */
+      runId: string;
+      /** @enum {string} */
+      status: 'running' | 'ok' | 'partial' | 'failed' | 'skipped';
+      items: components['schemas']['RunCompanyRowDto'][];
+    };
     NotificationLogPageDto: {
       data: components['schemas']['NotificationLogItemDto'][];
       /** @example 120 */
@@ -30432,6 +30995,322 @@ export interface components {
       total: number;
       limit: number;
       offset: number;
+    };
+    ProcessSloDto: {
+      /**
+       * @description Éxito de 7 días: (ok + partial) / corridas terminadas sin contar las salteadas. `null` sin corridas
+       * @example 0.997
+       */
+      success7d: number | null;
+      /**
+       * @description Puntualidad de 7 días: ventanas del período en que arrancó al menos una corrida / ventanas esperadas. `null` sin corridas
+       * @example 0.99
+       */
+      punctuality7d: number | null;
+      target: components['schemas']['ProcessSloTargetDto'];
+      /**
+       * @description Cuánto queda del margen de fallas de la semana (1 = intacto, 0 = agotado). `null` sin corridas
+       * @example 0.7
+       */
+      budgetLeft: number | null;
+    };
+    ProcessTrendPointDto: {
+      /**
+       * @description Día argentino
+       * @example 2026-12-01
+       */
+      day: string;
+      /**
+       * @description Corridas ok o parciales
+       * @example 24
+       */
+      ok: number;
+      /** @example 0 */
+      failed: number;
+    };
+    PlatformProcessV3Dto: {
+      /** @enum {string} */
+      process:
+        | 'dispatch_tick'
+        | 'fleet_planner_daily'
+        | 'fleet_planner_expiry'
+        | 'vehicle_usage_feed'
+        | 'repurchase_anticipate'
+        | 'repurchase_expiry'
+        | 'route_batch_build'
+        | 'route_batch_expiry'
+        | 'cylinder_recovery'
+        | 'attendance_open_alert'
+        | 'receiver_retention'
+        | 'mp_pending_reconciliation'
+        | 'mp_cancelled_reconciliation'
+        | 'reservations_activate'
+        | 'reservations_expire_unpaid'
+        | 'orders_expire_mp_unpaid'
+        | 'payment_inbox_process'
+        | 'payment_inbox_purge'
+        | 's3_orphans_retry'
+        | 'driver_settlement_generate'
+        | 'driver_settlement_alert'
+        | 'driver_cash_alert'
+        | 'coverage_zone_expiry'
+        | 'fine_due_alerts'
+        | 'finance_reconciliation'
+        | 'mp_reconciliation_sync'
+        | 'fleet_alerts'
+        | 'stock_low_alert'
+        | 'stock_reconciliation'
+        | 'insurance_alerts'
+        | 'import_cleanup'
+        | 'process_run_watch'
+        | 'process_run_purge'
+        | 'document_reading'
+        | 'document_reading_proposals'
+        | 'route_planning_propose'
+        | 'route_planning_close_days'
+        | 'route_sheet_watch'
+        | 'route_service_time_learn'
+        | 'support_session_expiry'
+        | 'support_housekeeping'
+        | 'assistant_ai_sweep'
+        | 'chat_attachment_scan'
+        | 'chat_inactivity_close'
+        | 'chat_auto_assign'
+        | 'user_session_expiry'
+        | 'email_outbox_process';
+      /** @example Recupero de envases */
+      title: string;
+      /** @example M5 */
+      module: string | null;
+      /** @description Si tiene corridas globales (una corrida recorre a todas las empresas) */
+      global: boolean;
+      /**
+       * @description Cuántas empresas tienen corridas propias de este proceso
+       * @example 9
+       */
+      companies: number;
+      /**
+       * @description Cada cuánto tiene que correr
+       * @example 3600
+       */
+      expectedEverySeconds: number;
+      /**
+       * @description Cuántas empresas (o la corrida global) hay en cada estado de salud
+       * @example {
+       *       "ok": 8,
+       *       "failed": 1
+       *     }
+       */
+      health: {
+        [key: string]: number;
+      };
+      /**
+       * @description Atrasados, fallidos o trabados ahora
+       * @example 1
+       */
+      alerts: number;
+      /**
+       * @description Corridas fallidas en las últimas 24 horas
+       * @example 2
+       */
+      failuresLast24h: number;
+      /** Format: date-time */
+      lastRunAt: string | null;
+      /**
+       * @description Módulo de la plataforma al que pertenece; `null` = núcleo
+       * @enum {string|null}
+       */
+      moduleKey:
+        | 'document_reading'
+        | 'route_planning'
+        | 'route_batching'
+        | 'repurchase'
+        | 'cylinder_recovery'
+        | 'fleet_planner'
+        | 'whatsapp'
+        | 'mercadopago'
+        | 'express'
+        | 'chat'
+        | 'assistant'
+        | null;
+      /**
+       * @description Si se puede correr a mano: entero (`global`), entero o una empresa (`empresa`) o no
+       * @enum {string}
+       */
+      manualRun: 'global' | 'empresa' | 'no';
+      /** @description El proceso entero está en pausa */
+      paused: boolean;
+      /**
+       * @description Empresas con el proceso en pausa
+       * @example 0
+       */
+      pausedCompanies: number;
+      /**
+       * @description Empresas con el cortacircuito abierto ahora
+       * @example 0
+       */
+      openCircuits: number;
+      slo: components['schemas']['ProcessSloDto'];
+      /** @description Los últimos 7 días argentinos, del más viejo a hoy: corridas globales que salieron bien y que fallaron */
+      trend7d: components['schemas']['ProcessTrendPointDto'][];
+    };
+    PlatformProcessesV3ResponseDto: {
+      items: components['schemas']['PlatformProcessV3Dto'][];
+      /**
+       * @description Un proceso en pausa no cuenta como alerta
+       * @example 1
+       */
+      alerts: number;
+      /** Format: date-time */
+      generatedAt: string;
+    };
+    ModuleProcessHealthDto: {
+      /** @enum {string} */
+      process:
+        | 'dispatch_tick'
+        | 'fleet_planner_daily'
+        | 'fleet_planner_expiry'
+        | 'vehicle_usage_feed'
+        | 'repurchase_anticipate'
+        | 'repurchase_expiry'
+        | 'route_batch_build'
+        | 'route_batch_expiry'
+        | 'cylinder_recovery'
+        | 'attendance_open_alert'
+        | 'receiver_retention'
+        | 'mp_pending_reconciliation'
+        | 'mp_cancelled_reconciliation'
+        | 'reservations_activate'
+        | 'reservations_expire_unpaid'
+        | 'orders_expire_mp_unpaid'
+        | 'payment_inbox_process'
+        | 'payment_inbox_purge'
+        | 's3_orphans_retry'
+        | 'driver_settlement_generate'
+        | 'driver_settlement_alert'
+        | 'driver_cash_alert'
+        | 'coverage_zone_expiry'
+        | 'fine_due_alerts'
+        | 'finance_reconciliation'
+        | 'mp_reconciliation_sync'
+        | 'fleet_alerts'
+        | 'stock_low_alert'
+        | 'stock_reconciliation'
+        | 'insurance_alerts'
+        | 'import_cleanup'
+        | 'process_run_watch'
+        | 'process_run_purge'
+        | 'document_reading'
+        | 'document_reading_proposals'
+        | 'route_planning_propose'
+        | 'route_planning_close_days'
+        | 'route_sheet_watch'
+        | 'route_service_time_learn'
+        | 'support_session_expiry'
+        | 'support_housekeeping'
+        | 'assistant_ai_sweep'
+        | 'chat_attachment_scan'
+        | 'chat_inactivity_close'
+        | 'chat_auto_assign'
+        | 'user_session_expiry'
+        | 'email_outbox_process';
+      /** @enum {string} */
+      health: 'ok' | 'partial' | 'failed' | 'paused' | 'circuit_open' | 'never';
+    };
+    ModuleOperationDto: {
+      /**
+       * @description La peor salud de los procesos del módulo en esta empresa: `failed` (última corrida con error o fuera de tiempo), `circuit_open` (salteada por fallas seguidas), `paused`, `partial`, `ok` o `never` (todavía no corrió)
+       * @enum {string}
+       */
+      health: 'ok' | 'partial' | 'failed' | 'paused' | 'circuit_open' | 'never';
+      /** Format: date-time */
+      lastRunAt: string | null;
+      /** Format: date-time */
+      lastOkAt: string | null;
+      processes: components['schemas']['ModuleProcessHealthDto'][];
+    };
+    CompanyModuleV3Dto: {
+      /**
+       * @example document_reading
+       * @enum {string}
+       */
+      key:
+        | 'document_reading'
+        | 'route_planning'
+        | 'route_batching'
+        | 'repurchase'
+        | 'cylinder_recovery'
+        | 'fleet_planner'
+        | 'whatsapp'
+        | 'mercadopago'
+        | 'express'
+        | 'chat'
+        | 'assistant';
+      /** @example Lector de documentos */
+      label: string;
+      /** @description Lo trae el plan de la empresa (su foto) */
+      inPlan: boolean;
+      /** @description La excepción vigente de la plataforma sobre el plan, o null si rige el plan */
+      override: components['schemas']['CompanyModuleOverrideDto'] | null;
+      /** @description Habilitado por la plataforma (excepción vigente o, si no hay, el plan) */
+      enabled: boolean;
+      /** @description El interruptor de la propia empresa (null: el módulo no tiene interruptor de la empresa) */
+      companySwitch: boolean | null;
+      /** @description En uso de verdad: habilitado, encendido por la empresa y la empresa activa */
+      effective: boolean;
+      impact: components['schemas']['CompanyModuleImpactDto'];
+      /** @description Cómo vienen corriendo los procesos automáticos del módulo en esta empresa; `null` si el módulo no tiene procesos por empresa */
+      operation: components['schemas']['ModuleOperationDto'] | null;
+    };
+    ModuleLastActivityDto: {
+      /** Format: date-time */
+      at: string;
+      /**
+       * @description Qué hizo, en palabras del negocio; `null` si sólo se sabe la hora
+       * @example 12 invitaciones enviadas
+       */
+      summary: string | null;
+    };
+    ModuleStatusDto: {
+      /**
+       * @description `working` (funcionando), `delayed` (demorado: la plataforma ya está al tanto), `paused` (en pausa), `off` (apagado por la empresa) o `not_in_plan` (no incluido en su plan)
+       * @enum {string}
+       */
+      state: 'working' | 'delayed' | 'paused' | 'off' | 'not_in_plan';
+      /** @description La última vez que el módulo hizo algo para la empresa */
+      lastActivity: components['schemas']['ModuleLastActivityDto'] | null;
+      /**
+       * Format: date-time
+       * @description Cuándo vuelve a correr (sólo los módulos de una vez por día); `null` si no aplica
+       */
+      nextAt: string | null;
+      /** @description Mensaje de la plataforma mientras dura una pausa */
+      message: string | null;
+    };
+    OwnModuleV3Dto: {
+      /**
+       * @example repurchase
+       * @enum {string}
+       */
+      key:
+        | 'document_reading'
+        | 'route_planning'
+        | 'route_batching'
+        | 'repurchase'
+        | 'cylinder_recovery'
+        | 'fleet_planner'
+        | 'whatsapp'
+        | 'mercadopago'
+        | 'express'
+        | 'chat'
+        | 'assistant';
+      /** @example Recompra anticipada */
+      label: string;
+      /** @description La plataforma se lo habilitó a la empresa */
+      enabled: boolean;
+      /** @description Habilitado y encendido por la empresa */
+      effective: boolean;
+      status: components['schemas']['ModuleStatusDto'];
     };
     TraceLinkDto: {
       /**
@@ -58982,6 +59861,648 @@ export interface operations {
       };
     };
   };
+  PlatformProcessesController_ficha: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        process:
+          | 'dispatch_tick'
+          | 'fleet_planner_daily'
+          | 'fleet_planner_expiry'
+          | 'vehicle_usage_feed'
+          | 'repurchase_anticipate'
+          | 'repurchase_expiry'
+          | 'route_batch_build'
+          | 'route_batch_expiry'
+          | 'cylinder_recovery'
+          | 'attendance_open_alert'
+          | 'receiver_retention'
+          | 'mp_pending_reconciliation'
+          | 'mp_cancelled_reconciliation'
+          | 'reservations_activate'
+          | 'reservations_expire_unpaid'
+          | 'orders_expire_mp_unpaid'
+          | 'payment_inbox_process'
+          | 'payment_inbox_purge'
+          | 's3_orphans_retry'
+          | 'driver_settlement_generate'
+          | 'driver_settlement_alert'
+          | 'driver_cash_alert'
+          | 'coverage_zone_expiry'
+          | 'fine_due_alerts'
+          | 'finance_reconciliation'
+          | 'mp_reconciliation_sync'
+          | 'fleet_alerts'
+          | 'stock_low_alert'
+          | 'stock_reconciliation'
+          | 'insurance_alerts'
+          | 'import_cleanup'
+          | 'process_run_watch'
+          | 'process_run_purge'
+          | 'document_reading'
+          | 'document_reading_proposals'
+          | 'route_planning_propose'
+          | 'route_planning_close_days'
+          | 'route_sheet_watch'
+          | 'route_service_time_learn'
+          | 'support_session_expiry'
+          | 'support_housekeeping'
+          | 'assistant_ai_sweep'
+          | 'chat_attachment_scan'
+          | 'chat_inactivity_close'
+          | 'chat_auto_assign'
+          | 'user_session_expiry'
+          | 'email_outbox_process';
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProcessDetailResponseDto'];
+        };
+      };
+      /** @description Proceso que no existe (`PROCESS_UNKNOWN`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformProcessesController_empresas: {
+    parameters: {
+      query?: {
+        status?: 'ok' | 'partial' | 'failed' | 'timeout' | 'circuit_open' | 'paused' | 'never';
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        process:
+          | 'dispatch_tick'
+          | 'fleet_planner_daily'
+          | 'fleet_planner_expiry'
+          | 'vehicle_usage_feed'
+          | 'repurchase_anticipate'
+          | 'repurchase_expiry'
+          | 'route_batch_build'
+          | 'route_batch_expiry'
+          | 'cylinder_recovery'
+          | 'attendance_open_alert'
+          | 'receiver_retention'
+          | 'mp_pending_reconciliation'
+          | 'mp_cancelled_reconciliation'
+          | 'reservations_activate'
+          | 'reservations_expire_unpaid'
+          | 'orders_expire_mp_unpaid'
+          | 'payment_inbox_process'
+          | 'payment_inbox_purge'
+          | 's3_orphans_retry'
+          | 'driver_settlement_generate'
+          | 'driver_settlement_alert'
+          | 'driver_cash_alert'
+          | 'coverage_zone_expiry'
+          | 'fine_due_alerts'
+          | 'finance_reconciliation'
+          | 'mp_reconciliation_sync'
+          | 'fleet_alerts'
+          | 'stock_low_alert'
+          | 'stock_reconciliation'
+          | 'insurance_alerts'
+          | 'import_cleanup'
+          | 'process_run_watch'
+          | 'process_run_purge'
+          | 'document_reading'
+          | 'document_reading_proposals'
+          | 'route_planning_propose'
+          | 'route_planning_close_days'
+          | 'route_sheet_watch'
+          | 'route_service_time_learn'
+          | 'support_session_expiry'
+          | 'support_housekeeping'
+          | 'assistant_ai_sweep'
+          | 'chat_attachment_scan'
+          | 'chat_inactivity_close'
+          | 'chat_auto_assign'
+          | 'user_session_expiry'
+          | 'email_outbox_process';
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProcessCompaniesResponseDto'];
+        };
+      };
+      /** @description Proceso que no existe (`PROCESS_UNKNOWN`); `status` fuera de la lista; `limit` fuera de 1 a 100 u `offset` negativo */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformProcessesController_correr: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        process:
+          | 'dispatch_tick'
+          | 'fleet_planner_daily'
+          | 'fleet_planner_expiry'
+          | 'vehicle_usage_feed'
+          | 'repurchase_anticipate'
+          | 'repurchase_expiry'
+          | 'route_batch_build'
+          | 'route_batch_expiry'
+          | 'cylinder_recovery'
+          | 'attendance_open_alert'
+          | 'receiver_retention'
+          | 'mp_pending_reconciliation'
+          | 'mp_cancelled_reconciliation'
+          | 'reservations_activate'
+          | 'reservations_expire_unpaid'
+          | 'orders_expire_mp_unpaid'
+          | 'payment_inbox_process'
+          | 'payment_inbox_purge'
+          | 's3_orphans_retry'
+          | 'driver_settlement_generate'
+          | 'driver_settlement_alert'
+          | 'driver_cash_alert'
+          | 'coverage_zone_expiry'
+          | 'fine_due_alerts'
+          | 'finance_reconciliation'
+          | 'mp_reconciliation_sync'
+          | 'fleet_alerts'
+          | 'stock_low_alert'
+          | 'stock_reconciliation'
+          | 'insurance_alerts'
+          | 'import_cleanup'
+          | 'process_run_watch'
+          | 'process_run_purge'
+          | 'document_reading'
+          | 'document_reading_proposals'
+          | 'route_planning_propose'
+          | 'route_planning_close_days'
+          | 'route_sheet_watch'
+          | 'route_service_time_learn'
+          | 'support_session_expiry'
+          | 'support_housekeeping'
+          | 'assistant_ai_sweep'
+          | 'chat_attachment_scan'
+          | 'chat_inactivity_close'
+          | 'chat_auto_assign'
+          | 'user_session_expiry'
+          | 'email_outbox_process';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RunProcessDto'];
+      };
+    };
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RunAcceptedResponseDto'];
+        };
+      };
+      /** @description Proceso que no existe (`PROCESS_UNKNOWN`); `distributorId` que no es un UUID; motivo de más de 300 caracteres; el proceso no se corre a mano, o no por empresa (`PROCESS_NOT_RUNNABLE`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Ya hay una corrida en curso (`PROCESS_ALREADY_RUNNING`); el proceso o la empresa están en pausa (`PROCESS_PAUSED`); la empresa no tiene el módulo del proceso (`MODULE_DISABLED_FOR_COMPANY`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Se pidió hace menos de un minuto (`PROCESS_RUN_COOLDOWN`) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformProcessesController_pausar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        process:
+          | 'dispatch_tick'
+          | 'fleet_planner_daily'
+          | 'fleet_planner_expiry'
+          | 'vehicle_usage_feed'
+          | 'repurchase_anticipate'
+          | 'repurchase_expiry'
+          | 'route_batch_build'
+          | 'route_batch_expiry'
+          | 'cylinder_recovery'
+          | 'attendance_open_alert'
+          | 'receiver_retention'
+          | 'mp_pending_reconciliation'
+          | 'mp_cancelled_reconciliation'
+          | 'reservations_activate'
+          | 'reservations_expire_unpaid'
+          | 'orders_expire_mp_unpaid'
+          | 'payment_inbox_process'
+          | 'payment_inbox_purge'
+          | 's3_orphans_retry'
+          | 'driver_settlement_generate'
+          | 'driver_settlement_alert'
+          | 'driver_cash_alert'
+          | 'coverage_zone_expiry'
+          | 'fine_due_alerts'
+          | 'finance_reconciliation'
+          | 'mp_reconciliation_sync'
+          | 'fleet_alerts'
+          | 'stock_low_alert'
+          | 'stock_reconciliation'
+          | 'insurance_alerts'
+          | 'import_cleanup'
+          | 'process_run_watch'
+          | 'process_run_purge'
+          | 'document_reading'
+          | 'document_reading_proposals'
+          | 'route_planning_propose'
+          | 'route_planning_close_days'
+          | 'route_sheet_watch'
+          | 'route_service_time_learn'
+          | 'support_session_expiry'
+          | 'support_housekeeping'
+          | 'assistant_ai_sweep'
+          | 'chat_attachment_scan'
+          | 'chat_inactivity_close'
+          | 'chat_auto_assign'
+          | 'user_session_expiry'
+          | 'email_outbox_process';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PauseProcessDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProcessControlResponseDto'];
+        };
+      };
+      /** @description Proceso que no existe (`PROCESS_UNKNOWN`); motivo de menos de 10 o más de 300 caracteres; mensaje para la empresa vacío o de más de 200; `until` que no es una fecha ISO 8601 o que ya pasó (`PAUSE_UNTIL_NOT_FUTURE`); `distributorId` que no es un UUID; proceso de la plataforma, o que no se pausa por empresa (`PROCESS_NOT_PAUSABLE`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformProcessesController_reanudar: {
+    parameters: {
+      query?: {
+        /** @description La empresa a reanudar. Sin él, la pausa del proceso entero. */
+        distributorId?: string;
+      };
+      header?: never;
+      path: {
+        process:
+          | 'dispatch_tick'
+          | 'fleet_planner_daily'
+          | 'fleet_planner_expiry'
+          | 'vehicle_usage_feed'
+          | 'repurchase_anticipate'
+          | 'repurchase_expiry'
+          | 'route_batch_build'
+          | 'route_batch_expiry'
+          | 'cylinder_recovery'
+          | 'attendance_open_alert'
+          | 'receiver_retention'
+          | 'mp_pending_reconciliation'
+          | 'mp_cancelled_reconciliation'
+          | 'reservations_activate'
+          | 'reservations_expire_unpaid'
+          | 'orders_expire_mp_unpaid'
+          | 'payment_inbox_process'
+          | 'payment_inbox_purge'
+          | 's3_orphans_retry'
+          | 'driver_settlement_generate'
+          | 'driver_settlement_alert'
+          | 'driver_cash_alert'
+          | 'coverage_zone_expiry'
+          | 'fine_due_alerts'
+          | 'finance_reconciliation'
+          | 'mp_reconciliation_sync'
+          | 'fleet_alerts'
+          | 'stock_low_alert'
+          | 'stock_reconciliation'
+          | 'insurance_alerts'
+          | 'import_cleanup'
+          | 'process_run_watch'
+          | 'process_run_purge'
+          | 'document_reading'
+          | 'document_reading_proposals'
+          | 'route_planning_propose'
+          | 'route_planning_close_days'
+          | 'route_sheet_watch'
+          | 'route_service_time_learn'
+          | 'support_session_expiry'
+          | 'support_housekeeping'
+          | 'assistant_ai_sweep'
+          | 'chat_attachment_scan'
+          | 'chat_inactivity_close'
+          | 'chat_auto_assign'
+          | 'user_session_expiry'
+          | 'email_outbox_process';
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Reanudado */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Proceso que no existe (`PROCESS_UNKNOWN`); `distributorId` que no es un UUID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No estaba en pausa (`PROCESS_NOT_PAUSED`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformProcessesController_cerrarCircuito: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        process:
+          | 'dispatch_tick'
+          | 'fleet_planner_daily'
+          | 'fleet_planner_expiry'
+          | 'vehicle_usage_feed'
+          | 'repurchase_anticipate'
+          | 'repurchase_expiry'
+          | 'route_batch_build'
+          | 'route_batch_expiry'
+          | 'cylinder_recovery'
+          | 'attendance_open_alert'
+          | 'receiver_retention'
+          | 'mp_pending_reconciliation'
+          | 'mp_cancelled_reconciliation'
+          | 'reservations_activate'
+          | 'reservations_expire_unpaid'
+          | 'orders_expire_mp_unpaid'
+          | 'payment_inbox_process'
+          | 'payment_inbox_purge'
+          | 's3_orphans_retry'
+          | 'driver_settlement_generate'
+          | 'driver_settlement_alert'
+          | 'driver_cash_alert'
+          | 'coverage_zone_expiry'
+          | 'fine_due_alerts'
+          | 'finance_reconciliation'
+          | 'mp_reconciliation_sync'
+          | 'fleet_alerts'
+          | 'stock_low_alert'
+          | 'stock_reconciliation'
+          | 'insurance_alerts'
+          | 'import_cleanup'
+          | 'process_run_watch'
+          | 'process_run_purge'
+          | 'document_reading'
+          | 'document_reading_proposals'
+          | 'route_planning_propose'
+          | 'route_planning_close_days'
+          | 'route_sheet_watch'
+          | 'route_service_time_learn'
+          | 'support_session_expiry'
+          | 'support_housekeeping'
+          | 'assistant_ai_sweep'
+          | 'chat_attachment_scan'
+          | 'chat_inactivity_close'
+          | 'chat_auto_assign'
+          | 'user_session_expiry'
+          | 'email_outbox_process';
+        /** @description Distributor UUID */
+        distributorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cortacircuito cerrado */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Proceso que no existe (`PROCESS_UNKNOWN`); empresa que no es un UUID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Esa empresa no tiene el cortacircuito abierto en ese proceso (`CIRCUIT_NOT_OPEN`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProcessRunCompaniesController_empresas: {
+    parameters: {
+      query?: {
+        status?: 'ok' | 'partial' | 'failed' | 'timeout' | 'locked' | 'circuit_open' | 'paused';
+      };
+      header?: never;
+      path: {
+        runId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RunCompaniesResponseDto'];
+        };
+      };
+      /** @description `runId` que no es un UUID (`INVALID_ID`) o `status` fuera de la lista */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No existe esa corrida o ya se depuró por antigüedad (`PROCESS_RUN_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   NotificationLogController_listar: {
     parameters: {
       query?: {
@@ -74103,6 +75624,129 @@ export interface operations {
       };
       /** @description La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`) */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformProcessListV3Controller_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlatformProcessesV3ResponseDto'];
+        };
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformModulesV3Controller_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Distributor UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CompanyModuleV3Dto'][];
+        };
+      };
+      /** @description El identificador de la empresa no es un UUID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CompanyModulesV3Controller_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnModuleV3Dto'][];
+        };
+      };
+      /** @description Falta la distribuidora: enviá el header X-Distributor (slug o id) (`MISSING_DISTRIBUTOR`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      403: {
         headers: {
           [name: string]: unknown;
         };
