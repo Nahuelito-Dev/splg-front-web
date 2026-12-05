@@ -8,6 +8,8 @@ import {
   Boxes,
   Blocks,
   Building2,
+  LayoutTemplate,
+  Rocket,
   Circle,
   Coins,
   CreditCard,
@@ -147,6 +149,8 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { title: 'Tablero', path: '/home', icon: House, scope: 'platform' },
       { title: 'Distribuidoras', path: '/distributors', icon: Building2, scope: 'platform' },
+      { title: 'Alta guiada', path: '/platform/onboarding', icon: Rocket, scope: 'platform' },
+      { title: 'Plantillas', path: '/platform/templates', icon: LayoutTemplate, scope: 'platform' },
       {
         title: 'Chat con empresas',
         path: '/platform/chats',

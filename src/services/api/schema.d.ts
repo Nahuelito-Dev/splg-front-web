@@ -7869,6 +7869,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/process-runs/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Última corrida de cada proceso automático, por empresa
+     * @description Un renglón por proceso y empresa (y uno por cada proceso global de la plataforma) con su salud: `ok`, `partial`, `running`, `failed`, `late` (no arrancó en 1,5 veces su período), `stuck` (sigue corriendo pasado el máximo) o `never`. Con `distributorId`, sólo los de esa empresa. Sólo el administrador general: el admin de una empresa recibe 403.
+     */
+    get: operations['ProcessRunController_resumen'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v2/process-runs': {
     parameters: {
       query?: never;
@@ -7889,7 +7909,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/process-runs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Historial de corridas de todas las empresas
+     * @description Las más nuevas primero, paginado. Filtros: `distributorId` (una empresa), `process`, `status` (p. ej. `failed` para las fallas), `from` y `to` (instantes ISO 8601 sobre el inicio de la corrida). Los atrasos (`late`) y las corridas trabadas salen del resumen. Sólo el administrador general.
+     */
+    get: operations['ProcessRunController_listar'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v2/process-runs/{runId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Detalle de una corrida
+     * @description Tiempos, disparo y quién la pidió, instancia, contadores, resumen por empresa (`companies`), error saneado con su huella (`errorFingerprint`), la traza (`traceId`, para abrir `GET /v2/platform/traces/{traceId}`) y los avisos de la bandeja que salieron de esa misma traza. Sólo el administrador general.
+     */
+    get: operations['ProcessRunController_detalle'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/process-runs/{runId}': {
     parameters: {
       query?: never;
       header?: never;
@@ -13092,7 +13152,160 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/platform/templates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Plantillas del alta guiada
+     * @description Por tipo y nombre. Sin `includeInactive`, sólo las activas (las que ofrece el alta). Las dadas de baja no aparecen.
+     */
+    get: operations['PlatformTemplatesController_listar'];
+    put?: never;
+    /**
+     * Crear una plantilla
+     * @description El contenido se valida con las reglas del recurso que el alta va a crear (garrafa, zona o parámetros del proceso). Nace en la versión 1.
+     */
+    post: operations['PlatformTemplatesController_crear'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/templates/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Una plantilla, con su contenido */
+    get: operations['PlatformTemplatesController_obtener'];
+    put?: never;
+    post?: never;
+    /**
+     * Dar de baja una plantilla
+     * @description Baja lógica: deja de listarse y de ofrecerse en el alta. Las empresas que se dieron de alta con ella no cambian y su registro del alta la sigue nombrando.
+     */
+    delete: operations['PlatformTemplatesController_darDeBaja'];
+    options?: never;
+    head?: never;
+    /**
+     * Modificar una plantilla
+     * @description Cambia lo que viene y sube `version`. No cambia a ninguna empresa: lo que el alta copió es de cada una. `kind` no se cambia.
+     */
+    patch: operations['PlatformTemplatesController_modificar'];
+    trace?: never;
+  };
+  '/api/v3/platform/templates/{id}/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Vista previa de una plantilla
+     * @description Lo que el alta crearía: productos con su precio sugerido, zonas con su polígono o los parámetros que cambia de cada proceso (con el valor por omisión al lado).
+     */
+    get: operations['PlatformTemplatesController_vistaPrevia'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/onboarding': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Historial de altas guiadas
+     * @description De la más nueva a la más vieja, completas y fallidas: empresa, plan, correo del primer administrador, plantillas copiadas (con su versión), quién la hizo y, si falló, por qué.
+     */
+    get: operations['OnboardingController_historial'];
+    put?: never;
+    /**
+     * Dar de alta una empresa (alta guiada)
+     * @description Todo o nada, en una transacción: la empresa con su suscripción al plan (en prueba si el plan es `trial`), sus datos base (caja central, depósito, puestos y planes de flota), el primer administrador con su legajo, la copia de las plantillas elegidas (productos con stock 0, zonas sin recargo, parámetros de procesos), las excepciones de módulo y el tema. La cuenta del primer administrador se crea sin contraseña: recibe un correo con el enlace para crearla y entra por `/d/<slug>/ingresar`. Si algo falla no queda nada, tampoco la cuenta. Lo copiado de una plantilla es de la empresa: cambiarlo no toca la plantilla ni a otras empresas.
+     */
+    post: operations['OnboardingController_crear'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/onboarding/validate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Validar un alta sin crear nada
+     * @description El mismo cuerpo del alta, con todas las secciones opcionales: valida lo que venga y devuelve los conflictos por campo (slug o correo tomados, plan, plantillas, módulos, contraste del tema). El asistente lo llama al pasar de paso. No crea ni reserva nada: el alta vuelve a controlar todo.
+     */
+    post: operations['OnboardingController_validar'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/onboarding/options': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Opciones del alta guiada
+     * @description Lo que el asistente ofrece para elegir: los planes vigentes (con sus días de prueba, topes y módulos) y el catálogo de módulos con su nombre. Las plantillas se listan con `GET /v3/platform/templates`.
+     */
+    get: operations['OnboardingController_opciones'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v2/platform/traces/{traceId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Línea de tiempo de una traza
+     * @description Todo lo que quedó con ese `traceId` (el `X-Request-Id` que devuelve cada respuesta, el de un webhook o el `traceId` de una corrida): asientos de auditoría de las escrituras, corridas de procesos automáticos y avisos de la bandeja, lo más viejo primero. Sin datos personales ni el detalle de los cambios. Sólo el administrador general.
+     */
+    get: operations['TrazasController_traza'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/traces/{traceId}': {
     parameters: {
       query?: never;
       header?: never;
@@ -24497,7 +24710,8 @@ export interface components {
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
         | 'user_session_expiry'
-        | 'email_outbox_process';
+        | 'email_outbox_process'
+        | 'onboarding_cleanup';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -24579,7 +24793,8 @@ export interface components {
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
         | 'user_session_expiry'
-        | 'email_outbox_process';
+        | 'email_outbox_process'
+        | 'onboarding_cleanup';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -24690,7 +24905,8 @@ export interface components {
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
         | 'user_session_expiry'
-        | 'email_outbox_process';
+        | 'email_outbox_process'
+        | 'onboarding_cleanup';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -24814,7 +25030,8 @@ export interface components {
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
         | 'user_session_expiry'
-        | 'email_outbox_process';
+        | 'email_outbox_process'
+        | 'onboarding_cleanup';
       /**
        * Format: uuid
        * @description `null`: la pausa es del proceso entero
@@ -24944,7 +25161,8 @@ export interface components {
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
         | 'user_session_expiry'
-        | 'email_outbox_process';
+        | 'email_outbox_process'
+        | 'onboarding_cleanup';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -30523,7 +30741,8 @@ export interface components {
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
         | 'user_session_expiry'
-        | 'email_outbox_process';
+        | 'email_outbox_process'
+        | 'onboarding_cleanup';
       /** @example Recupero de envases */
       title: string;
       /** @enum {string} */
@@ -30665,7 +30884,8 @@ export interface components {
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
         | 'user_session_expiry'
-        | 'email_outbox_process';
+        | 'email_outbox_process'
+        | 'onboarding_cleanup';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -31077,7 +31297,8 @@ export interface components {
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
         | 'user_session_expiry'
-        | 'email_outbox_process';
+        | 'email_outbox_process'
+        | 'onboarding_cleanup';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -31213,7 +31434,8 @@ export interface components {
         | 'chat_inactivity_close'
         | 'chat_auto_assign'
         | 'user_session_expiry'
-        | 'email_outbox_process';
+        | 'email_outbox_process'
+        | 'onboarding_cleanup';
       /** @enum {string} */
       health: 'ok' | 'partial' | 'failed' | 'paused' | 'circuit_open' | 'never';
     };
@@ -31311,6 +31533,362 @@ export interface components {
       /** @description Habilitado y encendido por la empresa */
       effective: boolean;
       status: components['schemas']['ModuleStatusDto'];
+    };
+    PlatformTemplateDto: {
+      /** Format: uuid */
+      templateId: string;
+      /** @enum {string} */
+      kind: 'catalog' | 'coverage_zones' | 'process_params';
+      name: string;
+      region: string | null;
+      /**
+       * @description Sube con cada modificación
+       * @example 1
+       */
+      version: number;
+      /**
+       * @description Cuántos productos, zonas o procesos trae
+       * @example 3
+       */
+      itemCount: number;
+      payload: {
+        [key: string]: unknown;
+      };
+      isActive: boolean;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    PlatformTemplatesResponseDto: {
+      data: components['schemas']['PlatformTemplateDto'][];
+      total: number;
+      limit: number;
+      offset: number;
+    };
+    CreatePlatformTemplateDto: {
+      /** @enum {string} */
+      kind: 'catalog' | 'coverage_zones' | 'process_params';
+      /** @example Catálogo estándar */
+      name: string;
+      /**
+       * @description Ciudad o provincia para la que se armó (sólo orienta)
+       * @example Posadas, Misiones
+       */
+      region?: string | null;
+      /**
+       * @description Según `kind`. `catalog`: `{ items: [{ type, weight, price, container_price?, description? }] }` (1 a 50 productos, sin repetir `type`; las reglas del alta de una garrafa). `coverage_zones`: `{ zones: [{ name, polygon, label?, color? }] }` (1 a 30 zonas, sin repetir `name`; `polygon` es el anillo `[longitud, latitud]` del alta de una zona). `process_params`: `{ processes: { <proceso>: { <parámetro>: número } } }` con los procesos y rangos de `GET /module-config/processes`
+       * @example {
+       *       "items": [
+       *         {
+       *           "type": "Garrafa 10 kg",
+       *           "weight": 10,
+       *           "price": 15000
+       *         }
+       *       ]
+       *     }
+       */
+      payload: {
+        [key: string]: unknown;
+      };
+      /**
+       * @description Inactiva no se ofrece en el alta guiada
+       * @default true
+       */
+      isActive: boolean;
+    };
+    TemplatePreviewProductDto: {
+      /** @example Garrafa 10 kg */
+      type: string;
+      /** @example 10 */
+      weight: number;
+      /**
+       * @description Precio sugerido, con 2 decimales
+       * @example 15000.00
+       */
+      price: string;
+      /** @example 45000.00 */
+      containerPrice: string | null;
+      description: string | null;
+    };
+    TemplatePreviewZoneDto: {
+      /** @example Centro */
+      name: string;
+      label: string | null;
+      /** @example #FF7A00 */
+      color: string | null;
+      /** @description Anillo cerrado `[longitud, latitud]` */
+      polygon: number[][];
+    };
+    TemplatePreviewParamDto: {
+      /** @example cronHour */
+      key: string;
+      /** @example Hora de ejecución diaria (hora de Argentina) */
+      description: string;
+      /** @example h */
+      unit: string | null;
+      /** @example 4 */
+      value: number;
+      /**
+       * @description El valor por omisión del sistema
+       * @example 3
+       */
+      default: number;
+    };
+    TemplatePreviewProcessDto: {
+      /** @example fleet_planner */
+      process: string;
+      /** @example Planificador de flota */
+      title: string;
+      /** @description Sólo los parámetros que la plantilla cambia */
+      params: components['schemas']['TemplatePreviewParamDto'][];
+    };
+    PlatformTemplatePreviewDto: {
+      /** Format: uuid */
+      templateId: string;
+      /** @enum {string} */
+      kind: 'catalog' | 'coverage_zones' | 'process_params';
+      name: string;
+      version: number;
+      /** @description Productos (vacío si la plantilla no es de catálogo) */
+      products: components['schemas']['TemplatePreviewProductDto'][];
+      /** @description Zonas (vacío si la plantilla no es de zonas) */
+      zones: components['schemas']['TemplatePreviewZoneDto'][];
+      /** @description Procesos (vacío si la plantilla no es de parámetros) */
+      processes: components['schemas']['TemplatePreviewProcessDto'][];
+    };
+    UpdatePlatformTemplateDto: {
+      name?: string;
+      region?: string | null;
+      /** @description Según `kind`. `catalog`: `{ items: [{ type, weight, price, container_price?, description? }] }` (1 a 50 productos, sin repetir `type`; las reglas del alta de una garrafa). `coverage_zones`: `{ zones: [{ name, polygon, label?, color? }] }` (1 a 30 zonas, sin repetir `name`; `polygon` es el anillo `[longitud, latitud]` del alta de una zona). `process_params`: `{ processes: { <proceso>: { <parámetro>: número } } }` con los procesos y rangos de `GET /module-config/processes` */
+      payload?: {
+        [key: string]: unknown;
+      };
+      isActive?: boolean;
+    };
+    OnboardingCompanyDto: {
+      /** @example Gas del Sur */
+      name: string;
+      /** @example Gas del Sur SRL */
+      legalName?: string;
+      /**
+       * @description CUIT: se acepta con guiones o espacios y se guarda con los 11 dígitos
+       * @example 30712345678
+       */
+      taxId?: string;
+      /**
+       * @description Identificador de la empresa en las direcciones (`/d/<slug>/ingresar`): minúsculas, números y guiones. No se repite, ni con una empresa dada de baja
+       * @example gas-del-sur
+       */
+      slug: string;
+      /** @example contacto@gasdelsur.com */
+      email?: string;
+      /** @example +5493764000000 */
+      phone?: string;
+    };
+    OnboardingFirstAdminDto: {
+      /** @example Ana Pérez */
+      fullName: string;
+      /**
+       * @description Correo de su cuenta: ahí recibe el enlace para crear la contraseña. No puede tener ya una cuenta
+       * @example ana@gasdelsur.com
+       */
+      email: string;
+    };
+    OnboardingPlanDto: {
+      /**
+       * @description Código de un plan vigente (`GET /v3/platform/plans`)
+       * @example trial
+       */
+      code: string;
+      /**
+       * @description Días de prueba; sólo con el plan `trial`. Sin valor, los del plan
+       * @example 30
+       */
+      trialDays?: number;
+    };
+    OnboardingTemplatesDto: {
+      /**
+       * Format: uuid
+       * @description Plantilla de catálogo: crea sus productos con stock 0
+       */
+      catalog?: string;
+      /**
+       * Format: uuid
+       * @description Plantilla de zonas: crea sus zonas de cobertura sin recargo
+       */
+      coverageZones?: string;
+      /**
+       * Format: uuid
+       * @description Plantilla de parámetros de los procesos automáticos
+       */
+      processParams?: string;
+    };
+    CreateOnboardingDto: {
+      company: components['schemas']['OnboardingCompanyDto'];
+      firstAdmin: components['schemas']['OnboardingFirstAdminDto'];
+      plan: components['schemas']['OnboardingPlanDto'];
+      templates?: components['schemas']['OnboardingTemplatesDto'];
+      /**
+       * @description Módulos que se apartan del plan: `true` lo habilita aunque el plan no lo traiga, `false` lo deshabilita aunque lo traiga. Lo que coincide con el plan no deja excepción
+       * @example {
+       *       "document_reading": false
+       *     }
+       */
+      modules?: {
+        [key: string]: boolean;
+      };
+      /** @description Apariencia inicial; sin valor, la empresa nace con el tema por omisión */
+      theme?: components['schemas']['CompanyThemeDto'];
+    };
+    OnboardingAppliedTemplateDto: {
+      /** @example catalog */
+      kind: string;
+      /** Format: uuid */
+      templateId: string;
+      /** @example Catálogo estándar */
+      name: string;
+      /**
+       * @description La versión que se copió
+       * @example 2
+       */
+      version: number;
+      /**
+       * @description Cuántos productos, zonas o procesos se crearon
+       * @example 3
+       */
+      created: number;
+    };
+    OnboardingResultDto: {
+      /** Format: uuid */
+      onboardingId: string;
+      /** Format: uuid */
+      distributorId: string;
+      /** @example gas-del-sur */
+      slug: string;
+      /** Format: uuid */
+      adminUserId: string;
+      applied: components['schemas']['OnboardingAppliedTemplateDto'][];
+    };
+    ValidateOnboardingDto: {
+      company?: components['schemas']['OnboardingCompanyDto'];
+      firstAdmin?: components['schemas']['OnboardingFirstAdminDto'];
+      plan?: components['schemas']['OnboardingPlanDto'];
+      templates?: components['schemas']['OnboardingTemplatesDto'];
+      /**
+       * @description Módulos que se apartan del plan: `true` lo habilita aunque el plan no lo traiga, `false` lo deshabilita aunque lo traiga. Lo que coincide con el plan no deja excepción
+       * @example {
+       *       "document_reading": false
+       *     }
+       */
+      modules?: {
+        [key: string]: boolean;
+      };
+      /** @description Apariencia inicial; sin valor, la empresa nace con el tema por omisión */
+      theme?: components['schemas']['CompanyThemeDto'];
+    };
+    OnboardingConflictDto: {
+      /**
+       * @description Campo del cuerpo con el problema
+       * @example company.slug
+       */
+      field: string;
+      /**
+       * @description `DISTRIBUTOR_SLUG_TAKEN`, `EMAIL_ALREADY_REGISTERED`, `PLAN_NOT_FOUND`, `TRIAL_DAYS_NOT_ALLOWED`, `TEMPLATE_INVALID`, `MODULE_UNKNOWN` o `THEME_CONTRAST_INSUFFICIENT`
+       * @example DISTRIBUTOR_SLUG_TAKEN
+       */
+      code: string;
+      /** @example Ya hay una empresa con ese identificador */
+      message: string;
+    };
+    OnboardingValidationDto: {
+      /** @description true si no hay conflictos */
+      valid: boolean;
+      conflicts: components['schemas']['OnboardingConflictDto'][];
+    };
+    OnboardingPlanLimitsDto: {
+      /** @example 3 */
+      maxDrivers: number | null;
+      /** @example 2 */
+      maxAdmins: number | null;
+      /** @example 300 */
+      maxOrdersMonth: number | null;
+      /** @example 5 */
+      documentReadingUsdMonth: number | null;
+    };
+    OnboardingPlanOptionDto: {
+      /** @example trial */
+      code: string;
+      /** @example Prueba */
+      name: string;
+      /**
+       * @description Días de prueba por omisión; `null` si el plan no es de prueba (no admite `trialDays`)
+       * @example 30
+       */
+      trialDays: number | null;
+      /** @description Topes del plan; `null` es sin tope */
+      limits: components['schemas']['OnboardingPlanLimitsDto'];
+      /**
+       * @description Los módulos que trae el plan
+       * @example [
+       *       "chat",
+       *       "express"
+       *     ]
+       */
+      modules: string[];
+    };
+    OnboardingModuleOptionDto: {
+      /** @example chat */
+      key: string;
+      /** @example Chat con clientes */
+      label: string;
+    };
+    OnboardingOptionsDto: {
+      plans: components['schemas']['OnboardingPlanOptionDto'][];
+      modules: components['schemas']['OnboardingModuleOptionDto'][];
+    };
+    OnboardingActorDto: {
+      /** Format: uuid */
+      id: string;
+      /** @example Ana Plataforma */
+      name: string;
+    };
+    OnboardingHistoryItemDto: {
+      /** Format: uuid */
+      onboardingId: string;
+      /**
+       * @description `pending`: el alta está en curso (si quedó sin terminar, la limpieza programada la cierra como `failed`); `completed`: la empresa quedó creada; `failed`: no se creó nada
+       * @enum {string}
+       */
+      status: 'pending' | 'completed' | 'failed';
+      /**
+       * Format: uuid
+       * @description null en un alta fallida: no quedó ninguna empresa
+       */
+      distributorId: string | null;
+      /** @example Gas del Sur */
+      companyName: string;
+      /** @example gas-del-sur */
+      slug: string;
+      /** @example trial */
+      planCode: string;
+      /**
+       * @description Correo de la cuenta del primer administrador
+       * @example ana@gasdelsur.com
+       */
+      firstAdminEmail: string;
+      applied: components['schemas']['OnboardingAppliedTemplateDto'][];
+      /** @description Por qué falló (sólo en un alta fallida) */
+      error: string | null;
+      createdBy: components['schemas']['OnboardingActorDto'];
+      /** Format: date-time */
+      createdAt: string;
+    };
+    OnboardingHistoryResponseDto: {
+      data: components['schemas']['OnboardingHistoryItemDto'][];
+      total: number;
+      limit: number;
+      offset: number;
     };
     TraceLinkDto: {
       /**
@@ -42402,7 +42980,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description `SESSION_CACHE_UNAVAILABLE`: había otras sesiones que cerrar y la caché de sesiones no respondió; no se cerró ni se abrió nada. Se puede reintentar */
+      /** @description `SESSION_CACHE_UNAVAILABLE`: había otras sesiones que cerrar y la caché de sesiones no respondió; no se cerró ni se abrió nada. Se puede reintentar. `FIREBASE_LINK_UNAVAILABLE`: la cuenta se iba a vincular por su correo verificado y no se pudo confirmar que siga vigente (Redis no respondió); no se vinculó nada */
       503: {
         headers: {
           [name: string]: unknown;
@@ -50245,7 +50823,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`; el cuerpo trae `currentVersion`) */
+      /** @description Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`; el cuerpo trae `currentVersion`); la cuenta de acceso recién creada la borró la limpieza del alta guiada antes de guardarse (`FIREBASE_ACCOUNT_DELETED`, muy raro; no se guardó nada) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -50254,6 +50832,13 @@ export interface operations {
       };
       /** @description Demasiadas altas seguidas */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `FIREBASE_LINK_UNAVAILABLE`: no se pudo confirmar que la cuenta de acceso siga vigente (Redis no respondió); no se guardó nada. Se puede reintentar */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -50303,7 +50888,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description La cuenta de Google ya está registrada (`ALREADY_REGISTERED`); el correo ya tiene una cuenta, con contraseña o dada de baja (`EMAIL_ALREADY_REGISTERED`); teléfono ya en uso; versión de los legales que no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`) */
+      /** @description La cuenta de Google ya está registrada (`ALREADY_REGISTERED`); el correo ya tiene una cuenta, con contraseña o dada de baja (`EMAIL_ALREADY_REGISTERED`); teléfono ya en uso; versión de los legales que no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`); la cuenta de Google la borró la limpieza del alta guiada antes de guardarse (`FIREBASE_ACCOUNT_DELETED`, muy raro; no se guardó nada) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -50312,6 +50897,13 @@ export interface operations {
       };
       /** @description Demasiadas altas seguidas */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `FIREBASE_LINK_UNAVAILABLE`: no se pudo confirmar que la cuenta de acceso siga vigente (Redis no respondió); no se guardó nada. Se puede reintentar */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -59713,6 +60305,49 @@ export interface operations {
       };
     };
   };
+  ProcessRunController_resumen: {
+    parameters: {
+      query?: {
+        /** @description Sólo los procesos de esa empresa (sin las corridas globales de la plataforma) */
+        distributorId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProcessSummaryResponseDto'];
+        };
+      };
+      /** @description `distributorId` que no es un UUID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   ProcessRunController_listar: {
     parameters: {
       query?: {
@@ -59766,7 +60401,8 @@ export interface operations {
           | 'chat_inactivity_close'
           | 'chat_auto_assign'
           | 'user_session_expiry'
-          | 'email_outbox_process';
+          | 'email_outbox_process'
+          | 'onboarding_cleanup';
         status?: 'running' | 'ok' | 'partial' | 'failed' | 'skipped';
         /** @description Corridas que arrancaron desde este instante (ISO 8601; un día suelto es 00:00 UTC) */
         from?: string;
@@ -59805,6 +60441,155 @@ export interface operations {
       };
       /** @description Requiere rol: super_admin */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProcessRunController_listar: {
+    parameters: {
+      query?: {
+        /** @description Sólo los procesos de esa empresa (sin las corridas globales de la plataforma) */
+        distributorId?: string;
+        /** @description Un proceso */
+        process?:
+          | 'dispatch_tick'
+          | 'fleet_planner_daily'
+          | 'fleet_planner_expiry'
+          | 'vehicle_usage_feed'
+          | 'repurchase_anticipate'
+          | 'repurchase_expiry'
+          | 'route_batch_build'
+          | 'route_batch_expiry'
+          | 'cylinder_recovery'
+          | 'attendance_open_alert'
+          | 'receiver_retention'
+          | 'mp_pending_reconciliation'
+          | 'mp_cancelled_reconciliation'
+          | 'reservations_activate'
+          | 'reservations_expire_unpaid'
+          | 'orders_expire_mp_unpaid'
+          | 'payment_inbox_process'
+          | 'payment_inbox_purge'
+          | 's3_orphans_retry'
+          | 'driver_settlement_generate'
+          | 'driver_settlement_alert'
+          | 'driver_cash_alert'
+          | 'coverage_zone_expiry'
+          | 'fine_due_alerts'
+          | 'finance_reconciliation'
+          | 'mp_reconciliation_sync'
+          | 'fleet_alerts'
+          | 'stock_low_alert'
+          | 'stock_reconciliation'
+          | 'insurance_alerts'
+          | 'import_cleanup'
+          | 'process_run_watch'
+          | 'process_run_purge'
+          | 'document_reading'
+          | 'document_reading_proposals'
+          | 'route_planning_propose'
+          | 'route_planning_close_days'
+          | 'route_sheet_watch'
+          | 'route_service_time_learn'
+          | 'support_session_expiry'
+          | 'support_housekeeping'
+          | 'assistant_ai_sweep'
+          | 'chat_attachment_scan'
+          | 'chat_inactivity_close'
+          | 'chat_auto_assign'
+          | 'user_session_expiry'
+          | 'email_outbox_process'
+          | 'onboarding_cleanup';
+        status?: 'running' | 'ok' | 'partial' | 'failed' | 'skipped';
+        /** @description Corridas que arrancaron desde este instante (ISO 8601; un día suelto es 00:00 UTC) */
+        from?: string;
+        /** @description Corridas que arrancaron hasta este instante (ISO 8601) */
+        to?: string;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProcessRunListResponseDto'];
+        };
+      };
+      /** @description Filtro inválido: `distributorId` que no es un UUID, `process` o `status` fuera del enum, `from` o `to` que no son fecha ISO 8601, `from` posterior a `to`, `limit` fuera de 1 a 100 u `offset` negativo */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProcessRunController_detalle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        runId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProcessRunDetailResponseDto'];
+        };
+      };
+      /** @description `runId` que no es un UUID (`INVALID_ID`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No existe esa corrida o ya se depuró por antigüedad (`PROCESS_RUN_NOT_FOUND`) */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -59913,7 +60698,8 @@ export interface operations {
           | 'chat_inactivity_close'
           | 'chat_auto_assign'
           | 'user_session_expiry'
-          | 'email_outbox_process';
+          | 'email_outbox_process'
+          | 'onboarding_cleanup';
       };
       cookie?: never;
     };
@@ -60006,7 +60792,8 @@ export interface operations {
           | 'chat_inactivity_close'
           | 'chat_auto_assign'
           | 'user_session_expiry'
-          | 'email_outbox_process';
+          | 'email_outbox_process'
+          | 'onboarding_cleanup';
       };
       cookie?: never;
     };
@@ -60095,7 +60882,8 @@ export interface operations {
           | 'chat_inactivity_close'
           | 'chat_auto_assign'
           | 'user_session_expiry'
-          | 'email_outbox_process';
+          | 'email_outbox_process'
+          | 'onboarding_cleanup';
       };
       cookie?: never;
     };
@@ -60209,7 +60997,8 @@ export interface operations {
           | 'chat_inactivity_close'
           | 'chat_auto_assign'
           | 'user_session_expiry'
-          | 'email_outbox_process';
+          | 'email_outbox_process'
+          | 'onboarding_cleanup';
       };
       cookie?: never;
     };
@@ -60312,7 +61101,8 @@ export interface operations {
           | 'chat_inactivity_close'
           | 'chat_auto_assign'
           | 'user_session_expiry'
-          | 'email_outbox_process';
+          | 'email_outbox_process'
+          | 'onboarding_cleanup';
       };
       cookie?: never;
     };
@@ -60407,7 +61197,8 @@ export interface operations {
           | 'chat_inactivity_close'
           | 'chat_auto_assign'
           | 'user_session_expiry'
-          | 'email_outbox_process';
+          | 'email_outbox_process'
+          | 'onboarding_cleanup';
         /** @description Distributor UUID */
         distributorId: string;
       };
@@ -75747,6 +76538,552 @@ export interface operations {
       };
       /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformTemplatesController_listar: {
+    parameters: {
+      query?: {
+        kind?: 'catalog' | 'coverage_zones' | 'process_params';
+        /** @description Con `true` lista también las inactivas */
+        includeInactive?: boolean;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlatformTemplatesResponseDto'];
+        };
+      };
+      /** @description `kind` desconocido; `includeInactive` que no es `true` ni `false`; `limit` fuera de 1 a 100 u `offset` negativo o no entero */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformTemplatesController_crear: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreatePlatformTemplateDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlatformTemplateDto'];
+        };
+      };
+      /** @description Falta `kind`, `name` o `payload`; `name` o `region` con menos de 2 o más de 80 caracteres; un campo que no corresponde; o el `payload` no cumple las reglas de su tipo (`TEMPLATE_INVALID`, con un mensaje por campo: `payload.items[0].price: …`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Ya hay una plantilla vigente de ese tipo con ese nombre (`TEMPLATE_NAME_TAKEN`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformTemplatesController_obtener: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Template UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlatformTemplateDto'];
+        };
+      };
+      /** @description El identificador de la plantilla no es un UUID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La plantilla no existe o está dada de baja (`TEMPLATE_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformTemplatesController_darDeBaja: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Template UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Dada de baja */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El identificador de la plantilla no es un UUID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La plantilla no existe o está dada de baja (`TEMPLATE_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformTemplatesController_modificar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Template UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdatePlatformTemplateDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlatformTemplateDto'];
+        };
+      };
+      /** @description El identificador de la plantilla no es un UUID; cuerpo sin ningún dato; `name` o `region` fuera de largo; un campo que no corresponde (también `kind`); o el `payload` no cumple las reglas de su tipo (`TEMPLATE_INVALID`, con un mensaje por campo: `payload.items[0].price: …`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La plantilla no existe o está dada de baja (`TEMPLATE_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Ya hay otra plantilla vigente de ese tipo con ese nombre (`TEMPLATE_NAME_TAKEN`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformTemplatesController_vistaPrevia: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Template UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlatformTemplatePreviewDto'];
+        };
+      };
+      /** @description El identificador de la plantilla no es un UUID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La plantilla no existe o está dada de baja (`TEMPLATE_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OnboardingController_historial: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OnboardingHistoryResponseDto'];
+        };
+      };
+      /** @description `limit` fuera de 1 a 100 u `offset` negativo o no entero */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OnboardingController_crear: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description UUID v4 del intento. Repetirlo con el mismo cuerpo devuelve el mismo 201 sin crear otra empresa; un alta que falló se puede reintentar con la misma clave y el mismo cuerpo; con otro cuerpo es 409 `IDEMPOTENCY_KEY_REUSED` */
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateOnboardingDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OnboardingResultDto'];
+        };
+      };
+      /** @description Falta el encabezado (`IDEMPOTENCY_KEY_REQUIRED`) o no es un UUID v4 (`IDEMPOTENCY_KEY_INVALID`). Validación por campo: falta `company`, `firstAdmin` o `plan`; `company.name` de 2 a 120 caracteres; `company.slug` que no es minúsculas, números y guiones (2 a 60); `company.taxId` que no tiene 11 dígitos; correo con formato inválido; `firstAdmin.fullName` de 2 a 120 caracteres; `plan.trialDays` fuera de 1 a 365; `templates.*` que no es un UUID; `theme.primaryColor` o `theme.accentColor` que no es `#RRGGBB`; un campo que no corresponde. El plan no existe (`PLAN_NOT_FOUND`); días de prueba en un plan que no es de prueba (`TRIAL_DAYS_NOT_ALLOWED`); una plantilla que no existe, está inactiva, es de otro tipo o tiene contenido inválido (`TEMPLATE_INVALID`); un módulo que no existe o con un valor que no es booleano (`MODULE_UNKNOWN`); un color sin contraste suficiente (`THEME_CONTRAST_INSUFFICIENT`, con la medición y la sugerencia) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ThemeContrastErrorDto'];
+        };
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Ya hay una empresa con ese slug, vigente o dada de baja (`DISTRIBUTOR_SLUG_TAKEN`); el correo del primer administrador ya tiene una cuenta (`EMAIL_ALREADY_REGISTERED`); la clave ya se usó con otro cuerpo, aunque esa alta haya fallado (`IDEMPOTENCY_KEY_REUSED`); hay otro intento en curso con la misma clave, o uno que quedó sin terminar y todavía no cerró la limpieza programada (`IDEMPOTENCY_IN_PROGRESS`); la limpieza programada borró la cuenta del primer administrador antes de que el alta terminara (`FIREBASE_ACCOUNT_DELETED`). En todos los casos no se creó nada */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El servicio de cuentas (Firebase) no respondió, o no se pudo borrar la cuenta que dejó un intento fallido con la misma clave: no se creó nada y se puede reintentar con la misma clave (`FIREBASE_UNAVAILABLE`) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `FIREBASE_LINK_UNAVAILABLE`: no se pudo confirmar que la cuenta del primer administrador siga vigente (Redis no respondió); no se creó nada y se puede reintentar con la misma clave */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OnboardingController_validar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ValidateOnboardingDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OnboardingValidationDto'];
+        };
+      };
+      /** @description Validación por campo: falta `company`, `firstAdmin` o `plan`; `company.name` de 2 a 120 caracteres; `company.slug` que no es minúsculas, números y guiones (2 a 60); `company.taxId` que no tiene 11 dígitos; correo con formato inválido; `firstAdmin.fullName` de 2 a 120 caracteres; `plan.trialDays` fuera de 1 a 365; `templates.*` que no es un UUID; `theme.primaryColor` o `theme.accentColor` que no es `#RRGGBB`; un campo que no corresponde */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OnboardingController_opciones: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OnboardingOptionsDto'];
+        };
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  TrazasController_traza: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        traceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TraceResponseDto'];
+        };
+      };
+      /** @description `traceId` de más de 64 caracteres o con caracteres fuera de letras, números, `-` y `_` (`INVALID_TRACE_ID`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No hay nada registrado con esa traza o ya se depuró (`TRACE_NOT_FOUND`) */
+      404: {
         headers: {
           [name: string]: unknown;
         };

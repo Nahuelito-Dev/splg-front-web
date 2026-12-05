@@ -37,10 +37,12 @@ describe('menú por alcance', () => {
         '/platform/chats',
         '/platform/modules',
         '/platform/monitoring',
+        '/platform/onboarding',
         '/platform/scheduled-tasks',
         '/platform/service-usage',
         '/platform/support-metrics',
         '/platform/support-sessions',
+        '/platform/templates',
         '/platform/tickets',
         '/system',
         '/users',
@@ -60,9 +62,11 @@ describe('menú por alcance', () => {
   });
 
   it('el menú de plataforma va primero y en el orden del diseño', () => {
-    expect(visiblePaths(PLATFORM).slice(0, 12)).toEqual([
+    expect(visiblePaths(PLATFORM).slice(0, 14)).toEqual([
       '/home',
       '/distributors',
+      '/platform/onboarding',
+      '/platform/templates',
       '/platform/chats',
       '/platform/tickets',
       '/platform/support-metrics',

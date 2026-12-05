@@ -11998,7 +11998,7 @@
                         "description": "Demasiados pedidos"
                     },
                     "503": {
-                        "description": "`SESSION_CACHE_UNAVAILABLE`: había otras sesiones que cerrar y la caché de sesiones no respondió; no se cerró ni se abrió nada. Se puede reintentar"
+                        "description": "`SESSION_CACHE_UNAVAILABLE`: había otras sesiones que cerrar y la caché de sesiones no respondió; no se cerró ni se abrió nada. Se puede reintentar. `FIREBASE_LINK_UNAVAILABLE`: la cuenta se iba a vincular por su correo verificado y no se pudo confirmar que siga vigente (Redis no respondió); no se vinculó nada"
                     }
                 },
                 "security": [
@@ -21300,10 +21300,13 @@
                         "description": "Datos inválidos; no aceptó los términos (`TERMS_NOT_ACCEPTED`) o la privacidad (`PRIVACY_NOT_ACCEPTED`)"
                     },
                     "409": {
-                        "description": "Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`; el cuerpo trae `currentVersion`)"
+                        "description": "Email o teléfono ya en uso; la versión aceptada no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`; el cuerpo trae `currentVersion`); la cuenta de acceso recién creada la borró la limpieza del alta guiada antes de guardarse (`FIREBASE_ACCOUNT_DELETED`, muy raro; no se guardó nada)"
                     },
                     "429": {
                         "description": "Demasiadas altas seguidas"
+                    },
+                    "503": {
+                        "description": "`FIREBASE_LINK_UNAVAILABLE`: no se pudo confirmar que la cuenta de acceso siga vigente (Redis no respondió); no se guardó nada. Se puede reintentar"
                     }
                 },
                 "summary": "Registrarse como cliente aceptando términos y privacidad",
@@ -21349,10 +21352,13 @@
                         "description": "El token no es de Google (`GOOGLE_PROVIDER_REQUIRED`)"
                     },
                     "409": {
-                        "description": "La cuenta de Google ya está registrada (`ALREADY_REGISTERED`); el correo ya tiene una cuenta, con contraseña o dada de baja (`EMAIL_ALREADY_REGISTERED`); teléfono ya en uso; versión de los legales que no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`)"
+                        "description": "La cuenta de Google ya está registrada (`ALREADY_REGISTERED`); el correo ya tiene una cuenta, con contraseña o dada de baja (`EMAIL_ALREADY_REGISTERED`); teléfono ya en uso; versión de los legales que no es la vigente (`TERMS_VERSION_OUTDATED`, `PRIVACY_VERSION_OUTDATED`); la cuenta de Google la borró la limpieza del alta guiada antes de guardarse (`FIREBASE_ACCOUNT_DELETED`, muy raro; no se guardó nada)"
                     },
                     "429": {
                         "description": "Demasiadas altas seguidas"
+                    },
+                    "503": {
+                        "description": "`FIREBASE_LINK_UNAVAILABLE`: no se pudo confirmar que la cuenta de acceso siga vigente (Redis no respondió); no se guardó nada. Se puede reintentar"
                     }
                 },
                 "security": [
@@ -32195,6 +32201,54 @@
                 ]
             }
         },
+        "/api/v3/process-runs/summary": {
+            "get": {
+                "description": "Un renglón por proceso y empresa (y uno por cada proceso global de la plataforma) con su salud: `ok`, `partial`, `running`, `failed`, `late` (no arrancó en 1,5 veces su período), `stuck` (sigue corriendo pasado el máximo) o `never`. Con `distributorId`, sólo los de esa empresa. Sólo el administrador general: el admin de una empresa recibe 403.",
+                "operationId": "ProcessRunController_resumen",
+                "parameters": [
+                    {
+                        "name": "distributorId",
+                        "required": false,
+                        "in": "query",
+                        "description": "Sólo los procesos de esa empresa (sin las corridas globales de la plataforma)",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProcessSummaryResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "`distributorId` que no es un UUID"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Última corrida de cada proceso automático, por empresa",
+                "tags": [
+                    "Procesos automáticos · Monitoreo"
+                ]
+            }
+        },
         "/api/v2/process-runs": {
             "get": {
                 "description": "Las más nuevas primero, paginado. Filtros: `distributorId` (una empresa), `process`, `status` (p. ej. `failed` para las fallas), `from` y `to` (instantes ISO 8601 sobre el inicio de la corrida). Los atrasos (`late`) y las corridas trabadas salen del resumen. Sólo el administrador general.",
@@ -32264,7 +32318,171 @@
                                 "chat_inactivity_close",
                                 "chat_auto_assign",
                                 "user_session_expiry",
-                                "email_outbox_process"
+                                "email_outbox_process",
+                                "onboarding_cleanup"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "running",
+                                "ok",
+                                "partial",
+                                "failed",
+                                "skipped"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "required": false,
+                        "in": "query",
+                        "description": "Corridas que arrancaron desde este instante (ISO 8601; un día suelto es 00:00 UTC)",
+                        "schema": {
+                            "example": "2026-11-01",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "required": false,
+                        "in": "query",
+                        "description": "Corridas que arrancaron hasta este instante (ISO 8601)",
+                        "schema": {
+                            "example": "2026-11-03T23:59:59Z",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 20,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 0,
+                            "default": 0,
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProcessRunListResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Filtro inválido: `distributorId` que no es un UUID, `process` o `status` fuera del enum, `from` o `to` que no son fecha ISO 8601, `from` posterior a `to`, `limit` fuera de 1 a 100 u `offset` negativo"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Historial de corridas de todas las empresas",
+                "tags": [
+                    "Procesos automáticos · Monitoreo"
+                ]
+            }
+        },
+        "/api/v3/process-runs": {
+            "get": {
+                "description": "Las más nuevas primero, paginado. Filtros: `distributorId` (una empresa), `process`, `status` (p. ej. `failed` para las fallas), `from` y `to` (instantes ISO 8601 sobre el inicio de la corrida). Los atrasos (`late`) y las corridas trabadas salen del resumen. Sólo el administrador general.",
+                "operationId": "ProcessRunController_listar",
+                "parameters": [
+                    {
+                        "name": "distributorId",
+                        "required": false,
+                        "in": "query",
+                        "description": "Sólo los procesos de esa empresa (sin las corridas globales de la plataforma)",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "process",
+                        "required": false,
+                        "in": "query",
+                        "description": "Un proceso",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "dispatch_tick",
+                                "fleet_planner_daily",
+                                "fleet_planner_expiry",
+                                "vehicle_usage_feed",
+                                "repurchase_anticipate",
+                                "repurchase_expiry",
+                                "route_batch_build",
+                                "route_batch_expiry",
+                                "cylinder_recovery",
+                                "attendance_open_alert",
+                                "receiver_retention",
+                                "mp_pending_reconciliation",
+                                "mp_cancelled_reconciliation",
+                                "reservations_activate",
+                                "reservations_expire_unpaid",
+                                "orders_expire_mp_unpaid",
+                                "payment_inbox_process",
+                                "payment_inbox_purge",
+                                "s3_orphans_retry",
+                                "driver_settlement_generate",
+                                "driver_settlement_alert",
+                                "driver_cash_alert",
+                                "coverage_zone_expiry",
+                                "fine_due_alerts",
+                                "finance_reconciliation",
+                                "mp_reconciliation_sync",
+                                "fleet_alerts",
+                                "stock_low_alert",
+                                "stock_reconciliation",
+                                "insurance_alerts",
+                                "import_cleanup",
+                                "process_run_watch",
+                                "process_run_purge",
+                                "document_reading",
+                                "document_reading_proposals",
+                                "route_planning_propose",
+                                "route_planning_close_days",
+                                "route_sheet_watch",
+                                "route_service_time_learn",
+                                "support_session_expiry",
+                                "support_housekeeping",
+                                "assistant_ai_sweep",
+                                "chat_attachment_scan",
+                                "chat_inactivity_close",
+                                "chat_auto_assign",
+                                "user_session_expiry",
+                                "email_outbox_process",
+                                "onboarding_cleanup"
                             ]
                         }
                     },
@@ -32406,6 +32624,55 @@
                 ]
             }
         },
+        "/api/v3/process-runs/{runId}": {
+            "get": {
+                "description": "Tiempos, disparo y quién la pidió, instancia, contadores, resumen por empresa (`companies`), error saneado con su huella (`errorFingerprint`), la traza (`traceId`, para abrir `GET /v2/platform/traces/{traceId}`) y los avisos de la bandeja que salieron de esa misma traza. Sólo el administrador general.",
+                "operationId": "ProcessRunController_detalle",
+                "parameters": [
+                    {
+                        "name": "runId",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProcessRunDetailResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "`runId` que no es un UUID (`INVALID_ID`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "No existe esa corrida o ya se depuró por antigüedad (`PROCESS_RUN_NOT_FOUND`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Detalle de una corrida",
+                "tags": [
+                    "Procesos automáticos · Monitoreo"
+                ]
+            }
+        },
         "/api/v3/platform/processes/{process}": {
             "get": {
                 "description": "Datos del catálogo (título, módulo, período, si se puede correr a mano y pausar), salud de la corrida global, la pausa vigente, cuántas empresas están en pausa o con el cortacircuito abierto, SLO de 7 y 30 días (éxito, puntualidad y margen de fallas), la serie diaria de 30 días (corridas por estado, p95 y máximo de duración) y las últimas 20 corridas.",
@@ -32463,7 +32730,8 @@
                                 "chat_inactivity_close",
                                 "chat_auto_assign",
                                 "user_session_expiry",
-                                "email_outbox_process"
+                                "email_outbox_process",
+                                "onboarding_cleanup"
                             ],
                             "type": "string"
                         }
@@ -32558,7 +32826,8 @@
                                 "chat_inactivity_close",
                                 "chat_auto_assign",
                                 "user_session_expiry",
-                                "email_outbox_process"
+                                "email_outbox_process",
+                                "onboarding_cleanup"
                             ],
                             "type": "string"
                         }
@@ -32691,7 +32960,8 @@
                                 "chat_inactivity_close",
                                 "chat_auto_assign",
                                 "user_session_expiry",
-                                "email_outbox_process"
+                                "email_outbox_process",
+                                "onboarding_cleanup"
                             ],
                             "type": "string"
                         }
@@ -32805,7 +33075,8 @@
                                 "chat_inactivity_close",
                                 "chat_auto_assign",
                                 "user_session_expiry",
-                                "email_outbox_process"
+                                "email_outbox_process",
+                                "onboarding_cleanup"
                             ],
                             "type": "string"
                         }
@@ -32911,7 +33182,8 @@
                                 "chat_inactivity_close",
                                 "chat_auto_assign",
                                 "user_session_expiry",
-                                "email_outbox_process"
+                                "email_outbox_process",
+                                "onboarding_cleanup"
                             ],
                             "type": "string"
                         }
@@ -33012,7 +33284,8 @@
                                 "chat_inactivity_close",
                                 "chat_auto_assign",
                                 "user_session_expiry",
-                                "email_outbox_process"
+                                "email_outbox_process",
+                                "onboarding_cleanup"
                             ],
                             "type": "string"
                         }
@@ -50463,7 +50736,608 @@
                 ]
             }
         },
+        "/api/v3/platform/templates": {
+            "get": {
+                "description": "Por tipo y nombre. Sin `includeInactive`, sólo las activas (las que ofrece el alta). Las dadas de baja no aparecen.",
+                "operationId": "PlatformTemplatesController_listar",
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "catalog",
+                                "coverage_zones",
+                                "process_params"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "includeInactive",
+                        "required": false,
+                        "in": "query",
+                        "description": "Con `true` lista también las inactivas",
+                        "schema": {
+                            "default": false,
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 20,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 0,
+                            "default": 0,
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlatformTemplatesResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "`kind` desconocido; `includeInactive` que no es `true` ni `false`; `limit` fuera de 1 a 100 u `offset` negativo o no entero"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Plantillas del alta guiada",
+                "tags": [
+                    "Platform"
+                ],
+                "x-permission": "plataforma.empresas.ver"
+            },
+            "post": {
+                "description": "El contenido se valida con las reglas del recurso que el alta va a crear (garrafa, zona o parámetros del proceso). Nace en la versión 1.",
+                "operationId": "PlatformTemplatesController_crear",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreatePlatformTemplateDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlatformTemplateDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Falta `kind`, `name` o `payload`; `name` o `region` con menos de 2 o más de 80 caracteres; un campo que no corresponde; o el `payload` no cumple las reglas de su tipo (`TEMPLATE_INVALID`, con un mensaje por campo: `payload.items[0].price: …`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "409": {
+                        "description": "Ya hay una plantilla vigente de ese tipo con ese nombre (`TEMPLATE_NAME_TAKEN`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Crear una plantilla",
+                "tags": [
+                    "Platform"
+                ],
+                "x-permission": "plataforma.plantillas.gestionar"
+            }
+        },
+        "/api/v3/platform/templates/{id}": {
+            "get": {
+                "operationId": "PlatformTemplatesController_obtener",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Template UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlatformTemplateDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El identificador de la plantilla no es un UUID"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "La plantilla no existe o está dada de baja (`TEMPLATE_NOT_FOUND`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Una plantilla, con su contenido",
+                "tags": [
+                    "Platform"
+                ],
+                "x-permission": "plataforma.empresas.ver"
+            },
+            "patch": {
+                "description": "Cambia lo que viene y sube `version`. No cambia a ninguna empresa: lo que el alta copió es de cada una. `kind` no se cambia.",
+                "operationId": "PlatformTemplatesController_modificar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Template UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdatePlatformTemplateDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlatformTemplateDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El identificador de la plantilla no es un UUID; cuerpo sin ningún dato; `name` o `region` fuera de largo; un campo que no corresponde (también `kind`); o el `payload` no cumple las reglas de su tipo (`TEMPLATE_INVALID`, con un mensaje por campo: `payload.items[0].price: …`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "La plantilla no existe o está dada de baja (`TEMPLATE_NOT_FOUND`)"
+                    },
+                    "409": {
+                        "description": "Ya hay otra plantilla vigente de ese tipo con ese nombre (`TEMPLATE_NAME_TAKEN`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Modificar una plantilla",
+                "tags": [
+                    "Platform"
+                ],
+                "x-permission": "plataforma.plantillas.gestionar"
+            },
+            "delete": {
+                "description": "Baja lógica: deja de listarse y de ofrecerse en el alta. Las empresas que se dieron de alta con ella no cambian y su registro del alta la sigue nombrando.",
+                "operationId": "PlatformTemplatesController_darDeBaja",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Template UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Dada de baja"
+                    },
+                    "400": {
+                        "description": "El identificador de la plantilla no es un UUID"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "La plantilla no existe o está dada de baja (`TEMPLATE_NOT_FOUND`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Dar de baja una plantilla",
+                "tags": [
+                    "Platform"
+                ],
+                "x-permission": "plataforma.plantillas.gestionar"
+            }
+        },
+        "/api/v3/platform/templates/{id}/preview": {
+            "get": {
+                "description": "Lo que el alta crearía: productos con su precio sugerido, zonas con su polígono o los parámetros que cambia de cada proceso (con el valor por omisión al lado).",
+                "operationId": "PlatformTemplatesController_vistaPrevia",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Template UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlatformTemplatePreviewDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El identificador de la plantilla no es un UUID"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "La plantilla no existe o está dada de baja (`TEMPLATE_NOT_FOUND`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Vista previa de una plantilla",
+                "tags": [
+                    "Platform"
+                ],
+                "x-permission": "plataforma.empresas.ver"
+            }
+        },
+        "/api/v3/platform/onboarding": {
+            "post": {
+                "description": "Todo o nada, en una transacción: la empresa con su suscripción al plan (en prueba si el plan es `trial`), sus datos base (caja central, depósito, puestos y planes de flota), el primer administrador con su legajo, la copia de las plantillas elegidas (productos con stock 0, zonas sin recargo, parámetros de procesos), las excepciones de módulo y el tema. La cuenta del primer administrador se crea sin contraseña: recibe un correo con el enlace para crearla y entra por `/d/<slug>/ingresar`. Si algo falla no queda nada, tampoco la cuenta. Lo copiado de una plantilla es de la empresa: cambiarlo no toca la plantilla ni a otras empresas.",
+                "operationId": "OnboardingController_crear",
+                "parameters": [
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "description": "UUID v4 del intento. Repetirlo con el mismo cuerpo devuelve el mismo 201 sin crear otra empresa; un alta que falló se puede reintentar con la misma clave y el mismo cuerpo; con otro cuerpo es 409 `IDEMPOTENCY_KEY_REUSED`",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateOnboardingDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OnboardingResultDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Falta el encabezado (`IDEMPOTENCY_KEY_REQUIRED`) o no es un UUID v4 (`IDEMPOTENCY_KEY_INVALID`). Validación por campo: falta `company`, `firstAdmin` o `plan`; `company.name` de 2 a 120 caracteres; `company.slug` que no es minúsculas, números y guiones (2 a 60); `company.taxId` que no tiene 11 dígitos; correo con formato inválido; `firstAdmin.fullName` de 2 a 120 caracteres; `plan.trialDays` fuera de 1 a 365; `templates.*` que no es un UUID; `theme.primaryColor` o `theme.accentColor` que no es `#RRGGBB`; un campo que no corresponde. El plan no existe (`PLAN_NOT_FOUND`); días de prueba en un plan que no es de prueba (`TRIAL_DAYS_NOT_ALLOWED`); una plantilla que no existe, está inactiva, es de otro tipo o tiene contenido inválido (`TEMPLATE_INVALID`); un módulo que no existe o con un valor que no es booleano (`MODULE_UNKNOWN`); un color sin contraste suficiente (`THEME_CONTRAST_INSUFFICIENT`, con la medición y la sugerencia)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ThemeContrastErrorDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "409": {
+                        "description": "Ya hay una empresa con ese slug, vigente o dada de baja (`DISTRIBUTOR_SLUG_TAKEN`); el correo del primer administrador ya tiene una cuenta (`EMAIL_ALREADY_REGISTERED`); la clave ya se usó con otro cuerpo, aunque esa alta haya fallado (`IDEMPOTENCY_KEY_REUSED`); hay otro intento en curso con la misma clave, o uno que quedó sin terminar y todavía no cerró la limpieza programada (`IDEMPOTENCY_IN_PROGRESS`); la limpieza programada borró la cuenta del primer administrador antes de que el alta terminara (`FIREBASE_ACCOUNT_DELETED`). En todos los casos no se creó nada"
+                    },
+                    "502": {
+                        "description": "El servicio de cuentas (Firebase) no respondió, o no se pudo borrar la cuenta que dejó un intento fallido con la misma clave: no se creó nada y se puede reintentar con la misma clave (`FIREBASE_UNAVAILABLE`)"
+                    },
+                    "503": {
+                        "description": "`FIREBASE_LINK_UNAVAILABLE`: no se pudo confirmar que la cuenta del primer administrador siga vigente (Redis no respondió); no se creó nada y se puede reintentar con la misma clave"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Dar de alta una empresa (alta guiada)",
+                "tags": [
+                    "Platform"
+                ],
+                "x-permission": "plataforma.alta.gestionar"
+            },
+            "get": {
+                "description": "De la más nueva a la más vieja, completas y fallidas: empresa, plan, correo del primer administrador, plantillas copiadas (con su versión), quién la hizo y, si falló, por qué.",
+                "operationId": "OnboardingController_historial",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 20,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 0,
+                            "default": 0,
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OnboardingHistoryResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "`limit` fuera de 1 a 100 u `offset` negativo o no entero"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Historial de altas guiadas",
+                "tags": [
+                    "Platform"
+                ],
+                "x-permission": "plataforma.empresas.ver"
+            }
+        },
+        "/api/v3/platform/onboarding/validate": {
+            "post": {
+                "description": "El mismo cuerpo del alta, con todas las secciones opcionales: valida lo que venga y devuelve los conflictos por campo (slug o correo tomados, plan, plantillas, módulos, contraste del tema). El asistente lo llama al pasar de paso. No crea ni reserva nada: el alta vuelve a controlar todo.",
+                "operationId": "OnboardingController_validar",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ValidateOnboardingDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OnboardingValidationDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validación por campo: falta `company`, `firstAdmin` o `plan`; `company.name` de 2 a 120 caracteres; `company.slug` que no es minúsculas, números y guiones (2 a 60); `company.taxId` que no tiene 11 dígitos; correo con formato inválido; `firstAdmin.fullName` de 2 a 120 caracteres; `plan.trialDays` fuera de 1 a 365; `templates.*` que no es un UUID; `theme.primaryColor` o `theme.accentColor` que no es `#RRGGBB`; un campo que no corresponde"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Validar un alta sin crear nada",
+                "tags": [
+                    "Platform"
+                ],
+                "x-permission": "plataforma.alta.gestionar"
+            }
+        },
+        "/api/v3/platform/onboarding/options": {
+            "get": {
+                "description": "Lo que el asistente ofrece para elegir: los planes vigentes (con sus días de prueba, topes y módulos) y el catálogo de módulos con su nombre. Las plantillas se listan con `GET /v3/platform/templates`.",
+                "operationId": "OnboardingController_opciones",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OnboardingOptionsDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Opciones del alta guiada",
+                "tags": [
+                    "Platform"
+                ],
+                "x-permission": "plataforma.alta.gestionar"
+            }
+        },
         "/api/v2/platform/traces/{traceId}": {
+            "get": {
+                "description": "Todo lo que quedó con ese `traceId` (el `X-Request-Id` que devuelve cada respuesta, el de un webhook o el `traceId` de una corrida): asientos de auditoría de las escrituras, corridas de procesos automáticos y avisos de la bandeja, lo más viejo primero. Sin datos personales ni el detalle de los cambios. Sólo el administrador general.",
+                "operationId": "TrazasController_traza",
+                "parameters": [
+                    {
+                        "name": "traceId",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TraceResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "`traceId` de más de 64 caracteres o con caracteres fuera de letras, números, `-` y `_` (`INVALID_TRACE_ID`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "No hay nada registrado con esa traza o ya se depuró (`TRACE_NOT_FOUND`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Línea de tiempo de una traza",
+                "tags": [
+                    "Plataforma · Monitoreo"
+                ]
+            }
+        },
+        "/api/v3/platform/traces/{traceId}": {
             "get": {
                 "description": "Todo lo que quedó con ese `traceId` (el `X-Request-Id` que devuelve cada respuesta, el de un webhook o el `traceId` de una corrida): asientos de auditoría de las escrituras, corridas de procesos automáticos y avisos de la bandeja, lo más viejo primero. Sin datos personales ni el detalle de los cambios. Sólo el administrador general.",
                 "operationId": "TrazasController_traza",
@@ -77743,7 +78617,8 @@
                             "chat_inactivity_close",
                             "chat_auto_assign",
                             "user_session_expiry",
-                            "email_outbox_process"
+                            "email_outbox_process",
+                            "onboarding_cleanup"
                         ]
                     },
                     "title": {
@@ -77871,7 +78746,8 @@
                             "chat_inactivity_close",
                             "chat_auto_assign",
                             "user_session_expiry",
-                            "email_outbox_process"
+                            "email_outbox_process",
+                            "onboarding_cleanup"
                         ]
                     },
                     "title": {
@@ -78075,7 +78951,8 @@
                             "chat_inactivity_close",
                             "chat_auto_assign",
                             "user_session_expiry",
-                            "email_outbox_process"
+                            "email_outbox_process",
+                            "onboarding_cleanup"
                         ]
                     },
                     "title": {
@@ -78270,7 +79147,8 @@
                             "chat_inactivity_close",
                             "chat_auto_assign",
                             "user_session_expiry",
-                            "email_outbox_process"
+                            "email_outbox_process",
+                            "onboarding_cleanup"
                         ]
                     },
                     "distributorId": {
@@ -78483,7 +79361,8 @@
                             "chat_inactivity_close",
                             "chat_auto_assign",
                             "user_session_expiry",
-                            "email_outbox_process"
+                            "email_outbox_process",
+                            "onboarding_cleanup"
                         ]
                     },
                     "title": {
@@ -93287,7 +94166,8 @@
                             "chat_inactivity_close",
                             "chat_auto_assign",
                             "user_session_expiry",
-                            "email_outbox_process"
+                            "email_outbox_process",
+                            "onboarding_cleanup"
                         ]
                     },
                     "title": {
@@ -93586,7 +94466,8 @@
                             "chat_inactivity_close",
                             "chat_auto_assign",
                             "user_session_expiry",
-                            "email_outbox_process"
+                            "email_outbox_process",
+                            "onboarding_cleanup"
                         ]
                     },
                     "title": {
@@ -94435,7 +95316,8 @@
                             "chat_inactivity_close",
                             "chat_auto_assign",
                             "user_session_expiry",
-                            "email_outbox_process"
+                            "email_outbox_process",
+                            "onboarding_cleanup"
                         ]
                     },
                     "title": {
@@ -94636,7 +95518,8 @@
                             "chat_inactivity_close",
                             "chat_auto_assign",
                             "user_session_expiry",
-                            "email_outbox_process"
+                            "email_outbox_process",
+                            "onboarding_cleanup"
                         ]
                     },
                     "health": {
@@ -94873,6 +95756,865 @@
                     "enabled",
                     "effective",
                     "status"
+                ]
+            },
+            "PlatformTemplateDto": {
+                "type": "object",
+                "properties": {
+                    "templateId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "catalog",
+                            "coverage_zones",
+                            "process_params"
+                        ]
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "region": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "version": {
+                        "type": "number",
+                        "example": 1,
+                        "description": "Sube con cada modificación"
+                    },
+                    "itemCount": {
+                        "type": "number",
+                        "example": 3,
+                        "description": "Cuántos productos, zonas o procesos trae"
+                    },
+                    "payload": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "isActive": {
+                        "type": "boolean"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "templateId",
+                    "kind",
+                    "name",
+                    "region",
+                    "version",
+                    "itemCount",
+                    "payload",
+                    "isActive",
+                    "createdAt",
+                    "updatedAt"
+                ]
+            },
+            "PlatformTemplatesResponseDto": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlatformTemplateDto"
+                        }
+                    },
+                    "total": {
+                        "type": "number"
+                    },
+                    "limit": {
+                        "type": "number"
+                    },
+                    "offset": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "data",
+                    "total",
+                    "limit",
+                    "offset"
+                ]
+            },
+            "CreatePlatformTemplateDto": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "catalog",
+                            "coverage_zones",
+                            "process_params"
+                        ]
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 80,
+                        "example": "Catálogo estándar"
+                    },
+                    "region": {
+                        "type": "string",
+                        "nullable": true,
+                        "minLength": 2,
+                        "maxLength": 80,
+                        "description": "Ciudad o provincia para la que se armó (sólo orienta)",
+                        "example": "Posadas, Misiones"
+                    },
+                    "payload": {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "description": "Según `kind`. `catalog`: `{ items: [{ type, weight, price, container_price?, description? }] }` (1 a 50 productos, sin repetir `type`; las reglas del alta de una garrafa). `coverage_zones`: `{ zones: [{ name, polygon, label?, color? }] }` (1 a 30 zonas, sin repetir `name`; `polygon` es el anillo `[longitud, latitud]` del alta de una zona). `process_params`: `{ processes: { <proceso>: { <parámetro>: número } } }` con los procesos y rangos de `GET /module-config/processes`",
+                        "example": {
+                            "items": [
+                                {
+                                    "type": "Garrafa 10 kg",
+                                    "weight": 10,
+                                    "price": 15000
+                                }
+                            ]
+                        }
+                    },
+                    "isActive": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Inactiva no se ofrece en el alta guiada"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "name",
+                    "payload"
+                ]
+            },
+            "TemplatePreviewProductDto": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "example": "Garrafa 10 kg"
+                    },
+                    "weight": {
+                        "type": "number",
+                        "example": 10
+                    },
+                    "price": {
+                        "type": "string",
+                        "example": "15000.00",
+                        "description": "Precio sugerido, con 2 decimales"
+                    },
+                    "containerPrice": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "45000.00"
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "type",
+                    "weight",
+                    "price",
+                    "containerPrice",
+                    "description"
+                ]
+            },
+            "TemplatePreviewZoneDto": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "Centro"
+                    },
+                    "label": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "color": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "#FF7A00"
+                    },
+                    "polygon": {
+                        "type": "array",
+                        "description": "Anillo cerrado `[longitud, latitud]`",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "number"
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "name",
+                    "label",
+                    "color",
+                    "polygon"
+                ]
+            },
+            "TemplatePreviewParamDto": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "example": "cronHour"
+                    },
+                    "description": {
+                        "type": "string",
+                        "example": "Hora de ejecución diaria (hora de Argentina)"
+                    },
+                    "unit": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "h"
+                    },
+                    "value": {
+                        "type": "number",
+                        "example": 4
+                    },
+                    "default": {
+                        "type": "number",
+                        "example": 3,
+                        "description": "El valor por omisión del sistema"
+                    }
+                },
+                "required": [
+                    "key",
+                    "description",
+                    "unit",
+                    "value",
+                    "default"
+                ]
+            },
+            "TemplatePreviewProcessDto": {
+                "type": "object",
+                "properties": {
+                    "process": {
+                        "type": "string",
+                        "example": "fleet_planner"
+                    },
+                    "title": {
+                        "type": "string",
+                        "example": "Planificador de flota"
+                    },
+                    "params": {
+                        "description": "Sólo los parámetros que la plantilla cambia",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TemplatePreviewParamDto"
+                        }
+                    }
+                },
+                "required": [
+                    "process",
+                    "title",
+                    "params"
+                ]
+            },
+            "PlatformTemplatePreviewDto": {
+                "type": "object",
+                "properties": {
+                    "templateId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "catalog",
+                            "coverage_zones",
+                            "process_params"
+                        ]
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "number"
+                    },
+                    "products": {
+                        "description": "Productos (vacío si la plantilla no es de catálogo)",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TemplatePreviewProductDto"
+                        }
+                    },
+                    "zones": {
+                        "description": "Zonas (vacío si la plantilla no es de zonas)",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TemplatePreviewZoneDto"
+                        }
+                    },
+                    "processes": {
+                        "description": "Procesos (vacío si la plantilla no es de parámetros)",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TemplatePreviewProcessDto"
+                        }
+                    }
+                },
+                "required": [
+                    "templateId",
+                    "kind",
+                    "name",
+                    "version",
+                    "products",
+                    "zones",
+                    "processes"
+                ]
+            },
+            "UpdatePlatformTemplateDto": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 80
+                    },
+                    "region": {
+                        "type": "string",
+                        "nullable": true,
+                        "minLength": 2,
+                        "maxLength": 80
+                    },
+                    "payload": {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "description": "Según `kind`. `catalog`: `{ items: [{ type, weight, price, container_price?, description? }] }` (1 a 50 productos, sin repetir `type`; las reglas del alta de una garrafa). `coverage_zones`: `{ zones: [{ name, polygon, label?, color? }] }` (1 a 30 zonas, sin repetir `name`; `polygon` es el anillo `[longitud, latitud]` del alta de una zona). `process_params`: `{ processes: { <proceso>: { <parámetro>: número } } }` con los procesos y rangos de `GET /module-config/processes`"
+                    },
+                    "isActive": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "OnboardingCompanyDto": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "Gas del Sur",
+                        "minLength": 2,
+                        "maxLength": 120
+                    },
+                    "legalName": {
+                        "type": "string",
+                        "example": "Gas del Sur SRL",
+                        "maxLength": 160
+                    },
+                    "taxId": {
+                        "type": "string",
+                        "example": "30712345678",
+                        "description": "CUIT: se acepta con guiones o espacios y se guarda con los 11 dígitos"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "example": "gas-del-sur",
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                        "minLength": 2,
+                        "maxLength": 60,
+                        "description": "Identificador de la empresa en las direcciones (`/d/<slug>/ingresar`): minúsculas, números y guiones. No se repite, ni con una empresa dada de baja"
+                    },
+                    "email": {
+                        "type": "string",
+                        "example": "contacto@gasdelsur.com"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "example": "+5493764000000",
+                        "maxLength": 30
+                    }
+                },
+                "required": [
+                    "name",
+                    "slug"
+                ]
+            },
+            "OnboardingFirstAdminDto": {
+                "type": "object",
+                "properties": {
+                    "fullName": {
+                        "type": "string",
+                        "example": "Ana Pérez",
+                        "minLength": 2,
+                        "maxLength": 120
+                    },
+                    "email": {
+                        "type": "string",
+                        "example": "ana@gasdelsur.com",
+                        "description": "Correo de su cuenta: ahí recibe el enlace para crear la contraseña. No puede tener ya una cuenta"
+                    }
+                },
+                "required": [
+                    "fullName",
+                    "email"
+                ]
+            },
+            "OnboardingPlanDto": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "example": "trial",
+                        "description": "Código de un plan vigente (`GET /v3/platform/plans`)"
+                    },
+                    "trialDays": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 365,
+                        "description": "Días de prueba; sólo con el plan `trial`. Sin valor, los del plan",
+                        "example": 30
+                    }
+                },
+                "required": [
+                    "code"
+                ]
+            },
+            "OnboardingTemplatesDto": {
+                "type": "object",
+                "properties": {
+                    "catalog": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Plantilla de catálogo: crea sus productos con stock 0"
+                    },
+                    "coverageZones": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Plantilla de zonas: crea sus zonas de cobertura sin recargo"
+                    },
+                    "processParams": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Plantilla de parámetros de los procesos automáticos"
+                    }
+                }
+            },
+            "CreateOnboardingDto": {
+                "type": "object",
+                "properties": {
+                    "company": {
+                        "$ref": "#/components/schemas/OnboardingCompanyDto"
+                    },
+                    "firstAdmin": {
+                        "$ref": "#/components/schemas/OnboardingFirstAdminDto"
+                    },
+                    "plan": {
+                        "$ref": "#/components/schemas/OnboardingPlanDto"
+                    },
+                    "templates": {
+                        "$ref": "#/components/schemas/OnboardingTemplatesDto"
+                    },
+                    "modules": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "boolean"
+                        },
+                        "description": "Módulos que se apartan del plan: `true` lo habilita aunque el plan no lo traiga, `false` lo deshabilita aunque lo traiga. Lo que coincide con el plan no deja excepción",
+                        "example": {
+                            "document_reading": false
+                        }
+                    },
+                    "theme": {
+                        "description": "Apariencia inicial; sin valor, la empresa nace con el tema por omisión",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CompanyThemeDto"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "company",
+                    "firstAdmin",
+                    "plan"
+                ]
+            },
+            "OnboardingAppliedTemplateDto": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "example": "catalog"
+                    },
+                    "templateId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Catálogo estándar"
+                    },
+                    "version": {
+                        "type": "number",
+                        "example": 2,
+                        "description": "La versión que se copió"
+                    },
+                    "created": {
+                        "type": "number",
+                        "example": 3,
+                        "description": "Cuántos productos, zonas o procesos se crearon"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "templateId",
+                    "name",
+                    "version",
+                    "created"
+                ]
+            },
+            "OnboardingResultDto": {
+                "type": "object",
+                "properties": {
+                    "onboardingId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "distributorId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "example": "gas-del-sur"
+                    },
+                    "adminUserId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "applied": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OnboardingAppliedTemplateDto"
+                        }
+                    }
+                },
+                "required": [
+                    "onboardingId",
+                    "distributorId",
+                    "slug",
+                    "adminUserId",
+                    "applied"
+                ]
+            },
+            "ValidateOnboardingDto": {
+                "type": "object",
+                "properties": {
+                    "company": {
+                        "$ref": "#/components/schemas/OnboardingCompanyDto"
+                    },
+                    "firstAdmin": {
+                        "$ref": "#/components/schemas/OnboardingFirstAdminDto"
+                    },
+                    "plan": {
+                        "$ref": "#/components/schemas/OnboardingPlanDto"
+                    },
+                    "templates": {
+                        "$ref": "#/components/schemas/OnboardingTemplatesDto"
+                    },
+                    "modules": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "boolean"
+                        },
+                        "description": "Módulos que se apartan del plan: `true` lo habilita aunque el plan no lo traiga, `false` lo deshabilita aunque lo traiga. Lo que coincide con el plan no deja excepción",
+                        "example": {
+                            "document_reading": false
+                        }
+                    },
+                    "theme": {
+                        "description": "Apariencia inicial; sin valor, la empresa nace con el tema por omisión",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CompanyThemeDto"
+                            }
+                        ]
+                    }
+                }
+            },
+            "OnboardingConflictDto": {
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string",
+                        "example": "company.slug",
+                        "description": "Campo del cuerpo con el problema"
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "DISTRIBUTOR_SLUG_TAKEN",
+                        "description": "`DISTRIBUTOR_SLUG_TAKEN`, `EMAIL_ALREADY_REGISTERED`, `PLAN_NOT_FOUND`, `TRIAL_DAYS_NOT_ALLOWED`, `TEMPLATE_INVALID`, `MODULE_UNKNOWN` o `THEME_CONTRAST_INSUFFICIENT`"
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Ya hay una empresa con ese identificador"
+                    }
+                },
+                "required": [
+                    "field",
+                    "code",
+                    "message"
+                ]
+            },
+            "OnboardingValidationDto": {
+                "type": "object",
+                "properties": {
+                    "valid": {
+                        "type": "boolean",
+                        "description": "true si no hay conflictos"
+                    },
+                    "conflicts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OnboardingConflictDto"
+                        }
+                    }
+                },
+                "required": [
+                    "valid",
+                    "conflicts"
+                ]
+            },
+            "OnboardingPlanLimitsDto": {
+                "type": "object",
+                "properties": {
+                    "maxDrivers": {
+                        "type": "number",
+                        "nullable": true,
+                        "example": 3
+                    },
+                    "maxAdmins": {
+                        "type": "number",
+                        "nullable": true,
+                        "example": 2
+                    },
+                    "maxOrdersMonth": {
+                        "type": "number",
+                        "nullable": true,
+                        "example": 300
+                    },
+                    "documentReadingUsdMonth": {
+                        "type": "number",
+                        "nullable": true,
+                        "example": 5
+                    }
+                },
+                "required": [
+                    "maxDrivers",
+                    "maxAdmins",
+                    "maxOrdersMonth",
+                    "documentReadingUsdMonth"
+                ]
+            },
+            "OnboardingPlanOptionDto": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "example": "trial"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Prueba"
+                    },
+                    "trialDays": {
+                        "type": "number",
+                        "nullable": true,
+                        "example": 30,
+                        "description": "Días de prueba por omisión; `null` si el plan no es de prueba (no admite `trialDays`)"
+                    },
+                    "limits": {
+                        "description": "Topes del plan; `null` es sin tope",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/OnboardingPlanLimitsDto"
+                            }
+                        ]
+                    },
+                    "modules": {
+                        "example": [
+                            "chat",
+                            "express"
+                        ],
+                        "description": "Los módulos que trae el plan",
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "name",
+                    "trialDays",
+                    "limits",
+                    "modules"
+                ]
+            },
+            "OnboardingModuleOptionDto": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "example": "chat"
+                    },
+                    "label": {
+                        "type": "string",
+                        "example": "Chat con clientes"
+                    }
+                },
+                "required": [
+                    "key",
+                    "label"
+                ]
+            },
+            "OnboardingOptionsDto": {
+                "type": "object",
+                "properties": {
+                    "plans": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OnboardingPlanOptionDto"
+                        }
+                    },
+                    "modules": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OnboardingModuleOptionDto"
+                        }
+                    }
+                },
+                "required": [
+                    "plans",
+                    "modules"
+                ]
+            },
+            "OnboardingActorDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Ana Plataforma"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ]
+            },
+            "OnboardingHistoryItemDto": {
+                "type": "object",
+                "properties": {
+                    "onboardingId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "completed",
+                            "failed"
+                        ],
+                        "description": "`pending`: el alta está en curso (si quedó sin terminar, la limpieza programada la cierra como `failed`); `completed`: la empresa quedó creada; `failed`: no se creó nada"
+                    },
+                    "distributorId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "null en un alta fallida: no quedó ninguna empresa"
+                    },
+                    "companyName": {
+                        "type": "string",
+                        "example": "Gas del Sur"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "example": "gas-del-sur"
+                    },
+                    "planCode": {
+                        "type": "string",
+                        "example": "trial"
+                    },
+                    "firstAdminEmail": {
+                        "type": "string",
+                        "example": "ana@gasdelsur.com",
+                        "description": "Correo de la cuenta del primer administrador"
+                    },
+                    "applied": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OnboardingAppliedTemplateDto"
+                        }
+                    },
+                    "error": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Por qué falló (sólo en un alta fallida)"
+                    },
+                    "createdBy": {
+                        "$ref": "#/components/schemas/OnboardingActorDto"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "onboardingId",
+                    "status",
+                    "distributorId",
+                    "companyName",
+                    "slug",
+                    "planCode",
+                    "firstAdminEmail",
+                    "applied",
+                    "error",
+                    "createdBy",
+                    "createdAt"
+                ]
+            },
+            "OnboardingHistoryResponseDto": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OnboardingHistoryItemDto"
+                        }
+                    },
+                    "total": {
+                        "type": "number"
+                    },
+                    "limit": {
+                        "type": "number"
+                    },
+                    "offset": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "data",
+                    "total",
+                    "limit",
+                    "offset"
                 ]
             },
             "TraceLinkDto": {
