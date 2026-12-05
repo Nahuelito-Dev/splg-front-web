@@ -1,6 +1,9 @@
+import { env } from '../../config/env';
 import { http, toPage, toQuery, type Page, type PageParams } from './httpClient';
 import { registerUser, type AccountFields } from './registration';
 import type { Delivery, DisponibilidadDelChofer, Message } from './types';
+
+const V3 = { baseURL: env.apiUrlV3 } as const;
 
 /** Los cuatro grupos administrativos en los que `GET /delivery` puede filtrar (`status`). */
 export type DeliveryStatusFilter = 'enabled' | 'disabled' | 'online' | 'unvalidated';
@@ -21,7 +24,7 @@ export const deliveryQuery = (search?: string, status?: DeliveryStatusFilter) =>
   status,
 });
 
-/** GET /delivery: la flota de choferes, paginada, con búsqueda y filtro por grupo administrativo. */
+/** GET /v3/delivery: la flota de choferes, paginada, con búsqueda y filtro por grupo administrativo. */
 export const listDeliveries = async (
   params: PageParams,
   search?: string,
@@ -29,31 +32,33 @@ export const listDeliveries = async (
 ): Promise<Page<Delivery>> =>
   toPage(
     await http.get<Delivery[]>('/delivery', {
+      ...V3,
       params: { ...toQuery(params), ...deliveryQuery(search, status) },
     }),
   );
 
-/** GET /delivery/active: los choferes en línea y listos (habilitados, validados y conectados en su app). */
+/** GET /v3/delivery/active: los choferes en línea y listos (habilitados, validados y conectados en su app). */
 export const listActiveDeliveries = async (params: PageParams, search?: string): Promise<Page<Delivery>> =>
   toPage(
     await http.get<Delivery[]>('/delivery/active', {
+      ...V3,
       params: { ...toQuery(params), term: search || undefined },
     }),
   );
 
-/** GET /delivery/:id */
+/** GET /v3/delivery/:id */
 export const getDelivery = async (id: string): Promise<Delivery> => {
-  const { data } = await http.get<Delivery>(`/delivery/${id}`);
+  const { data } = await http.get<Delivery>(`/delivery/${id}`, V3);
   return data;
 };
 
 /**
- * GET /delivery/user/:userId: resuelve el perfil de chofer a partir de la
+ * GET /v3/delivery/user/:userId: resuelve el perfil de chofer a partir de la
  * cuenta de usuario (CU-110). Lo usa la búsqueda rápida del listado y las
  * pantallas que llegan con un `user_id` desde otra parte del panel.
  */
 export const getDeliveryByUserId = async (userId: string): Promise<Delivery> => {
-  const { data } = await http.get<Delivery>(`/delivery/user/${userId}`);
+  const { data } = await http.get<Delivery>(`/delivery/user/${userId}`, V3);
   return data;
 };
 

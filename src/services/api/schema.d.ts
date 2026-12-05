@@ -479,6 +479,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/delivery': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get all deliveries with pagination (scopeado por distribuidora)
+     * @description `term` busca por nombre, email o teléfono del chofer, y por la patente de su vehículo. `status` filtra por uno de los cuatro grupos administrativos (`enabled`/`disabled`/`online`/`unvalidated`); con `limit=1` y sin mirar el array, `X-Total-Count` da el total de cada uno.
+     */
+    get: operations['DeliveryController_findAllV3'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/delivery/active': {
     parameters: {
       query?: never;
@@ -491,6 +511,26 @@ export interface paths {
      * @description "Activo" significa en línea y listo para recibir pedidos: habilitado + validado + conectado en su app (`isEnabled && validated && isAvailable`). `term` busca por nombre, email o teléfono del chofer, y por la patente de su vehículo.
      */
     get: operations['DeliveryController_findActive'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/delivery/active': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get all active deliveries
+     * @description "Activo" significa en línea y listo para recibir pedidos: habilitado + validado + conectado en su app (`isEnabled && validated && isAvailable`). `term` busca por nombre, email o teléfono del chofer, y por la patente de su vehículo.
+     */
+    get: operations['DeliveryController_findActiveV3'];
     put?: never;
     post?: never;
     delete?: never;
@@ -518,6 +558,23 @@ export interface paths {
     patch: operations['DeliveryController_update'];
     trace?: never;
   };
+  '/api/v3/delivery/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get delivery by ID */
+    get: operations['DeliveryController_findOneV3'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/delivery/user/{userId}': {
     parameters: {
       query?: never;
@@ -527,6 +584,23 @@ export interface paths {
     };
     /** Get delivery by user ID */
     get: operations['DeliveryController_findOneByUserId'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/delivery/user/{userId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get delivery by user ID */
+    get: operations['DeliveryController_findOneByUserIdV3'];
     put?: never;
     post?: never;
     delete?: never;
@@ -5337,7 +5411,7 @@ export interface paths {
     };
     /**
      * Get all orders with pagination
-     * @description Admite `term` (nombre/email/teléfono del cliente o los últimos caracteres del id del pedido), `status`, `paymentStatus`, rango `from`/`to` (fecha local, `to` inclusivo) y `awaitingAdmin=true` (pedidos que salieron de una hoja de ruta en la calle y esperan al admin).
+     * @description Admite `term` (nombre/email/teléfono del cliente o los últimos caracteres del id del pedido), `status` y rango `from`/`to` (fecha local, `to` inclusivo).
      */
     get: operations['OrderController_findAll'];
     put?: never;
@@ -5366,6 +5440,26 @@ export interface paths {
      * @description Mismo cuerpo que `POST /orders` (sólo `items` y `paymentMethod` son obligatorios). Devuelve el desglose que cobrará el alta: renglones con la promoción por volumen, `subtotal`, recargo de zona (con `addressId`; el admin además manda `customerId`), recargo por medio de pago (`paymentSurchargePercentage` % sobre subtotal + zona: parámetro de la distribuidora por medio de pago, por omisión 10 en `mercadopago` y 0 en `cash`; la transferencia ya no se acepta: 400 `PAYMENT_METHOD_NOT_ACCEPTED`), `deposit` (si `isReservation`), `total` y `balance` (`total - deposit`). El `total` es exactamente el del pedido que se crea con el mismo cuerpo. No escribe nada ni reserva stock; sí rechaza lo que el alta rechazaría (producto de otra distribuidora, sin stock, dirección fuera de cobertura). Cliente sin `X-Distributor`: distribuidora por defecto, igual que el alta. Con `orderId` cotiza la EDICIÓN de ese pedido (mismas reglas que `PATCH /orders/:id`): pedido ajeno o inexistente 404, no editable 409, stock por diferencia contra lo ya reservado, franja y fecha sólo si cambian.
      */
     post: operations['OrderController_quote'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/orders': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listado paginado de pedidos
+     * @description Admite `term` (nombre/email/teléfono del cliente o los últimos caracteres del id del pedido), `status`, `paymentStatus`, rango `from`/`to` (fecha local, `to` inclusivo) y `awaitingAdmin=true` (pedidos que salieron de una hoja de ruta en la calle, siguen pendientes y sin chofer, y esperan al admin).
+     */
+    get: operations['OrderController_listar'];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -6633,6 +6727,23 @@ export interface paths {
     get: operations['CoverageZoneController_findAll'];
     put?: never;
     /** Crear una zona de cobertura (polígono) de la distribuidora */
+    post: operations['CoverageZoneController_createV1'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/coverage-zones': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Crear una zona de cobertura (polígono) de la distribuidora */
     post: operations['CoverageZoneController_create'];
     delete?: never;
     options?: never;
@@ -6673,6 +6784,26 @@ export interface paths {
     post?: never;
     /** Eliminar una zona de cobertura (baja lógica) */
     delete: operations['CoverageZoneController_remove'];
+    options?: never;
+    head?: never;
+    /**
+     * Editar una zona de cobertura
+     * @description Nombre, polígono, tipo y valor del recargo, prioridad, vigencia, color, etiqueta o si está activa. La validación del recargo y de la vigencia corre sobre el estado ya fusionado con lo que no vino en el body.
+     */
+    patch: operations['CoverageZoneController_updateV1'];
+    trace?: never;
+  };
+  '/api/v3/coverage-zones/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     /**
@@ -10441,6 +10572,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/exports/{recurso}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Descargar todas las filas de un listado en CSV o Excel
+     * @description Acepta los mismos filtros que el listado de cada recurso (en su versión actual) y devuelve todas las filas que los cumplen, no sólo una página. Recursos: pedidos, clientes, choferes, vehiculos, garrafas, envases, stock-resumen, stock-movimientos, cajas, movimientos-caja, income-statement, cuentas-corrientes, rendiciones, liquidaciones, combustible, multas, siniestros, neumaticos, costos-flota, reclamos, incidencias, ordenes-compra, recepciones, proveedores, legajos, auditoria y auditoria-datos. El CSV usa `;` y coma decimal, con BOM UTF-8. Un super admin necesita `X-Distributor`. `limit`, `offset` y `page` se ignoran.
+     */
+    get: operations['ExportsController_exportarActual'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v2/people/photos': {
     parameters: {
       query?: never;
@@ -11520,6 +11671,26 @@ export interface paths {
     /**
      * A quién se le puede asignar
      * @description El personal vigente de la empresa (sin baja ni bloqueo, con un rol vigente) que atiende el canal de la conversación: `mensajes.clientes` para las de clientes, `mensajes.choferes` para las de choferes (un rol de sistema atiende los dos). Es la misma regla con que `assign` valida. Ordenado por nombre; nadie de otra empresa.
+     */
+    get: operations['CompanyInboxController_personasParaAsignarV2'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/conversations/{id}/assignees': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A quién se le puede asignar
+     * @description El personal vigente de la empresa (sin baja ni bloqueo, con un rol vigente) que atiende el canal de la conversación: `mensajes.clientes` para las de clientes, `mensajes.choferes` para las de choferes (un rol de sistema atiende los dos). Es la misma regla con que `assign` valida. Ordenado por nombre; nadie de otra empresa. Cada opción trae el correo (`email`) para distinguir a dos con el mismo nombre.
      */
     get: operations['CompanyInboxController_personasParaAsignar'];
     put?: never;
@@ -13913,6 +14084,11 @@ export interface components {
       isEnabled: boolean;
       /** @description Presencia: true mientras el chofer está en línea en su app */
       isAvailable: boolean;
+      /**
+       * @deprecated
+       * @description Deprecado, se mantiene por compatibilidad con paneles existentes: alias de `isEnabled` (NO de `isAvailable`). Usar `isEnabled` para la habilitación e `isAvailable` para si está en línea.
+       */
+      isActive: boolean;
       balance: number;
       /** Format: date-time */
       createdAt: string | null;
@@ -14103,6 +14279,31 @@ export interface components {
       message: string;
       /** Format: uuid */
       carId: string;
+    };
+    DeliveryResponseV3Dto: {
+      /** Format: uuid */
+      delivery_id: string;
+      /** Format: uuid */
+      distributor_id: string;
+      /** Format: uuid */
+      user_id: string;
+      /** @description Promedio de calificaciones */
+      calification: number | null;
+      latLng: string | null;
+      actual_location: string | null;
+      cancelledCharge: number | null;
+      validated: boolean;
+      /** @description Habilitación administrativa: false si un admin dio de baja al chofer */
+      isEnabled: boolean;
+      /** @description Presencia: true mientras el chofer está en línea en su app */
+      isAvailable: boolean;
+      balance: number;
+      /** Format: date-time */
+      createdAt: string | null;
+      /** Format: date-time */
+      deletedAt: string | null;
+      /** @description La persona, con su rol: sale en las lecturas del panel */
+      user?: components['schemas']['UserResponseDto'];
     };
     UpdateDeliveryDto: {
       /** @description Chofer aprobado por la distribuidora */
@@ -22423,6 +22624,123 @@ export interface components {
       orderId?: string;
       note?: string;
     };
+    CreateCoverageZoneV1Dto: {
+      /**
+       * @description Anillo del polígono como lista de puntos [longitud, latitud] (orden GeoJSON: longitud primero). Mínimo tres vértices.
+       * @example [
+       *       [
+       *         -55.9,
+       *         -27.36
+       *       ],
+       *       [
+       *         -55.88,
+       *         -27.36
+       *       ],
+       *       [
+       *         -55.88,
+       *         -27.38
+       *       ],
+       *       [
+       *         -55.9,
+       *         -27.36
+       *       ]
+       *     ]
+       */
+      polygon: number[][];
+      /**
+       * @description fixed = monto fijo en la moneda del pedido; percentage = % sobre el subtotal de los ítems (ya con promociones).
+       * @default percentage
+       * @enum {string}
+       */
+      surchargeType: 'fixed' | 'percentage';
+      /** @example Zona centro */
+      label?: string;
+      /**
+       * @description Color hexadecimal (#RRGGBB) para pintar la zona en el mapa.
+       * @example #FF7A00
+       */
+      color?: string;
+      /**
+       * Format: date-time
+       * @description Desde cuándo rige la zona. Un día `YYYY-MM-DD` rige desde las 00:00 de Argentina. Sin valor: rige desde siempre.
+       */
+      validFrom?: string;
+      /**
+       * Format: date-time
+       * @description Hasta cuándo rige la zona. Un día `YYYY-MM-DD` incluye ese día entero (vence a las 23:59:59.999 de Argentina). Sin valor: no vence.
+       */
+      validUntil?: string;
+      /** @default true */
+      isActive: boolean;
+      /** @example Villa Lanús */
+      name: string;
+      /**
+       * @description Monto (fixed) o porcentaje 0-100 (percentage) del recargo de esta zona.
+       * @default 0
+       * @example 10
+       */
+      surchargeValue: number;
+      /**
+       * @description Desempate entre zonas superpuestas: gana la de mayor prioridad (y, a igual prioridad, la de menor área).
+       * @default 0
+       */
+      priority: number;
+    };
+    PoligonoGeoJsonDto: {
+      /** @enum {string} */
+      type: 'Polygon';
+      /**
+       * @example [
+       *       [
+       *         [
+       *           -55.97,
+       *           -27.41
+       *         ],
+       *         [
+       *           -55.96,
+       *           -27.41
+       *         ],
+       *         [
+       *           -55.96,
+       *           -27.42
+       *         ],
+       *         [
+       *           -55.97,
+       *           -27.41
+       *         ]
+       *       ]
+       *     ]
+       */
+      coordinates: number[][][];
+    };
+    CoverageZoneResponseDto: {
+      /** Format: uuid */
+      coverage_zone_id: string;
+      /** Format: uuid */
+      distributor_id: string;
+      /** @example Villa Lanús */
+      name: string;
+      area: components['schemas']['PoligonoGeoJsonDto'];
+      /** @enum {string} */
+      surchargeType: 'fixed' | 'percentage';
+      /** @example 10 */
+      surchargeValue: number;
+      /** @example Zona centro */
+      label: string | null;
+      /** @example #FF7A00 */
+      color: string | null;
+      /** @example 0 */
+      priority: number;
+      /** Format: date-time */
+      validFrom: string | null;
+      /** Format: date-time */
+      validUntil: string | null;
+      isActive: boolean;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
     CreateCoverageZoneDto: {
       /**
        * @description Nombre de la zona: no puede quedar vacío (se recorta).
@@ -22488,61 +22806,6 @@ export interface components {
       /** @default true */
       isActive: boolean;
     };
-    PoligonoGeoJsonDto: {
-      /** @enum {string} */
-      type: 'Polygon';
-      /**
-       * @example [
-       *       [
-       *         [
-       *           -55.97,
-       *           -27.41
-       *         ],
-       *         [
-       *           -55.96,
-       *           -27.41
-       *         ],
-       *         [
-       *           -55.96,
-       *           -27.42
-       *         ],
-       *         [
-       *           -55.97,
-       *           -27.41
-       *         ]
-       *       ]
-       *     ]
-       */
-      coordinates: number[][][];
-    };
-    CoverageZoneResponseDto: {
-      /** Format: uuid */
-      coverage_zone_id: string;
-      /** Format: uuid */
-      distributor_id: string;
-      /** @example Villa Lanús */
-      name: string;
-      area: components['schemas']['PoligonoGeoJsonDto'];
-      /** @enum {string} */
-      surchargeType: 'fixed' | 'percentage';
-      /** @example 10 */
-      surchargeValue: number;
-      /** @example Zona centro */
-      label: string | null;
-      /** @example #FF7A00 */
-      color: string | null;
-      /** @example 0 */
-      priority: number;
-      /** Format: date-time */
-      validFrom: string | null;
-      /** Format: date-time */
-      validUntil: string | null;
-      isActive: boolean;
-      /** Format: date-time */
-      createdAt: string;
-      /** Format: date-time */
-      updatedAt: string;
-    };
     CoverageZoneResumenDto: {
       /** Format: uuid */
       id: string;
@@ -22568,6 +22831,68 @@ export interface components {
        * @example 2260
        */
       amount?: number;
+    };
+    UpdateCoverageZoneV1Dto: {
+      /**
+       * @description Anillo del polígono como lista de puntos [longitud, latitud] (orden GeoJSON: longitud primero). Mínimo tres vértices.
+       * @example [
+       *       [
+       *         -55.9,
+       *         -27.36
+       *       ],
+       *       [
+       *         -55.88,
+       *         -27.36
+       *       ],
+       *       [
+       *         -55.88,
+       *         -27.38
+       *       ],
+       *       [
+       *         -55.9,
+       *         -27.36
+       *       ]
+       *     ]
+       */
+      polygon?: number[][];
+      /**
+       * @description fixed = monto fijo en la moneda del pedido; percentage = % sobre el subtotal de los ítems (ya con promociones).
+       * @default percentage
+       * @enum {string}
+       */
+      surchargeType: 'fixed' | 'percentage';
+      /** @example Zona centro */
+      label?: string;
+      /**
+       * @description Color hexadecimal (#RRGGBB) para pintar la zona en el mapa.
+       * @example #FF7A00
+       */
+      color?: string;
+      /** @default true */
+      isActive: boolean;
+      /**
+       * Format: date-time
+       * @description Desde cuándo rige la zona. Un día `YYYY-MM-DD` rige desde las 00:00 de Argentina. `null` quita el límite (rige desde siempre).
+       */
+      validFrom?: string | null;
+      /**
+       * Format: date-time
+       * @description Hasta cuándo rige la zona. Un día `YYYY-MM-DD` incluye ese día entero (vence a las 23:59:59.999 de Argentina). `null` quita el vencimiento.
+       */
+      validUntil?: string | null;
+      /** @example Villa Lanús */
+      name?: string;
+      /**
+       * @description Monto (fixed) o porcentaje 0-100 (percentage) del recargo de esta zona.
+       * @default 0
+       * @example 10
+       */
+      surchargeValue: number;
+      /**
+       * @description Desempate entre zonas superpuestas: gana la de mayor prioridad (y, a igual prioridad, la de menor área).
+       * @default 0
+       */
+      priority: number;
     };
     UpdateCoverageZoneDto: {
       /**
@@ -28624,6 +28949,18 @@ export interface components {
       /** @description Hasta 3, de la más parecida a la menos. Vacía si ninguna se parece. */
       items: components['schemas']['InboxSuggestionDto'][];
     };
+    InboxAssigneeOptionV2Dto: {
+      /** Format: uuid */
+      userId: string;
+      /** @example Lucía Gómez */
+      fullName: string;
+      /** @description Foto de perfil (URL firmada, vence): no viene si no tiene foto */
+      photoUrl?: string;
+    };
+    InboxAssigneeListResponseV2Dto: {
+      /** @description Ordenadas por nombre */
+      items: components['schemas']['InboxAssigneeOptionV2Dto'][];
+    };
     InboxAssigneeOptionDto: {
       /** Format: uuid */
       userId: string;
@@ -32469,6 +32806,55 @@ export interface operations {
       };
     };
   };
+  DeliveryController_findAllV3: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+        page?: number;
+        /** @description Texto a buscar */
+        term?: string;
+        /** @description Filtra por uno de los cuatro grupos administrativos. Sin este parámetro, devuelve todos. Combinado con `limit=1`, el total en `X-Total-Count` sirve para mostrar el contador de cada grupo. */
+        status?: 'enabled' | 'disabled' | 'online' | 'unvalidated';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Lista de choferes, sin `isActive` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliveryResponseV3Dto'][];
+        };
+      };
+      /** @description Filtro o paginación inválidos */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver el personal (`personal.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   DeliveryController_findActive: {
     parameters: {
       query?: {
@@ -32491,6 +32877,53 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['DeliveryResponseDto'][];
+        };
+      };
+      /** @description Paginación inválida */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver el personal (`personal.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DeliveryController_findActiveV3: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+        page?: number;
+        /** @description Texto a buscar */
+        term?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List of active deliveries */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliveryResponseV3Dto'][];
         };
       };
       /** @description Paginación inválida */
@@ -32679,6 +33112,57 @@ export interface operations {
       };
     };
   };
+  DeliveryController_findOneV3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Delivery UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Delivery found */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliveryResponseV3Dto'];
+        };
+      };
+      /** @description El id no es un UUID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver el personal (`personal.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Chofer no encontrado (o de otra distribuidora) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   DeliveryController_findOneByUserId: {
     parameters: {
       query?: never;
@@ -32698,6 +33182,57 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['DeliveryResponseDto'];
+        };
+      };
+      /** @description El id no es un UUID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver el personal (`personal.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Chofer no encontrado (o de otra distribuidora) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DeliveryController_findOneByUserIdV3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description User UUID */
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Delivery found */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliveryResponseV3Dto'];
         };
       };
       /** @description El id no es un UUID */
@@ -50021,8 +50556,6 @@ export interface operations {
         term?: string;
         /** @description Filtra por estado, con los mismos valores que devuelve la respuesta (`out_for_delivery` es el pedido en camino) */
         status?: 'reserved' | 'pending' | 'accepted' | 'out_for_delivery' | 'delivered' | 'cancelled';
-        /** @description Con `true` lista sólo los pedidos «esperando al admin»: salieron de una hoja de ruta en la calle (los sacó el admin, se liberaron por fuera de la hoja o el sistema no pudo reprogramarlos), siguen pendientes y sin chofer, y no están en otra hoja. Con `false` o sin el parámetro no filtra. Se combina con el resto de los filtros. */
-        awaitingAdmin?: boolean;
         /** @description Filtra por estado del pago. `pending` + `status=delivered` lista el efectivo entregado sin confirmar; `unpaid` los impagos sin resolver; `written_off` las pérdidas. Siempre acotado a la distribuidora en contexto. */
         paymentStatus?: 'pending' | 'paid' | 'failed' | 'unpaid' | 'written_off';
         /** @description Fecha desde (inclusive), día en hora argentina, YYYY-MM-DD */
@@ -50052,7 +50585,7 @@ export interface operations {
           'application/json': components['schemas']['PaginatedOrdersResponseDto'];
         };
       };
-      /** @description status, awaitingAdmin, from o to inválidos, o from posterior a to */
+      /** @description status, from o to inválidos, o from posterior a to */
       400: {
         headers: {
           [name: string]: unknown;
@@ -50192,6 +50725,70 @@ export interface operations {
       };
       /** @description Con `orderId`: el pedido no es editable */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OrderController_listar: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+        page?: number;
+        /** @description Texto a buscar */
+        term?: string;
+        /** @description Filtra por estado, con los mismos valores que devuelve la respuesta (`out_for_delivery` es el pedido en camino) */
+        status?: 'reserved' | 'pending' | 'accepted' | 'out_for_delivery' | 'delivered' | 'cancelled';
+        /** @description Con `true` lista sólo los pedidos «esperando al admin»: salieron de una hoja de ruta en la calle (los sacó el admin, se liberaron por fuera de la hoja o el sistema no pudo reprogramarlos), siguen pendientes y sin chofer, y no están en otra hoja. Con `false` o sin el parámetro no filtra. Se combina con el resto de los filtros. */
+        awaitingAdmin?: boolean;
+        /** @description Filtra por estado del pago. `pending` + `status=delivered` lista el efectivo entregado sin confirmar; `unpaid` los impagos sin resolver; `written_off` las pérdidas. Siempre acotado a la distribuidora en contexto. */
+        paymentStatus?: 'pending' | 'paid' | 'failed' | 'unpaid' | 'written_off';
+        /** @description Fecha desde (inclusive), día en hora argentina, YYYY-MM-DD */
+        from?: string;
+        /** @description Fecha hasta (inclusive), día en hora argentina, YYYY-MM-DD */
+        to?: string;
+        /** @description Entregados desde (inclusive), día en hora argentina, YYYY-MM-DD. Filtra por `deliveredAt`: deja afuera los pedidos sin entregar */
+        deliveredFrom?: string;
+        /** @description Entregados hasta (inclusive), día en hora argentina, YYYY-MM-DD. Filtra por `deliveredAt` */
+        deliveredTo?: string;
+        /** @description Campo por el que se ordena. Con `deliveredAt` los pedidos sin entregar quedan al final */
+        sort?: 'createdAt' | 'deliveredAt';
+        /** @description Sentido del orden: `desc` los más nuevos primero */
+        order?: 'asc' | 'desc';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaginatedOrdersResponseDto'];
+        };
+      };
+      /** @description status, awaitingAdmin, from o to inválidos, o from posterior a to */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver los pedidos (`pedidos.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -54349,6 +54946,57 @@ export interface operations {
       };
     };
   };
+  CoverageZoneController_createV1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateCoverageZoneV1Dto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CoverageZoneResponseDto'];
+        };
+      };
+      /** @description Datos inválidos (p. ej.: Polígono: tiene que tener al menos 3 elementos; Valor del recargo: un recargo porcentual tiene que estar entre 0 y 100; Color: tiene que ser un hexadecimal de 6 dígitos, ej. #FF7A00), o un polígono que se autointersecta (400 con el motivo que da PostGIS) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar el catálogo y la cobertura (`catalogo.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Ya hay una zona activa con ese nombre (sin distinguir mayúsculas) o con esa prioridad; sin prioridad en el alta se asigna la siguiente */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   CoverageZoneController_create: {
     parameters: {
       query?: never;
@@ -54539,6 +55187,67 @@ export interface operations {
       };
       /** @description La zona no existe o es de otra distribuidora */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CoverageZoneController_updateV1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Coverage zone UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateCoverageZoneV1Dto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CoverageZoneResponseDto'];
+        };
+      };
+      /** @description Datos inválidos (p. ej.: Polígono: tiene que tener al menos 3 elementos; Valor del recargo: un recargo porcentual tiene que estar entre 0 y 100; Color: tiene que ser un hexadecimal de 6 dígitos, ej. #FF7A00), o validUntil anterior o igual a validFrom */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar el catálogo y la cobertura (`catalogo.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La zona no existe o es de otra distribuidora */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El nombre o la prioridad ya los tiene otra zona activa de la distribuidora */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -65839,6 +66548,57 @@ export interface operations {
       };
     };
   };
+  ExportsController_exportarActual: {
+    parameters: {
+      query?: {
+        /** @description Por defecto `csv` */
+        format?: 'csv' | 'xlsx';
+      };
+      header?: never;
+      path: {
+        recurso: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description El archivo, con `Content-Disposition: attachment; filename="<recurso>-<AAAA-MM-DD>.<ext>"`. El total de filas va en `X-Total-Count`. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Formato o filtros inválidos, falta la distribuidora, o hay más filas que el tope (`EXPORT_MAX_ROWS`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver los reportes (`reportes.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El recurso no existe */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   PeoplePhotosController_firmar: {
     parameters: {
       query?: never;
@@ -69326,6 +70086,55 @@ export interface operations {
         content?: never;
       };
       /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para atender los mensajes de los clientes (`mensajes.clientes`) ni para atender los mensajes de los choferes (`mensajes.choferes`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`). La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No existe, es de otra empresa o de un canal que quien pide no atiende */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CompanyInboxController_personasParaAsignarV2: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InboxAssigneeListResponseV2Dto'];
+        };
+      };
+      /** @description Id que no es uuid (`INVALID_ID`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no es del personal de una empresa; el rol no atiende ningún canal de mensajes (`PERMISSION_DENIED`); o la empresa no tiene habilitados los mensajes (`MODULE_DISABLED`). La función «Mensajes con clientes y choferes» no está habilitada para la distribuidora (`MODULE_DISABLED`) */
       403: {
         headers: {
           [name: string]: unknown;

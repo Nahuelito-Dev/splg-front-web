@@ -37,13 +37,18 @@ for (let cambio = true; cambio;) {
       }
 }
 
+// Formas de la v3 que el panel usa con el nombre del recurso; la de la versión congelada lleva el sufijo.
+const DE_LA_V3 = { DeliveryResponseV3Dto: 'Delivery', DeliveryResponseDto: 'DeliveryV1' };
 const alias = (nombre) =>
-  deEntrada.has(nombre) ? nombre.replace(/Dto$/, 'Body') : nombre.replace(/ResponseDto$|Dto$/, '');
+  DE_LA_V3[nombre] ??
+  (deEntrada.has(nombre) ? nombre.replace(/Dto$/, 'Body') : nombre.replace(/ResponseDto$|Dto$/, ''));
 // Un esquema nuevo no le cambia el significado a un alias que el panel ya usa: ante un choque (MessageDto y
 // MessageResponseDto dan los dos `Message`), el alias corto queda para el que ya lo tenía en types.ts.
 const previos = new Map();
 try {
-  for (const [, a, n] of readFileSync('src/services/api/types.ts', 'utf8').matchAll(/export type (\w+) = S\['(\w+)'\];/g))
+  for (const [, a, n] of readFileSync('src/services/api/types.ts', 'utf8').matchAll(
+    /export type (\w+) = S\['(\w+)'\];/g,
+  ))
     previos.set(n, a);
 } catch {
   // primera generación: no hay alias previos
