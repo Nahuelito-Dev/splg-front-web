@@ -51,13 +51,14 @@ interface Props {
  * Pantallas de un módulo (lector, recompra, hojas de ruta…): si la plataforma no se lo habilitó a la empresa que se
  * mira, en vez de la pantalla (que recibiría 403 `MODULE_DISABLED` en cada consulta) se ve «No disponible» (sin hablarle a la empresa de módulos ni de planes).
  * Mientras no se sabe se espera; si no se pudo leer, se deja pasar: el back igual decide. Lo que no está en el catálogo
- * que devuelve la API es núcleo.
+ * que devuelve la API es núcleo. Una vez que falló, la espera no vuelve: la pantalla de adentro relee los módulos al
+ * montarse y, sin datos, la consulta pasa otra vez a «pending»; si eso la desmontara, se pediría sin parar.
  */
 export const RequireModule = ({ module }: Props) => {
   const context = useCompanyContext();
-  const { data, isPending } = useCompanyModules();
+  const { data, isPending, errorUpdatedAt } = useCompanyModules();
   if (context === null) return <Outlet />;
-  if (!data) return isPending ? <LoadingState fullPage /> : <Outlet />;
+  if (!data) return isPending && errorUpdatedAt === 0 ? <LoadingState fullPage /> : <Outlet />;
   const found = data.find((m) => m.key === module);
   if (found && !found.enabled) return <ModuleNotIncluded label={found.label} />;
   return <Outlet />;

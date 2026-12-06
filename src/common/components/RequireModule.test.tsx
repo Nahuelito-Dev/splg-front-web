@@ -8,7 +8,7 @@ import { ErrorState } from './ui';
 const state = vi.hoisted(() => ({
   context: 'company:uid-1' as string | null,
   mode: 'company' as string,
-  query: { data: undefined as unknown, isPending: false },
+  query: { data: undefined as unknown, isPending: false, errorUpdatedAt: 0 },
 }));
 vi.mock('../../services/queries/companyContext', () => ({ useCompanyContext: () => state.context }));
 const gate = vi.hoisted(() => ({ ready: true, off: false }));
@@ -48,12 +48,12 @@ afterEach(() => {
   cleanup();
   state.context = 'company:uid-1';
   state.mode = 'company';
-  state.query = { data: undefined, isPending: false };
+  state.query = { data: undefined, isPending: false, errorUpdatedAt: 0 };
 });
 
 describe('RequireModule', () => {
   it('por URL a un módulo que la plataforma no le habilitó: «No disponible» con su nombre, sin montar la pantalla', () => {
-    state.query = { data: MODULES, isPending: false };
+    state.query = { data: MODULES, isPending: false, errorUpdatedAt: 0 };
     renderRoute();
     expect(screen.getByText('No disponible')).toBeInTheDocument();
     expect(screen.getByText(/«Lector de documentos» no está disponible/)).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('RequireModule', () => {
   });
 
   it('ofrece volver al tablero y consultar a la plataforma por Ayuda', () => {
-    state.query = { data: MODULES, isPending: false };
+    state.query = { data: MODULES, isPending: false, errorUpdatedAt: 0 };
     renderRoute();
     fireEvent.click(screen.getByRole('button', { name: 'Consultar por Ayuda' }));
     expect(screen.getByText('Ayuda')).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe('RequireModule', () => {
 
   it('en modo soporte no ofrece el chat (es de la empresa), sólo volver', () => {
     state.mode = 'support';
-    state.query = { data: MODULES, isPending: false };
+    state.query = { data: MODULES, isPending: false, errorUpdatedAt: 0 };
     renderRoute();
     expect(screen.queryByRole('button', { name: 'Consultar por Ayuda' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ir al tablero' }));
@@ -79,28 +79,35 @@ describe('RequireModule', () => {
   });
 
   it('con el módulo habilitado se ve la pantalla', () => {
-    state.query = { data: MODULES, isPending: false };
+    state.query = { data: MODULES, isPending: false, errorUpdatedAt: 0 };
     renderRoute('/customers/repurchase');
     expect(screen.getByText('Pantalla de recompra')).toBeInTheDocument();
   });
 
   it('un módulo que el catálogo de la API no trae es núcleo: no se bloquea', () => {
-    state.query = { data: MODULES, isPending: false };
+    state.query = { data: MODULES, isPending: false, errorUpdatedAt: 0 };
     renderRoute('/whatsapp');
     expect(screen.getByText('Pantalla de WhatsApp')).toBeInTheDocument();
   });
 
   it('mientras no se sabe, espera sin montar la pantalla (que pediría y recibiría 403)', () => {
-    state.query = { data: undefined, isPending: true };
+    state.query = { data: undefined, isPending: true, errorUpdatedAt: 0 };
     renderRoute();
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.queryByText('Pantalla del lector')).not.toBeInTheDocument();
   });
 
   it('si no se pudieron leer los módulos deja pasar: el back decide', () => {
-    state.query = { data: undefined, isPending: false };
+    state.query = { data: undefined, isPending: false, errorUpdatedAt: 0 };
     renderRoute();
     expect(screen.getByText('Pantalla del lector')).toBeInTheDocument();
+  });
+
+  it('si ya falló y vuelve a pedir (sin datos, otra vez «pending»), no vuelve a esperar: deja la pantalla montada', () => {
+    state.query = { data: undefined, isPending: true, errorUpdatedAt: 1_700_000_000_000 };
+    renderRoute();
+    expect(screen.getByText('Pantalla del lector')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('en la plataforma (sin empresa) no decide: lo hace RequireCompanyScope', () => {
@@ -110,10 +117,10 @@ describe('RequireModule', () => {
   });
 
   it('al habilitarse de nuevo, la pantalla vuelve sin recargar', () => {
-    state.query = { data: MODULES, isPending: false };
+    state.query = { data: MODULES, isPending: false, errorUpdatedAt: 0 };
     const { rerender } = renderRoute();
     expect(screen.getByText('No disponible')).toBeInTheDocument();
-    state.query = { data: MODULES.map((m) => ({ ...m, enabled: true })), isPending: false };
+    state.query = { data: MODULES.map((m) => ({ ...m, enabled: true })), isPending: false, errorUpdatedAt: 0 };
     rerender(
       <MemoryRouter initialEntries={['/document-readings']}>
         <Routes>
