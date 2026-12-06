@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Badge,
   Card,
-  DataTable,
   EmptyState,
   ErrorState,
+  IdentityCell,
+  ResponsiveTable,
   RowActions,
   Select,
   TableToolbar,
@@ -73,7 +74,7 @@ export const CompanyMatrix = ({ process, onPause, onRunAccepted }: Props) => {
   const processPaused = Boolean(process.control?.paused);
   const { title } = process;
 
-  const columns = useMemo<GridColDef<ProcessCompanyRow>[]>(() => {
+  const { columns, renderCard } = useMemo(() => {
     const retry = async (row: ProcessCompanyRow) => {
       const confirmed = await confirm({
         title: `¿Reintentar «${title}» para ${row.name}?`,
@@ -123,108 +124,120 @@ export const CompanyMatrix = ({ process, onPause, onRunAccepted }: Props) => {
       );
     };
 
-    return [
+    const identity = (row: ProcessCompanyRow) => {
+      const note = row.lastError
+        ? row.lastError
+        : row.moduleEnabled === false
+          ? 'Sin el módulo habilitado'
+          : row.moduleOn === false
+            ? 'Módulo apagado por la empresa'
+            : undefined;
+      return (
+        <IdentityCell
+          title={row.name}
+          subtitle={note}
+          subtitleTone={row.lastError ? 'danger' : undefined}
+          avatarName={row.name}
+          wrapTitle
+        />
+      );
+    };
+    const stateCell = (row: ProcessCompanyRow) => {
+      const countdown = formatCountdown(row.circuitOpenUntil, now);
+      return (
+        <div className="leading-tight">
+          <Badge label={labelOf(PROCESS_COMPANY_STATE, row.state)} />
+          {countdown && <span className="mt-0.5 block text-[11.5px] text-muted">Reintenta sola {countdown}</span>}
+          {row.pause?.until && (
+            <span className="mt-0.5 block text-[11.5px] text-muted">Hasta {formatDateTime(row.pause.until)}</span>
+          )}
+        </div>
+      );
+    };
+    const lastOk = (row: ProcessCompanyRow) => (row.lastOkAt ? formatDateTime(row.lastOkAt) : 'Nunca');
+    const failures = (row: ProcessCompanyRow) => (
+      <span className={row.consecutiveFailures > 0 ? 'font-semibold text-danger' : 'text-ink-2'}>
+        {row.consecutiveFailures}
+      </span>
+    );
+    const rowActions = (row: ProcessCompanyRow) => {
+      const can = companyRowActions(row, {
+        manualRun: process.manualRun,
+        pausable: process.pausable,
+        perCompany: process.perCompany,
+        paused: processPaused,
+      });
+      const company = { id: row.distributorId, name: row.name };
+      return (
+        <RowActions
+          rowLabel={row.name}
+          actions={[
+            ...(can.retry
+              ? [
+                  {
+                    label: 'Reintentar',
+                    icon: RotateCcw,
+                    onClick: () => void retry(row),
+                    blockedReason: can.retryBlocked,
+                  },
+                ]
+              : []),
+            ...(can.resetCircuit
+              ? [{ label: 'Cerrar la pausa automática', icon: ShieldCheck, onClick: () => void resetCircuit(row) }]
+              : []),
+            ...(can.resume ? [{ label: 'Reanudar', icon: CirclePlay, onClick: () => void resumeCompany(row) }] : []),
+            ...(can.pause
+              ? [
+                  {
+                    label: 'Pausar',
+                    icon: CirclePause,
+                    onClick: () => onPause({ process: process.process, processTitle: title, company }),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      );
+    };
+
+    const tableColumns: GridColDef<ProcessCompanyRow>[] = [
       {
         field: 'name',
         headerName: 'Empresa',
         flex: 1.4,
-        minWidth: 200,
-        renderCell: ({ row }) => (
-          <div className="min-w-0 leading-tight">
-            <span className="block truncate font-semibold text-ink">{row.name}</span>
-            {row.lastError ? (
-              <span className="block truncate text-[11.5px] text-danger" title={row.lastError}>
-                {row.lastError}
-              </span>
-            ) : row.moduleEnabled === false ? (
-              <span className="block truncate text-[11.5px] text-muted">Sin el módulo habilitado</span>
-            ) : row.moduleOn === false ? (
-              <span className="block truncate text-[11.5px] text-muted">Módulo apagado por la empresa</span>
-            ) : null}
-          </div>
-        ),
+        minWidth: 260,
+        renderCell: ({ row }) => identity(row),
       },
-      {
-        field: 'state',
-        headerName: 'Estado',
-        width: 190,
-        renderCell: ({ row }) => {
-          const countdown = formatCountdown(row.circuitOpenUntil, now);
-          return (
-            <div className="leading-tight">
-              <Badge label={labelOf(PROCESS_COMPANY_STATE, row.state)} />
-              {countdown && <span className="mt-0.5 block text-[11.5px] text-muted">Reintenta sola {countdown}</span>}
-              {row.pause?.until && (
-                <span className="mt-0.5 block text-[11.5px] text-muted">Hasta {formatDateTime(row.pause.until)}</span>
-              )}
-            </div>
-          );
-        },
-      },
-      {
-        field: 'lastOkAt',
-        headerName: 'Última correcta',
-        width: 170,
-        valueGetter: ({ row }) => (row.lastOkAt ? formatDateTime(row.lastOkAt) : 'Nunca'),
-      },
+      { field: 'state', headerName: 'Estado', width: 190, renderCell: ({ row }) => stateCell(row) },
+      { field: 'lastOkAt', headerName: 'Última correcta', width: 170, valueGetter: ({ row }) => lastOk(row) },
       {
         field: 'consecutiveFailures',
         headerName: 'Fallas seguidas',
         width: 130,
-        renderCell: ({ row }) => (
-          <span className={row.consecutiveFailures > 0 ? 'font-semibold text-danger' : 'text-ink-2'}>
-            {row.consecutiveFailures}
-          </span>
-        ),
+        renderCell: ({ row }) => failures(row),
       },
       {
         field: 'actions',
         headerName: 'Acciones',
         width: 150,
         sortable: false,
-        renderCell: ({ row }) => {
-          const can = companyRowActions(row, {
-            manualRun: process.manualRun,
-            pausable: process.pausable,
-            perCompany: process.perCompany,
-            paused: processPaused,
-          });
-          const company = { id: row.distributorId, name: row.name };
-          return (
-            <RowActions
-              rowLabel={row.name}
-              actions={[
-                ...(can.retry
-                  ? [
-                      {
-                        label: 'Reintentar',
-                        icon: RotateCcw,
-                        onClick: () => void retry(row),
-                        blockedReason: can.retryBlocked,
-                      },
-                    ]
-                  : []),
-                ...(can.resetCircuit
-                  ? [{ label: 'Cerrar la pausa automática', icon: ShieldCheck, onClick: () => void resetCircuit(row) }]
-                  : []),
-                ...(can.resume
-                  ? [{ label: 'Reanudar', icon: CirclePlay, onClick: () => void resumeCompany(row) }]
-                  : []),
-                ...(can.pause
-                  ? [
-                      {
-                        label: 'Pausar',
-                        icon: CirclePause,
-                        onClick: () => onPause({ process: process.process, processTitle: title, company }),
-                      },
-                    ]
-                  : []),
-              ]}
-            />
-          );
-        },
+        renderCell: ({ row }) => rowActions(row),
       },
     ];
+    // En el celular el nombre va a todo el ancho y el estado debajo: al lado no le dejaría lugar.
+    const card = (row: ProcessCompanyRow) => (
+      <div className="min-w-0 space-y-2">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">{identity(row)}</div>
+          <div className="-my-1 shrink-0">{rowActions(row)}</div>
+        </div>
+        {stateCell(row)}
+        <p className="text-xs text-muted">
+          Última correcta: {lastOk(row)} · Fallas seguidas: {failures(row)}
+        </p>
+      </div>
+    );
+    return { columns: tableColumns, renderCard: card };
     // Las mutaciones cambian de identidad en cada render: las columnas dependen de lo que muestran.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, process.process, process.manualRun, process.pausable, process.perCompany, processPaused, title]);
@@ -249,12 +262,12 @@ export const CompanyMatrix = ({ process, onPause, onRunAccepted }: Props) => {
       {error ? (
         <ErrorState error={error} resource="El estado por empresa" onRetry={() => void refetch()} />
       ) : (
-        <DataTable
+        <ResponsiveTable
           rows={rows}
           columns={columns}
+          renderCard={renderCard}
           getRowId={(row) => row.distributorId}
           loading={isFetching && !data}
-          rowHeight={60}
           label="empresas"
           pagination={{ model: pagination, onChange: setPagination, total: data?.total ?? 0 }}
           empty={

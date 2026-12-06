@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   reset: undefined as unknown as Mutation,
   runDetail: vi.fn(),
   confirm: vi.fn(),
+  narrow: false,
   notify: { success: vi.fn(), warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 vi.mock('../../../services/queries/processMonitor', () => ({
@@ -36,14 +37,16 @@ vi.mock('../../../utils/notifications', () => ({
 // El DataGrid de MUI no maqueta columnas en jsdom: se dibuja cada celda tal cual.
 vi.mock('../../../common/components/ui', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  DataTable: ({
+  ResponsiveTable: ({
     rows,
     columns,
     empty,
+    renderCard,
   }: {
     rows: ProcessCompanyRow[];
     columns: GridColDef<ProcessCompanyRow>[];
     empty: ReactNode;
+    renderCard: (row: ProcessCompanyRow) => ReactNode;
   }) =>
     rows.length === 0 ? (
       <div>{empty}</div>
@@ -51,13 +54,15 @@ vi.mock('../../../common/components/ui', async (importOriginal) => ({
       <div>
         {rows.map((row) => (
           <article key={row.distributorId}>
-            {columns.map((column) => (
-              <div key={column.field}>
-                {column.renderCell
-                  ? column.renderCell({ row } as GridRenderCellParams<ProcessCompanyRow>)
-                  : String((column.valueGetter as (p: { row: ProcessCompanyRow }) => unknown)({ row }))}
-              </div>
-            ))}
+            {state.narrow
+              ? renderCard(row)
+              : columns.map((column) => (
+                  <div key={column.field}>
+                    {column.renderCell
+                      ? column.renderCell({ row } as GridRenderCellParams<ProcessCompanyRow>)
+                      : String((column.valueGetter as (p: { row: ProcessCompanyRow }) => unknown)({ row }))}
+                  </div>
+                ))}
           </article>
         ))}
       </div>
@@ -144,6 +149,7 @@ const rowAction = (company: string, action: RegExp) => {
 };
 
 beforeEach(() => {
+  state.narrow = false;
   state.detail = ok(detail());
   state.companies.mockReturnValue(
     ok({
@@ -277,6 +283,26 @@ describe('Ficha de un proceso', () => {
     expect(within(failing).getByText(/Reintenta sola en 2 min/)).toBeInTheDocument();
     expect(within(rowOf('Garrafas Sur')).getByText('En pausa')).toBeInTheDocument();
     expect(within(rowOf('Nahuel Gas')).getByText('Al día')).toBeInTheDocument();
+  });
+
+  it('matriz: el nombre de la empresa no se corta y su tooltip lo trae completo', () => {
+    render();
+    const name = screen.getByText('Gas del Litoral');
+    expect(name).toHaveAttribute('title', 'Gas del Litoral');
+    expect(name).toHaveClass('line-clamp-2', 'whitespace-normal', 'break-words');
+    expect(name).not.toHaveClass('block');
+    expect(name).not.toHaveClass('truncate');
+    expect(screen.getByText('El proveedor rechazó a [oculto]')).toHaveClass('text-danger');
+  });
+
+  it('matriz en el celular: tarjeta con el nombre, el estado debajo y las acciones', () => {
+    state.narrow = true;
+    render();
+    const card = rowOf('Gas del Litoral');
+    expect(within(card).getByText('Pausa automática')).toBeInTheDocument();
+    expect(card).toHaveTextContent('Fallas seguidas: 3');
+    expect(card).toHaveTextContent('Última correcta:');
+    expect(within(card).getByRole('button', { name: 'Más acciones de Gas del Litoral' })).toBeInTheDocument();
   });
 
   it('acciones por fila con confirmación: reintentar B, cerrar el cortacircuito de A y reanudar C', async () => {

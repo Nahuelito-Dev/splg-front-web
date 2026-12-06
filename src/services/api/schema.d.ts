@@ -7957,10 +7957,10 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Detalle de una corrida
-     * @description Tiempos, disparo y quién la pidió, instancia, contadores, resumen por empresa (`companies`), error saneado con su huella (`errorFingerprint`), la traza (`traceId`, para abrir `GET /v2/platform/traces/{traceId}`) y los avisos de la bandeja que salieron de esa misma traza. Sólo el administrador general.
+     * Detalle de una corrida, con los datos de quien la pidió
+     * @description Tiempos, disparo y quién la pidió, instancia, contadores, resumen por empresa (`companies`), error saneado con su huella (`errorFingerprint`), la traza (`traceId`, para abrir `GET /v2/platform/traces/{traceId}`) y los avisos de la bandeja que salieron de esa misma traza. Sólo el administrador general. `requestedByUser` trae el nombre y el correo de `requestedBy`, también si la cuenta está dada de baja.
      */
-    get: operations['ProcessRunController_detalle'];
+    get: operations['ProcessRunController_detalleV3'];
     put?: never;
     post?: never;
     delete?: never;
@@ -25048,6 +25048,145 @@ export interface components {
       /** Format: date-time */
       createdAt: string;
     };
+    ProcessRunDetailV2ResponseDto: {
+      /** @example 9d8e7f60-1b2c-4d3e-8f4a-5b6c7d8e9f01 */
+      id: string;
+      /** @enum {string} */
+      process:
+        | 'dispatch_tick'
+        | 'fleet_planner_daily'
+        | 'fleet_planner_expiry'
+        | 'vehicle_usage_feed'
+        | 'repurchase_anticipate'
+        | 'repurchase_expiry'
+        | 'route_batch_build'
+        | 'route_batch_expiry'
+        | 'cylinder_recovery'
+        | 'attendance_open_alert'
+        | 'receiver_retention'
+        | 'mp_pending_reconciliation'
+        | 'mp_cancelled_reconciliation'
+        | 'reservations_activate'
+        | 'reservations_expire_unpaid'
+        | 'orders_expire_mp_unpaid'
+        | 'payment_inbox_process'
+        | 'payment_inbox_purge'
+        | 's3_orphans_retry'
+        | 'driver_settlement_generate'
+        | 'driver_settlement_alert'
+        | 'driver_cash_alert'
+        | 'coverage_zone_expiry'
+        | 'fine_due_alerts'
+        | 'finance_reconciliation'
+        | 'mp_reconciliation_sync'
+        | 'fleet_alerts'
+        | 'stock_low_alert'
+        | 'stock_reconciliation'
+        | 'insurance_alerts'
+        | 'import_cleanup'
+        | 'process_run_watch'
+        | 'process_run_purge'
+        | 'document_reading'
+        | 'document_reading_proposals'
+        | 'route_planning_propose'
+        | 'route_planning_close_days'
+        | 'route_sheet_watch'
+        | 'route_service_time_learn'
+        | 'support_session_expiry'
+        | 'support_housekeeping'
+        | 'assistant_ai_sweep'
+        | 'chat_attachment_scan'
+        | 'chat_inactivity_close'
+        | 'chat_auto_assign'
+        | 'user_session_expiry'
+        | 'email_outbox_process'
+        | 'onboarding_cleanup'
+        | 'lead_reminder';
+      /** @example Recompra: invitaciones anticipadas */
+      title: string;
+      /**
+       * Format: uuid
+       * @description Distribuidora de la corrida; `null` si fue un barrido global
+       */
+      distributorId: string | null;
+      /** Format: date-time */
+      startedAt: string;
+      /**
+       * Format: date-time
+       * @description `null` mientras corre
+       */
+      finishedAt: string | null;
+      /** @example 1840 */
+      durationMs: number | null;
+      /** @enum {string} */
+      status: 'running' | 'ok' | 'partial' | 'failed' | 'skipped';
+      /**
+       * @description Lo que generó la corrida (casos, avisos, ofertas...), según el proceso. `errors`: elementos que fallaron en esta corrida (la deja `partial`; se reintentan en la próxima). `persistentFailures` (sólo si hay): de esos, los que vienen fallando hace 3 corridas seguidas o más; al llegar a 3 se avisa una vez a la plataforma.
+       * @example {
+       *       "processed": 3,
+       *       "errors": 0
+       *     }
+       */
+      counters: {
+        [key: string]: number;
+      };
+      error: string | null;
+      /** @enum {string} */
+      trigger: 'cron' | 'manual' | 'webhook';
+      /**
+       * @description Módulo inteligente; `null` si es una tarea programada común
+       * @enum {string|null}
+       */
+      module: 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | null;
+      /**
+       * Format: uuid
+       * @description Quién la pidió; sólo en las corridas `manual`
+       */
+      requestedBy: string | null;
+      /**
+       * @description `host:pid` de la instancia que la corrió
+       * @example orix:4121
+       */
+      instance: string;
+      /**
+       * @description Cuántas empresas terminaron en cada estado; `null` si el proceso no recorre empresas
+       * @example {
+       *       "ok": 7,
+       *       "failed": 1,
+       *       "timeout": 0,
+       *       "locked": 0,
+       *       "circuit_open": 0,
+       *       "paused": 0,
+       *       "skipped": 3
+       *     }
+       */
+      companies: {
+        [key: string]: number;
+      } | null;
+      /**
+       * @description Huella del error (16 hexadecimales): la misma para el mismo error en otras corridas
+       * @example a91f03c2d4e5b6f7
+       */
+      errorFingerprint: string | null;
+      /**
+       * @description Traza de la corrida: el `X-Request-Id` del request que la disparó o su propio id si nació del cron. Se abre con `GET /v2/platform/traces/{traceId}`
+       * @example prueba-o1
+       */
+      traceId: string | null;
+      /** @description Avisos de la bandeja con la misma traza */
+      notifications: components['schemas']['ProcessRunNotificationDto'][];
+    };
+    ProcessRunRequesterDto: {
+      /** Format: uuid */
+      userId: string;
+      /**
+       * @description `null` si la cuenta no tiene nombre cargado
+       * @example Ana Plataforma
+       */
+      fullName: string | null;
+      /** @example ana@splg.com */
+      email: string | null;
+    };
     ProcessRunDetailResponseDto: {
       /** @example 9d8e7f60-1b2c-4d3e-8f4a-5b6c7d8e9f01 */
       id: string;
@@ -25175,6 +25314,8 @@ export interface components {
       traceId: string | null;
       /** @description Avisos de la bandeja con la misma traza */
       notifications: components['schemas']['ProcessRunNotificationDto'][];
+      /** @description Los datos de `requestedBy`, también si la cuenta está dada de baja. `null` si la corrida no la pidió nadie (`requestedBy` nulo) o si esa cuenta ya no existe */
+      requestedByUser: components['schemas']['ProcessRunRequesterDto'] | null;
     };
     ProcessControlResponseDto: {
       /** @enum {string} */
@@ -61020,7 +61161,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ProcessRunDetailResponseDto'];
+          'application/json': components['schemas']['ProcessRunDetailV2ResponseDto'];
         };
       };
       /** @description `runId` que no es un UUID (`INVALID_ID`) */
@@ -61053,7 +61194,7 @@ export interface operations {
       };
     };
   };
-  ProcessRunController_detalle: {
+  ProcessRunController_detalleV3: {
     parameters: {
       query?: never;
       header?: never;

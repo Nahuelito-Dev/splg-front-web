@@ -32597,7 +32597,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ProcessRunDetailResponseDto"
+                                    "$ref": "#/components/schemas/ProcessRunDetailV2ResponseDto"
                                 }
                             }
                         }
@@ -32628,8 +32628,8 @@
         },
         "/api/v3/process-runs/{runId}": {
             "get": {
-                "description": "Tiempos, disparo y quién la pidió, instancia, contadores, resumen por empresa (`companies`), error saneado con su huella (`errorFingerprint`), la traza (`traceId`, para abrir `GET /v2/platform/traces/{traceId}`) y los avisos de la bandeja que salieron de esa misma traza. Sólo el administrador general.",
-                "operationId": "ProcessRunController_detalle",
+                "description": "Tiempos, disparo y quién la pidió, instancia, contadores, resumen por empresa (`companies`), error saneado con su huella (`errorFingerprint`), la traza (`traceId`, para abrir `GET /v2/platform/traces/{traceId}`) y los avisos de la bandeja que salieron de esa misma traza. Sólo el administrador general. `requestedByUser` trae el nombre y el correo de `requestedBy`, también si la cuenta está dada de baja.",
+                "operationId": "ProcessRunController_detalleV3",
                 "parameters": [
                     {
                         "name": "runId",
@@ -32669,7 +32669,7 @@
                         "bearer": []
                     }
                 ],
-                "summary": "Detalle de una corrida",
+                "summary": "Detalle de una corrida, con los datos de quien la pidió",
                 "tags": [
                     "Procesos automáticos · Monitoreo"
                 ]
@@ -79751,7 +79751,7 @@
                     "createdAt"
                 ]
             },
-            "ProcessRunDetailResponseDto": {
+            "ProcessRunDetailV2ResponseDto": {
                 "type": "object",
                 "properties": {
                     "id": {
@@ -79950,6 +79950,242 @@
                     "errorFingerprint",
                     "traceId",
                     "notifications"
+                ]
+            },
+            "ProcessRunRequesterDto": {
+                "type": "object",
+                "properties": {
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fullName": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Ana Plataforma",
+                        "description": "`null` si la cuenta no tiene nombre cargado"
+                    },
+                    "email": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "ana@splg.com"
+                    }
+                },
+                "required": [
+                    "userId",
+                    "fullName",
+                    "email"
+                ]
+            },
+            "ProcessRunDetailResponseDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "example": "9d8e7f60-1b2c-4d3e-8f4a-5b6c7d8e9f01"
+                    },
+                    "process": {
+                        "type": "string",
+                        "enum": [
+                            "dispatch_tick",
+                            "fleet_planner_daily",
+                            "fleet_planner_expiry",
+                            "vehicle_usage_feed",
+                            "repurchase_anticipate",
+                            "repurchase_expiry",
+                            "route_batch_build",
+                            "route_batch_expiry",
+                            "cylinder_recovery",
+                            "attendance_open_alert",
+                            "receiver_retention",
+                            "mp_pending_reconciliation",
+                            "mp_cancelled_reconciliation",
+                            "reservations_activate",
+                            "reservations_expire_unpaid",
+                            "orders_expire_mp_unpaid",
+                            "payment_inbox_process",
+                            "payment_inbox_purge",
+                            "s3_orphans_retry",
+                            "driver_settlement_generate",
+                            "driver_settlement_alert",
+                            "driver_cash_alert",
+                            "coverage_zone_expiry",
+                            "fine_due_alerts",
+                            "finance_reconciliation",
+                            "mp_reconciliation_sync",
+                            "fleet_alerts",
+                            "stock_low_alert",
+                            "stock_reconciliation",
+                            "insurance_alerts",
+                            "import_cleanup",
+                            "process_run_watch",
+                            "process_run_purge",
+                            "document_reading",
+                            "document_reading_proposals",
+                            "route_planning_propose",
+                            "route_planning_close_days",
+                            "route_sheet_watch",
+                            "route_service_time_learn",
+                            "support_session_expiry",
+                            "support_housekeeping",
+                            "assistant_ai_sweep",
+                            "chat_attachment_scan",
+                            "chat_inactivity_close",
+                            "chat_auto_assign",
+                            "user_session_expiry",
+                            "email_outbox_process",
+                            "onboarding_cleanup",
+                            "lead_reminder"
+                        ]
+                    },
+                    "title": {
+                        "type": "string",
+                        "example": "Recompra: invitaciones anticipadas"
+                    },
+                    "distributorId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "Distribuidora de la corrida; `null` si fue un barrido global"
+                    },
+                    "startedAt": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "finishedAt": {
+                        "format": "date-time",
+                        "type": "string",
+                        "nullable": true,
+                        "description": "`null` mientras corre"
+                    },
+                    "durationMs": {
+                        "type": "number",
+                        "nullable": true,
+                        "example": 1840
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "running",
+                            "ok",
+                            "partial",
+                            "failed",
+                            "skipped"
+                        ]
+                    },
+                    "counters": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "number"
+                        },
+                        "example": {
+                            "processed": 3,
+                            "errors": 0
+                        },
+                        "description": "Lo que generó la corrida (casos, avisos, ofertas...), según el proceso. `errors`: elementos que fallaron en esta corrida (la deja `partial`; se reintentan en la próxima). `persistentFailures` (sólo si hay): de esos, los que vienen fallando hace 3 corridas seguidas o más; al llegar a 3 se avisa una vez a la plataforma."
+                    },
+                    "error": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "trigger": {
+                        "type": "string",
+                        "enum": [
+                            "cron",
+                            "manual",
+                            "webhook"
+                        ]
+                    },
+                    "module": {
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                            "M1",
+                            "M2",
+                            "M3",
+                            "M4",
+                            "M5",
+                            "M6"
+                        ],
+                        "description": "Módulo inteligente; `null` si es una tarea programada común"
+                    },
+                    "requestedBy": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "Quién la pidió; sólo en las corridas `manual`"
+                    },
+                    "instance": {
+                        "type": "string",
+                        "example": "orix:4121",
+                        "description": "`host:pid` de la instancia que la corrió"
+                    },
+                    "companies": {
+                        "type": "object",
+                        "nullable": true,
+                        "additionalProperties": {
+                            "type": "number"
+                        },
+                        "example": {
+                            "ok": 7,
+                            "failed": 1,
+                            "timeout": 0,
+                            "locked": 0,
+                            "circuit_open": 0,
+                            "paused": 0,
+                            "skipped": 3
+                        },
+                        "description": "Cuántas empresas terminaron en cada estado; `null` si el proceso no recorre empresas"
+                    },
+                    "errorFingerprint": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "a91f03c2d4e5b6f7",
+                        "description": "Huella del error (16 hexadecimales): la misma para el mismo error en otras corridas"
+                    },
+                    "traceId": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "prueba-o1",
+                        "description": "Traza de la corrida: el `X-Request-Id` del request que la disparó o su propio id si nació del cron. Se abre con `GET /v2/platform/traces/{traceId}`"
+                    },
+                    "notifications": {
+                        "description": "Avisos de la bandeja con la misma traza",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProcessRunNotificationDto"
+                        }
+                    },
+                    "requestedByUser": {
+                        "nullable": true,
+                        "description": "Los datos de `requestedBy`, también si la cuenta está dada de baja. `null` si la corrida no la pidió nadie (`requestedBy` nulo) o si esa cuenta ya no existe",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ProcessRunRequesterDto"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "process",
+                    "title",
+                    "distributorId",
+                    "startedAt",
+                    "finishedAt",
+                    "durationMs",
+                    "status",
+                    "counters",
+                    "error",
+                    "trigger",
+                    "module",
+                    "requestedBy",
+                    "instance",
+                    "companies",
+                    "errorFingerprint",
+                    "traceId",
+                    "notifications",
+                    "requestedByUser"
                 ]
             },
             "ProcessControlResponseDto": {

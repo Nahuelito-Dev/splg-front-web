@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Badge,
@@ -11,7 +12,7 @@ import {
 } from '../../../../common/components/ui';
 import type { ProcessRunDetail, RunCompanyRow } from '../../../../services/api/types';
 import { useProcessRun, useProcessRunCompanies } from '../../../../services/queries/processMonitor';
-import { formatDateTime, formatShortId, formatTime } from '../../../../utils/format';
+import { formatDateTime, formatTime } from '../../../../utils/format';
 import { PROCESS_RUN_STATUS, PROCESS_RUN_TRIGGER, RUN_COMPANY_STATUS, labelOf } from '../../../../utils/statusLabels';
 import { counterEntries, formatDuration } from '../../../Configuration/processMonitorRules';
 import { isPausedRun } from '../monitoringRules';
@@ -27,16 +28,28 @@ const countersText = (counters: Record<string, number>): string =>
     .map((c) => `${c.label}: ${c.value}`)
     .join(' · ');
 
+/** Cómo se disparó y, si alguien la pidió, quién: el nombre (o el correo) y nunca el id. */
+const triggerValue = (run: ProcessRunDetail): ReactNode => {
+  const trigger = PROCESS_RUN_TRIGGER[run.trigger];
+  if (!run.requestedBy) return trigger;
+  const user = run.requestedByUser;
+  if (!user) return `${trigger} · la pidió: Usuario eliminado`;
+  const name = user.fullName ?? user.email ?? 'un usuario sin nombre';
+  return (
+    <>
+      <span className="block break-words">
+        {trigger} · la pidió {name}
+      </span>
+      {user.email && user.email !== name && <span className="block break-all text-xs text-muted">{user.email}</span>}
+    </>
+  );
+};
+
 const runItems = (run: ProcessRunDetail): DetailItem[] => [
   { label: 'Inicio', value: formatDateTime(run.startedAt) },
   { label: 'Fin', value: run.finishedAt ? formatDateTime(run.finishedAt) : 'En curso' },
   { label: 'Duración', value: formatDuration(run.durationMs) },
-  {
-    label: 'Disparo',
-    value: run.requestedBy
-      ? `${PROCESS_RUN_TRIGGER[run.trigger]} · la pidió el usuario ${formatShortId(run.requestedBy)}`
-      : PROCESS_RUN_TRIGGER[run.trigger],
-  },
+  { label: 'Disparo', value: triggerValue(run) },
   { label: 'Instancia', value: run.instance, mono: true },
   { label: 'Traza', value: run.traceId ?? '—', mono: true },
   { label: 'Contadores', value: countersText(run.counters) || 'Sin contadores', wide: true },

@@ -29,6 +29,11 @@ const run = (over: Record<string, unknown> = {}) => ({
   trigger: 'manual',
   module: 'M6',
   requestedBy: '0114a3eb-a5e8-438e-893e-876eda58dbb4',
+  requestedByUser: {
+    userId: '0114a3eb-a5e8-438e-893e-876eda58dbb4',
+    fullName: 'Ana Plataforma',
+    email: 'ana@splg.com',
+  },
   instance: 'host:123',
   companies: { ok: 1, failed: 1 },
   errorFingerprint: 'd8763738adce5b8e',
@@ -91,13 +96,31 @@ describe('Detalle de una corrida', () => {
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveTextContent('Lector de documentos');
     expect(dialog).toHaveTextContent('Con errores');
-    expect(dialog).toHaveTextContent('Manual · la pidió el usuario #58DBB4');
+    expect(dialog).toHaveTextContent('Manual · la pidió Ana Plataforma');
+    expect(dialog).toHaveTextContent('ana@splg.com');
+    expect(dialog).not.toHaveTextContent(/58DBB4|0114a3eb/i);
     expect(dialog).toHaveTextContent('1,8 s');
     expect(dialog).toHaveTextContent('Procesados: 2');
     expect(dialog).toHaveTextContent('Huella: d8763738adce5b8e');
     expect(screen.getByText('Gas del Litoral')).toBeInTheDocument();
     expect(screen.getByText('Falló')).toBeInTheDocument();
     expect(dialog).toHaveTextContent('Invited: 2');
+  });
+
+  it('quien la pidió: sin cuenta, «Usuario eliminado»; sin nombre, el correo; por horario, nadie', () => {
+    state.run = ok(run({ requestedByUser: null }));
+    draw();
+    expect(screen.getByRole('dialog')).toHaveTextContent('Manual · la pidió: Usuario eliminado');
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/58DBB4|0114a3eb/i);
+    cleanup();
+    state.run = ok(run({ requestedByUser: { userId: 'u', fullName: null, email: 'ana@splg.com' } }));
+    draw();
+    expect(screen.getByRole('dialog')).toHaveTextContent('Manual · la pidió ana@splg.com');
+    expect(screen.getAllByText(/ana@splg\.com/)).toHaveLength(1);
+    cleanup();
+    state.run = ok(run({ trigger: 'cron', requestedBy: null, requestedByUser: null }));
+    draw();
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/la pidió|Usuario eliminado/);
   });
 
   it('«Ver traza» cierra y lleva al buscador con la traza cargada', () => {

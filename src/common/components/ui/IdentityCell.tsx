@@ -17,6 +17,10 @@ interface Props {
   photo?: { kind: PhotoKind; id: string; url: string | null | undefined; renewable?: boolean };
   /** Persona cuya foto no viene en la fila: se pide por id (usuario o legajo) y, sin foto, quedan las iniciales. */
   person?: { userId?: string | null; employeeId?: string | null; deliveryId?: string | null };
+  /** El título no se corta: sigue en una segunda línea y, si igual no entra, el tooltip lo muestra completo. */
+  wrapTitle?: boolean;
+  /** El subtítulo cuenta una falla: va en rojo y, como se recorta, con su tooltip. */
+  subtitleTone?: 'danger';
 }
 
 /** Primera columna de una tabla: qué es la fila, con su dato de referencia abajo. */
@@ -28,6 +32,8 @@ export const IdentityCell = ({
   monoSubtitle = false,
   photo,
   person,
+  wrapTitle = false,
+  subtitleTone,
 }: Props) => {
   const lead = (
     <>
@@ -53,9 +59,19 @@ export const IdentityCell = ({
     <div className="flex min-w-0 items-center gap-2.5">
       {photo ? <PhotoThumb {...photo} fallback={lead} shape={avatarName ? 'circle' : 'square'} /> : lead}
       <span className="min-w-0 leading-tight">
-        <span className="block truncate font-semibold text-ink">{title}</span>
+        {wrapTitle ? (
+          // Sin la clase `block`: las celdas y las tarjetas recortan con puntos suspensivos todo `.block`.
+          <span className="line-clamp-2 whitespace-normal break-words font-semibold text-ink" title={title}>
+            {title}
+          </span>
+        ) : (
+          <span className="block truncate font-semibold text-ink">{title}</span>
+        )}
         {subtitle && (
-          <span className={`block truncate text-[11.5px] text-muted ${monoSubtitle ? 'font-mono' : ''}`}>
+          <span
+            className={`block truncate text-[11.5px] ${subtitleTone === 'danger' ? 'text-danger' : 'text-muted'} ${monoSubtitle ? 'font-mono' : ''}`}
+            title={subtitleTone ? subtitle : undefined}
+          >
             {subtitle}
           </span>
         )}
