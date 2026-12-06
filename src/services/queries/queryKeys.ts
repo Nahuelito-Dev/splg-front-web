@@ -97,6 +97,7 @@ export const queryKeys = {
   platformModules: resource('platformModules'),
   platformOnboarding: resource('platformOnboarding'),
   platformTemplates: resource('platformTemplates'),
+  platformLeads: resource('platformLeads'),
   platformAssistantFaqs: resource('platformAssistantFaqs'),
   platformAssistantLab: resource('platformAssistantLab'),
   platformAssistantTemplates: resource('platformAssistantTemplates'),

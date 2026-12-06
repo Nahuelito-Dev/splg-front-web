@@ -35,6 +35,7 @@ describe('menú por alcance', () => {
         '/platform/activity',
         '/platform/assistant',
         '/platform/chats',
+        '/platform/leads',
         '/platform/modules',
         '/platform/monitoring',
         '/platform/onboarding',
@@ -66,6 +67,7 @@ describe('menú por alcance', () => {
       '/home',
       '/distributors',
       '/platform/onboarding',
+      '/platform/leads',
       '/platform/templates',
       '/platform/chats',
       '/platform/tickets',
@@ -76,7 +78,6 @@ describe('menú por alcance', () => {
       '/platform/scheduled-tasks',
       '/platform/service-usage',
       '/platform/activity',
-      '/system',
     ]);
   });
 

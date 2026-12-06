@@ -32319,7 +32319,8 @@
                                 "chat_auto_assign",
                                 "user_session_expiry",
                                 "email_outbox_process",
-                                "onboarding_cleanup"
+                                "onboarding_cleanup",
+                                "lead_reminder"
                             ]
                         }
                     },
@@ -32482,7 +32483,8 @@
                                 "chat_auto_assign",
                                 "user_session_expiry",
                                 "email_outbox_process",
-                                "onboarding_cleanup"
+                                "onboarding_cleanup",
+                                "lead_reminder"
                             ]
                         }
                     },
@@ -32731,7 +32733,8 @@
                                 "chat_auto_assign",
                                 "user_session_expiry",
                                 "email_outbox_process",
-                                "onboarding_cleanup"
+                                "onboarding_cleanup",
+                                "lead_reminder"
                             ],
                             "type": "string"
                         }
@@ -32827,7 +32830,8 @@
                                 "chat_auto_assign",
                                 "user_session_expiry",
                                 "email_outbox_process",
-                                "onboarding_cleanup"
+                                "onboarding_cleanup",
+                                "lead_reminder"
                             ],
                             "type": "string"
                         }
@@ -32961,7 +32965,8 @@
                                 "chat_auto_assign",
                                 "user_session_expiry",
                                 "email_outbox_process",
-                                "onboarding_cleanup"
+                                "onboarding_cleanup",
+                                "lead_reminder"
                             ],
                             "type": "string"
                         }
@@ -33076,7 +33081,8 @@
                                 "chat_auto_assign",
                                 "user_session_expiry",
                                 "email_outbox_process",
-                                "onboarding_cleanup"
+                                "onboarding_cleanup",
+                                "lead_reminder"
                             ],
                             "type": "string"
                         }
@@ -33183,7 +33189,8 @@
                                 "chat_auto_assign",
                                 "user_session_expiry",
                                 "email_outbox_process",
-                                "onboarding_cleanup"
+                                "onboarding_cleanup",
+                                "lead_reminder"
                             ],
                             "type": "string"
                         }
@@ -33285,7 +33292,8 @@
                                 "chat_auto_assign",
                                 "user_session_expiry",
                                 "email_outbox_process",
-                                "onboarding_cleanup"
+                                "onboarding_cleanup",
+                                "lead_reminder"
                             ],
                             "type": "string"
                         }
@@ -51126,7 +51134,7 @@
                         "description": "Requiere rol: super_admin"
                     },
                     "409": {
-                        "description": "Ya hay una empresa con ese slug, vigente o dada de baja (`DISTRIBUTOR_SLUG_TAKEN`); el correo del primer administrador ya tiene una cuenta (`EMAIL_ALREADY_REGISTERED`); la clave ya se usó con otro cuerpo, aunque esa alta haya fallado (`IDEMPOTENCY_KEY_REUSED`); hay otro intento en curso con la misma clave, o uno que quedó sin terminar y todavía no cerró la limpieza programada (`IDEMPOTENCY_IN_PROGRESS`); la limpieza programada borró la cuenta del primer administrador antes de que el alta terminara (`FIREBASE_ACCOUNT_DELETED`). En todos los casos no se creó nada"
+                        "description": "Ya hay una empresa con ese slug, vigente o dada de baja (`DISTRIBUTOR_SLUG_TAKEN`); el correo del primer administrador ya tiene una cuenta (`EMAIL_ALREADY_REGISTERED`); el lead está descartado (`LEAD_NOT_CONVERTIBLE`) o ya es cliente (`LEAD_CUSTOMER_IS_FINAL`); la clave ya se usó con otro cuerpo, aunque esa alta haya fallado (`IDEMPOTENCY_KEY_REUSED`); hay otro intento en curso con la misma clave, o uno que quedó sin terminar y todavía no cerró la limpieza programada (`IDEMPOTENCY_IN_PROGRESS`); la limpieza programada borró la cuenta del primer administrador antes de que el alta terminara (`FIREBASE_ACCOUNT_DELETED`). En todos los casos no se creó nada"
                     },
                     "502": {
                         "description": "El servicio de cuentas (Firebase) no respondió, o no se pudo borrar la cuenta que dejó un intento fallido con la misma clave: no se creó nada y se puede reintentar con la misma clave (`FIREBASE_UNAVAILABLE`)"
@@ -51207,7 +51215,7 @@
         },
         "/api/v3/platform/onboarding/validate": {
             "post": {
-                "description": "El mismo cuerpo del alta, con todas las secciones opcionales: valida lo que venga y devuelve los conflictos por campo (slug o correo tomados, plan, plantillas, módulos, contraste del tema). El asistente lo llama al pasar de paso. No crea ni reserva nada: el alta vuelve a controlar todo.",
+                "description": "El mismo cuerpo del alta, con todas las secciones opcionales: valida lo que venga y devuelve los conflictos por campo (slug o correo tomados, plan, plantillas, módulos, contraste del tema). Si trae `leadId`, comprueba que exista y se pueda convertir. El asistente lo llama al pasar de paso. No crea ni reserva nada: el alta vuelve a controlar todo.",
                 "operationId": "OnboardingController_validar",
                 "parameters": [],
                 "requestBody": {
@@ -51286,6 +51294,852 @@
                     "Platform"
                 ],
                 "x-permission": "plataforma.alta.gestionar"
+            }
+        },
+        "/api/v3/platform/leads": {
+            "get": {
+                "description": "Ordenado por última actividad (el más reciente primero). Filtros: `status` y `source` (uno o varios, separados por coma), `assignedTo` (`me`, `none` o un id), `q` (nombre, empresa, correo, teléfono o ciudad) y `from`/`to` (día de alta). `total` cuenta los que cumplen todos los filtros; `counts` cuenta por estado con los demás filtros, sin el de estado (para las pestañas).",
+                "operationId": "LeadPlatformController_listar",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "required": false,
+                        "in": "query",
+                        "description": "Uno o varios, separados por coma",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "new",
+                                    "in_review",
+                                    "contacted",
+                                    "in_progress",
+                                    "won",
+                                    "customer",
+                                    "discarded"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "source",
+                        "required": false,
+                        "in": "query",
+                        "description": "Uno o varios, separados por coma",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "landing_form",
+                                    "whatsapp",
+                                    "manual"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "assignedTo",
+                        "required": false,
+                        "in": "query",
+                        "description": "`me` (los míos), `none` (sin responsable) o el id de un integrante del equipo",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "required": false,
+                        "in": "query",
+                        "description": "Nombre, empresa, correo, teléfono o ciudad",
+                        "schema": {
+                            "maxLength": 120,
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "required": false,
+                        "in": "query",
+                        "description": "Alta desde este día (inclusive, AAAA-MM-DD)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "required": false,
+                        "in": "query",
+                        "description": "Alta hasta este día (inclusive, AAAA-MM-DD)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 20,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 0,
+                            "default": 0,
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LeadListResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Filtro inválido (estado, origen, responsable, fecha o `q` de más de 120 caracteres) o paginación fuera de rango"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Listado de leads",
+                "tags": [
+                    "Leads (plataforma)"
+                ],
+                "x-permission": "leads.ver"
+            },
+            "post": {
+                "description": "`source` es `manual` (por omisión) o `whatsapp` si el contacto llegó por ahí y lo carga el equipo. Hace falta un correo o un teléfono; el teléfono se guarda en E.164. No genera aviso: lo carga el propio equipo.",
+                "operationId": "LeadPlatformController_crear",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateLeadDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LeadDetailDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Datos inválidos, falta el correo o el teléfono (`LEAD_CONTACT_REQUIRED`) o el responsable no es del equipo (`LEAD_ASSIGNEE_INVALID`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Alta manual de un lead",
+                "tags": [
+                    "Leads (plataforma)"
+                ],
+                "x-permission": "leads.gestionar"
+            }
+        },
+        "/api/v3/platform/leads/assignees": {
+            "get": {
+                "description": "Los administradores generales activos (sin bloquear ni dar de baja), ordenados por nombre. Es la lista del selector de responsable.",
+                "operationId": "LeadPlatformController_listarResponsables",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/LeadAssigneeDto"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "A quién se le puede asignar un lead",
+                "tags": [
+                    "Leads (plataforma)"
+                ],
+                "x-permission": "leads.ver"
+            }
+        },
+        "/api/v3/platform/leads/export": {
+            "get": {
+                "description": "Los mismos filtros que el listado (sin paginación). El CSV usa `;` y coma decimal, con BOM UTF-8. El total de filas va en `X-Total-Count`.",
+                "operationId": "LeadPlatformController_exportar",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "required": false,
+                        "in": "query",
+                        "description": "Uno o varios, separados por coma",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "new",
+                                    "in_review",
+                                    "contacted",
+                                    "in_progress",
+                                    "won",
+                                    "customer",
+                                    "discarded"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "source",
+                        "required": false,
+                        "in": "query",
+                        "description": "Uno o varios, separados por coma",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "landing_form",
+                                    "whatsapp",
+                                    "manual"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "assignedTo",
+                        "required": false,
+                        "in": "query",
+                        "description": "`me` (los míos), `none` (sin responsable) o el id de un integrante del equipo",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "required": false,
+                        "in": "query",
+                        "description": "Nombre, empresa, correo, teléfono o ciudad",
+                        "schema": {
+                            "maxLength": 120,
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "required": false,
+                        "in": "query",
+                        "description": "Alta desde este día (inclusive, AAAA-MM-DD)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "required": false,
+                        "in": "query",
+                        "description": "Alta hasta este día (inclusive, AAAA-MM-DD)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "format",
+                        "required": false,
+                        "in": "query",
+                        "description": "Por defecto `csv`",
+                        "schema": {
+                            "enum": [
+                                "csv",
+                                "xlsx"
+                            ],
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "El archivo, con `Content-Disposition: attachment; filename=\"leads-<AAAA-MM-DD>.<ext>\"`"
+                    },
+                    "400": {
+                        "description": "Formato o filtros inválidos, o hay más filas que el tope (`EXPORT_MAX_ROWS`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Descargar los leads en CSV o Excel",
+                "tags": [
+                    "Leads (plataforma)"
+                ],
+                "x-permission": "leads.ver"
+            }
+        },
+        "/api/v3/platform/leads/{id}": {
+            "get": {
+                "description": "Todos los campos, `formPayload` (lo que mandó, completo), `utm`, los repetidos por correo o teléfono y la empresa si ya es cliente.",
+                "operationId": "LeadPlatformController_ficha",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LeadDetailDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID (`INVALID_ID`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "No existe o está dado de baja (`LEAD_NOT_FOUND`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Ficha de un lead",
+                "tags": [
+                    "Leads (plataforma)"
+                ],
+                "x-permission": "leads.ver"
+            },
+            "patch": {
+                "description": "Lo que no viene queda como estaba; `null` borra el dato. No cambia el estado. Un lead cliente o descartado sólo admite notas.",
+                "operationId": "LeadPlatformController_actualizar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateLeadDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LeadDetailDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID (`INVALID_ID`). Datos inválidos, el lead se quedaría sin correo ni teléfono (`LEAD_CONTACT_REQUIRED`) o el responsable no es del equipo (`LEAD_ASSIGNEE_INVALID`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "No existe o está dado de baja (`LEAD_NOT_FOUND`)"
+                    },
+                    "409": {
+                        "description": "El lead ya es cliente o está descartado (`LEAD_CLOSED_FOR_EDITING`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Editar los datos de contacto y el responsable",
+                "tags": [
+                    "Leads (plataforma)"
+                ],
+                "x-permission": "leads.gestionar"
+            },
+            "delete": {
+                "description": "Baja lógica: el lead deja de aparecer y queda en la auditoría. Un lead que ya es cliente no se da de baja.",
+                "operationId": "LeadPlatformController_darDeBaja",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Dado de baja"
+                    },
+                    "400": {
+                        "description": "El id no es un UUID (`INVALID_ID`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "No existe o está dado de baja (`LEAD_NOT_FOUND`)"
+                    },
+                    "409": {
+                        "description": "El lead ya es cliente (`LEAD_IS_CUSTOMER`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Dar de baja un lead (spam)",
+                "tags": [
+                    "Leads (plataforma)"
+                ],
+                "x-permission": "leads.gestionar"
+            }
+        },
+        "/api/v3/platform/leads/{id}/events": {
+            "get": {
+                "description": "Paginado, del más reciente al más antiguo. Incluye estados, notas, asignaciones y formularios repetidos.",
+                "operationId": "LeadPlatformController_historial",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 20,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 0,
+                            "default": 0,
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LeadEventListResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID (`INVALID_ID`), o paginación fuera de rango"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "No existe o está dado de baja (`LEAD_NOT_FOUND`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Historial de un lead",
+                "tags": [
+                    "Leads (plataforma)"
+                ],
+                "x-permission": "leads.ver"
+            }
+        },
+        "/api/v3/platform/leads/{id}/status": {
+            "post": {
+                "description": "Avanza hacia adelante (de a un paso o saltando); no retrocede. `discarded` pide `discardReason` (y `discardNote` si es `other`); un descartado sólo se reabre a `in_review`, con `note`. `customer` no se pone a mano: lo marca la alta guiada de la empresa.",
+                "operationId": "LeadPlatformController_cambiarEstado",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangeLeadStatusDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LeadDetailDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID (`INVALID_ID`). Datos inválidos"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "No existe o está dado de baja (`LEAD_NOT_FOUND`)"
+                    },
+                    "409": {
+                        "description": "Transición no permitida (`LEAD_STATUS_TRANSITION_INVALID`), el lead ya está en ese estado (`LEAD_STATUS_UNCHANGED`), `customer` a mano (`LEAD_CUSTOMER_NOT_MANUAL`) o el lead ya es cliente (`LEAD_CUSTOMER_IS_FINAL`)"
+                    },
+                    "422": {
+                        "description": "Falta el motivo del descarte (`LEAD_DISCARD_REASON_REQUIRED`), su explicación con el motivo «otro» (`LEAD_DISCARD_NOTE_REQUIRED`) o la nota al reabrir (`LEAD_REOPEN_NOTE_REQUIRED`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Cambiar el estado de un lead",
+                "tags": [
+                    "Leads (plataforma)"
+                ],
+                "x-permission": "leads.gestionar"
+            }
+        },
+        "/api/v3/platform/leads/{id}/notes": {
+            "post": {
+                "description": "Vale en cualquier estado, también en un lead cliente o descartado. Suma al historial y cuenta como actividad.",
+                "operationId": "LeadPlatformController_agregarNota",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddLeadNoteDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LeadEventDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID (`INVALID_ID`). La nota está vacía o pasa de 2000 caracteres"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "No existe o está dado de baja (`LEAD_NOT_FOUND`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Agregar una nota interna",
+                "tags": [
+                    "Leads (plataforma)"
+                ],
+                "x-permission": "leads.gestionar"
+            }
+        },
+        "/api/v3/platform/leads/{id}/onboarding-draft": {
+            "get": {
+                "description": "Lo que precarga la alta guiada: empresa, ciudad, y correo, nombre y teléfono del primer administrador.",
+                "operationId": "LeadPlatformController_borrador",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LeadOnboardingDraftDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El id no es un UUID (`INVALID_ID`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "No existe o está dado de baja (`LEAD_NOT_FOUND`)"
+                    },
+                    "409": {
+                        "description": "El lead ya es cliente o está descartado (`LEAD_NOT_CONVERTIBLE`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Datos para dar de alta la empresa desde el lead",
+                "tags": [
+                    "Leads (plataforma)"
+                ],
+                "x-permission": "leads.ver"
+            }
+        },
+        "/api/v3/public/leads": {
+            "post": {
+                "description": "Firmado: `X-Lead-Signature: sha256=<HMAC-SHA256 en hex de \"<X-Lead-Timestamp>.<X-Lead-Client-Ip>.<cuerpo crudo>\" con LEADS_INGEST_SECRET>` (la IP vacía si no se manda la cabecera) y `X-Lead-Timestamp` (segundos Unix, ±5 minutos; no se aceptan milisegundos). `Idempotency-Key` (UUID) obligatoria: repetirla con el mismo cuerpo devuelve lo mismo; con otro cuerpo, 409. Hace falta un correo o un teléfono. Si ya hay un lead abierto con el mismo correo o teléfono no crea otro: suma un evento al existente (200). Si el anterior ya es cliente o está descartado, crea uno nuevo (201). Se guarda el cuerpo completo, también los campos que esta documentación no lista. Cupo por IP del visitante (`X-Lead-Client-Ip`, opcional) y global; tope de 32 KB.",
+                "operationId": "LeadPublicController_crear",
+                "parameters": [
+                    {
+                        "name": "X-Lead-Client-Ip",
+                        "in": "header",
+                        "description": "IP del visitante, para el cupo por IP. Va incluida en la firma: cambiarla invalida el pedido",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Lead-Timestamp",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Lead-Signature",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LeadIngestDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Se sumó a un lead abierto, o repetición de un pedido ya resuelto",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LeadIngestResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Lead nuevo",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LeadIngestResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Datos inválidos, falta el correo o el teléfono (`LEAD_CONTACT_REQUIRED`), falta la `Idempotency-Key` o no es un UUID (`IDEMPOTENCY_KEY_INVALID`)"
+                    },
+                    "401": {
+                        "description": "Firma ausente o inválida (`LEAD_SIGNATURE_INVALID`), o la hora de la firma fuera de los 5 minutos (`LEAD_SIGNATURE_EXPIRED`)"
+                    },
+                    "409": {
+                        "description": "La `Idempotency-Key` ya se usó con otro cuerpo (`IDEMPOTENCY_KEY_REUSED`)"
+                    },
+                    "413": {
+                        "description": "El cuerpo pasa de 32 KB (`LEAD_PAYLOAD_TOO_LARGE`)"
+                    },
+                    "429": {
+                        "description": "Se pasó el cupo por IP o el global"
+                    },
+                    "503": {
+                        "description": "La recepción no está configurada en este entorno (`LEADS_INGEST_NOT_CONFIGURED`)"
+                    }
+                },
+                "summary": "Alta de un lead desde el formulario de la landing",
+                "tags": [
+                    "Leads (público)"
+                ]
             }
         },
         "/api/v2/platform/traces/{traceId}": {
@@ -78618,7 +79472,8 @@
                             "chat_auto_assign",
                             "user_session_expiry",
                             "email_outbox_process",
-                            "onboarding_cleanup"
+                            "onboarding_cleanup",
+                            "lead_reminder"
                         ]
                     },
                     "title": {
@@ -78747,7 +79602,8 @@
                             "chat_auto_assign",
                             "user_session_expiry",
                             "email_outbox_process",
-                            "onboarding_cleanup"
+                            "onboarding_cleanup",
+                            "lead_reminder"
                         ]
                     },
                     "title": {
@@ -78952,7 +79808,8 @@
                             "chat_auto_assign",
                             "user_session_expiry",
                             "email_outbox_process",
-                            "onboarding_cleanup"
+                            "onboarding_cleanup",
+                            "lead_reminder"
                         ]
                     },
                     "title": {
@@ -79148,7 +80005,8 @@
                             "chat_auto_assign",
                             "user_session_expiry",
                             "email_outbox_process",
-                            "onboarding_cleanup"
+                            "onboarding_cleanup",
+                            "lead_reminder"
                         ]
                     },
                     "distributorId": {
@@ -79362,7 +80220,8 @@
                             "chat_auto_assign",
                             "user_session_expiry",
                             "email_outbox_process",
-                            "onboarding_cleanup"
+                            "onboarding_cleanup",
+                            "lead_reminder"
                         ]
                     },
                     "title": {
@@ -94167,7 +95026,8 @@
                             "chat_auto_assign",
                             "user_session_expiry",
                             "email_outbox_process",
-                            "onboarding_cleanup"
+                            "onboarding_cleanup",
+                            "lead_reminder"
                         ]
                     },
                     "title": {
@@ -94467,7 +95327,8 @@
                             "chat_auto_assign",
                             "user_session_expiry",
                             "email_outbox_process",
-                            "onboarding_cleanup"
+                            "onboarding_cleanup",
+                            "lead_reminder"
                         ]
                     },
                     "title": {
@@ -95317,7 +96178,8 @@
                             "chat_auto_assign",
                             "user_session_expiry",
                             "email_outbox_process",
-                            "onboarding_cleanup"
+                            "onboarding_cleanup",
+                            "lead_reminder"
                         ]
                     },
                     "title": {
@@ -95519,7 +96381,8 @@
                             "chat_auto_assign",
                             "user_session_expiry",
                             "email_outbox_process",
-                            "onboarding_cleanup"
+                            "onboarding_cleanup",
+                            "lead_reminder"
                         ]
                     },
                     "health": {
@@ -96205,6 +97068,11 @@
             "CreateOnboardingDto": {
                 "type": "object",
                 "properties": {
+                    "leadId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Lead de plataforma que originó el alta. Al completarla pasa a cliente."
+                    },
                     "company": {
                         "$ref": "#/components/schemas/OnboardingCompanyDto"
                     },
@@ -96313,6 +97181,11 @@
             "ValidateOnboardingDto": {
                 "type": "object",
                 "properties": {
+                    "leadId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Lead de plataforma que originó el alta. Al completarla pasa a cliente."
+                    },
                     "company": {
                         "$ref": "#/components/schemas/OnboardingCompanyDto"
                     },
@@ -96615,6 +97488,834 @@
                     "total",
                     "limit",
                     "offset"
+                ]
+            },
+            "LeadPersonDto": {
+                "type": "object",
+                "properties": {
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Soporte OrixTech"
+                    }
+                },
+                "required": [
+                    "userId",
+                    "name"
+                ]
+            },
+            "LeadSummaryDto": {
+                "type": "object",
+                "properties": {
+                    "leadId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "landing_form",
+                            "whatsapp",
+                            "manual"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "new",
+                            "in_review",
+                            "contacted",
+                            "in_progress",
+                            "won",
+                            "customer",
+                            "discarded"
+                        ]
+                    },
+                    "contactName": {
+                        "type": "string"
+                    },
+                    "companyName": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "city": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "driversCount": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "ordersPerDay": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "+5493415551212"
+                    },
+                    "assignedTo": {
+                        "nullable": true,
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LeadPersonDto"
+                            }
+                        ]
+                    },
+                    "discardReason": {
+                        "type": "string",
+                        "enum": [
+                            "not_interested",
+                            "no_budget",
+                            "duplicate",
+                            "unreachable",
+                            "out_of_scope",
+                            "other"
+                        ],
+                        "nullable": true
+                    },
+                    "lastActivityAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "leadId",
+                    "source",
+                    "status",
+                    "contactName",
+                    "companyName",
+                    "city",
+                    "driversCount",
+                    "ordersPerDay",
+                    "email",
+                    "phone",
+                    "assignedTo",
+                    "discardReason",
+                    "lastActivityAt",
+                    "createdAt"
+                ]
+            },
+            "LeadCountsDto": {
+                "type": "object",
+                "properties": {
+                    "new": {
+                        "type": "number"
+                    },
+                    "in_review": {
+                        "type": "number"
+                    },
+                    "contacted": {
+                        "type": "number"
+                    },
+                    "in_progress": {
+                        "type": "number"
+                    },
+                    "won": {
+                        "type": "number"
+                    },
+                    "customer": {
+                        "type": "number"
+                    },
+                    "discarded": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "new",
+                    "in_review",
+                    "contacted",
+                    "in_progress",
+                    "won",
+                    "customer",
+                    "discarded"
+                ]
+            },
+            "LeadListResponseDto": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LeadSummaryDto"
+                        }
+                    },
+                    "total": {
+                        "type": "number",
+                        "description": "Los que cumplen los filtros (con el de estado)"
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/LeadCountsDto"
+                    }
+                },
+                "required": [
+                    "items",
+                    "total",
+                    "counts"
+                ]
+            },
+            "LeadAssigneeDto": {
+                "type": "object",
+                "properties": {
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fullName": {
+                        "type": "string",
+                        "example": "Soporte OrixTech"
+                    },
+                    "email": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "soporte@orixtech.com"
+                    }
+                },
+                "required": [
+                    "userId",
+                    "fullName",
+                    "email"
+                ]
+            },
+            "CreateLeadDto": {
+                "type": "object",
+                "properties": {
+                    "contactName": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "example": "Laura Gómez"
+                    },
+                    "companyName": {
+                        "type": "string",
+                        "maxLength": 160,
+                        "nullable": true,
+                        "example": "Gas del Litoral"
+                    },
+                    "city": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "nullable": true,
+                        "example": "Posadas"
+                    },
+                    "driversCount": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10000,
+                        "nullable": true
+                    },
+                    "ordersPerDay": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100000,
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "maxLength": 254,
+                        "nullable": true,
+                        "example": "laura@gasdellitoral.com"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Se guarda en E.164 (`+549…`)",
+                        "example": "+5493415551212"
+                    },
+                    "message": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "nullable": true
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "manual",
+                            "whatsapp"
+                        ],
+                        "default": "manual",
+                        "description": "`whatsapp` si el contacto llegó por ahí y lo carga el equipo"
+                    },
+                    "assignedTo": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "Quién del equipo se ocupa"
+                    }
+                },
+                "required": [
+                    "contactName"
+                ]
+            },
+            "LeadCompanyDto": {
+                "type": "object",
+                "properties": {
+                    "distributorId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "distributorId",
+                    "name",
+                    "slug"
+                ]
+            },
+            "LeadRepeatedDto": {
+                "type": "object",
+                "properties": {
+                    "leadId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "landing_form",
+                            "whatsapp",
+                            "manual"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "new",
+                            "in_review",
+                            "contacted",
+                            "in_progress",
+                            "won",
+                            "customer",
+                            "discarded"
+                        ]
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "leadId",
+                    "source",
+                    "status",
+                    "createdAt"
+                ]
+            },
+            "LeadDetailDto": {
+                "type": "object",
+                "properties": {
+                    "leadId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "landing_form",
+                            "whatsapp",
+                            "manual"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "new",
+                            "in_review",
+                            "contacted",
+                            "in_progress",
+                            "won",
+                            "customer",
+                            "discarded"
+                        ]
+                    },
+                    "contactName": {
+                        "type": "string"
+                    },
+                    "companyName": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "city": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "driversCount": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "ordersPerDay": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "+5493415551212"
+                    },
+                    "assignedTo": {
+                        "nullable": true,
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LeadPersonDto"
+                            }
+                        ]
+                    },
+                    "discardReason": {
+                        "type": "string",
+                        "enum": [
+                            "not_interested",
+                            "no_budget",
+                            "duplicate",
+                            "unreachable",
+                            "out_of_scope",
+                            "other"
+                        ],
+                        "nullable": true
+                    },
+                    "lastActivityAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "message": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "formPayload": {
+                        "type": "object",
+                        "description": "El cuerpo completo que llegó, con todos sus campos",
+                        "additionalProperties": true
+                    },
+                    "utm": {
+                        "type": "object",
+                        "nullable": true,
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "discardNote": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "company": {
+                        "nullable": true,
+                        "description": "La empresa creada desde el lead (sólo si es cliente)",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LeadCompanyDto"
+                            }
+                        ]
+                    },
+                    "onboardingId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "repeated": {
+                        "description": "Otros leads con el mismo correo o teléfono («ya nos escribió antes»)",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LeadRepeatedDto"
+                        }
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "leadId",
+                    "source",
+                    "status",
+                    "contactName",
+                    "companyName",
+                    "city",
+                    "driversCount",
+                    "ordersPerDay",
+                    "email",
+                    "phone",
+                    "assignedTo",
+                    "discardReason",
+                    "lastActivityAt",
+                    "createdAt",
+                    "message",
+                    "formPayload",
+                    "utm",
+                    "discardNote",
+                    "company",
+                    "onboardingId",
+                    "repeated",
+                    "updatedAt"
+                ]
+            },
+            "LeadEventDto": {
+                "type": "object",
+                "properties": {
+                    "eventId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "created",
+                            "status_changed",
+                            "note",
+                            "assigned",
+                            "whatsapp_in",
+                            "form_resubmitted",
+                            "converted"
+                        ]
+                    },
+                    "fromStatus": {
+                        "type": "string",
+                        "enum": [
+                            "new",
+                            "in_review",
+                            "contacted",
+                            "in_progress",
+                            "won",
+                            "customer",
+                            "discarded"
+                        ],
+                        "nullable": true
+                    },
+                    "toStatus": {
+                        "type": "string",
+                        "enum": [
+                            "new",
+                            "in_review",
+                            "contacted",
+                            "in_progress",
+                            "won",
+                            "customer",
+                            "discarded"
+                        ],
+                        "nullable": true
+                    },
+                    "note": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "payload": {
+                        "type": "object",
+                        "nullable": true,
+                        "additionalProperties": true
+                    },
+                    "actor": {
+                        "nullable": true,
+                        "description": "`null`: lo hizo el sistema",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LeadPersonDto"
+                            }
+                        ]
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "eventId",
+                    "type",
+                    "fromStatus",
+                    "toStatus",
+                    "note",
+                    "payload",
+                    "actor",
+                    "createdAt"
+                ]
+            },
+            "LeadEventListResponseDto": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LeadEventDto"
+                        }
+                    },
+                    "total": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "items",
+                    "total"
+                ]
+            },
+            "UpdateLeadDto": {
+                "type": "object",
+                "properties": {
+                    "contactName": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "companyName": {
+                        "type": "string",
+                        "maxLength": 160,
+                        "nullable": true
+                    },
+                    "city": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "nullable": true
+                    },
+                    "driversCount": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10000,
+                        "nullable": true
+                    },
+                    "ordersPerDay": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100000,
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "maxLength": 254,
+                        "nullable": true
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "+5493415551212"
+                    },
+                    "message": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "nullable": true
+                    },
+                    "assignedTo": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true,
+                        "description": "`null` lo deja sin responsable"
+                    }
+                }
+            },
+            "ChangeLeadStatusDto": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "new",
+                            "in_review",
+                            "contacted",
+                            "in_progress",
+                            "won",
+                            "customer",
+                            "discarded"
+                        ],
+                        "description": "`customer` no se pone a mano: lo marca la alta guiada"
+                    },
+                    "note": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "Obligatoria al reabrir un lead descartado"
+                    },
+                    "discardReason": {
+                        "type": "string",
+                        "enum": [
+                            "not_interested",
+                            "no_budget",
+                            "duplicate",
+                            "unreachable",
+                            "out_of_scope",
+                            "other"
+                        ],
+                        "description": "Obligatorio al descartar"
+                    },
+                    "discardNote": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "description": "Obligatoria si el motivo es `other`"
+                    }
+                },
+                "required": [
+                    "status"
+                ]
+            },
+            "AddLeadNoteDto": {
+                "type": "object",
+                "properties": {
+                    "note": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000,
+                        "example": "Lo llamé: quiere ver la demo el jueves."
+                    }
+                },
+                "required": [
+                    "note"
+                ]
+            },
+            "LeadOnboardingDraftDto": {
+                "type": "object",
+                "properties": {
+                    "leadId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "companyName": {
+                        "type": "string",
+                        "description": "La empresa; si no la dijo, el nombre de quien escribió"
+                    },
+                    "city": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "adminEmail": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Correo del primer administrador"
+                    },
+                    "adminName": {
+                        "type": "string",
+                        "description": "Nombre del primer administrador"
+                    },
+                    "adminPhone": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "leadId",
+                    "companyName",
+                    "city",
+                    "adminEmail",
+                    "adminName",
+                    "adminPhone"
+                ]
+            },
+            "LeadUtmDto": {
+                "type": "object",
+                "properties": {
+                    "utmSource": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "example": "google"
+                    },
+                    "utmMedium": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "example": "cpc"
+                    },
+                    "utmCampaign": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "example": "lanzamiento"
+                    },
+                    "referrer": {
+                        "type": "string",
+                        "maxLength": 300
+                    },
+                    "page": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "example": "/demo"
+                    }
+                }
+            },
+            "LeadIngestDto": {
+                "type": "object",
+                "properties": {
+                    "contactName": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "example": "Laura Gómez"
+                    },
+                    "companyName": {
+                        "type": "string",
+                        "maxLength": 160,
+                        "nullable": true,
+                        "example": "Gas del Litoral"
+                    },
+                    "city": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "nullable": true,
+                        "example": "Posadas"
+                    },
+                    "driversCount": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10000,
+                        "nullable": true
+                    },
+                    "ordersPerDay": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100000,
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "maxLength": 254,
+                        "nullable": true,
+                        "example": "laura@gasdellitoral.com"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Se guarda en E.164 (`+549…`)",
+                        "example": "+5493415551212"
+                    },
+                    "message": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "nullable": true
+                    },
+                    "utm": {
+                        "$ref": "#/components/schemas/LeadUtmDto"
+                    }
+                },
+                "required": [
+                    "contactName"
+                ]
+            },
+            "LeadIngestResponseDto": {
+                "type": "object",
+                "properties": {
+                    "leadId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "created": {
+                        "type": "boolean",
+                        "description": "`true`: lead nuevo (201); `false`: se sumó a uno abierto (200)"
+                    }
+                },
+                "required": [
+                    "leadId",
+                    "created"
                 ]
             },
             "TraceLinkDto": {

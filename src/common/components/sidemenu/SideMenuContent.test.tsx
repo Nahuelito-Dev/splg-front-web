@@ -10,6 +10,7 @@ vi.mock('../../../services/queries/modules', () => ({
   useModuleAvailability: () => ({ enabledByKey: mods.enabledByKey, loading: false }),
 }));
 vi.mock('../../../services/queries/orders', () => ({ useOrders: () => ({ data: { total: 0 } }) }));
+vi.mock('../../../services/queries/leads', () => ({ useLeads: () => ({ data: { counts: { new: 0 } } }) }));
 vi.mock('../../../services/queries/users', () => ({ useMyAccount: () => ({ data: undefined }) }));
 vi.mock('../../../hooks/reduxHooks', () => ({
   useAppSelector: (pick: (s: { auth: { email: string; role: string } }) => unknown) =>

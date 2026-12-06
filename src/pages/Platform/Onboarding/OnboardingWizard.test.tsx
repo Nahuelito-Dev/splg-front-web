@@ -41,6 +41,10 @@ vi.mock('../../../services/queries/onboarding', () => ({
   useValidateOnboarding: () => state.validate,
   useCreateOnboarding: () => state.create,
 }));
+const leadDraft = vi.hoisted(() => ({ error: null as unknown }));
+vi.mock('../../../services/queries/leads', () => ({
+  useLeadDraft: () => ({ data: undefined, error: leadDraft.error, refetch: vi.fn() }),
+}));
 
 import { OnboardingWizard } from './OnboardingWizard';
 
@@ -85,10 +89,38 @@ beforeEach(() => {
     isPending: false,
   };
   state.create = { ...mutation(), isError: false };
+  leadDraft.error = null;
 });
 afterEach(cleanup);
 
 describe('OnboardingWizard (alta guiada)', () => {
+  const drawFromLead = () =>
+    render(
+      <MemoryRouter initialEntries={['/platform/onboarding?leadId=lead-1']}>
+        <OnboardingWizard />
+      </MemoryRouter>,
+    );
+
+  it.each([
+    [409, 'Este lead no se puede convertir en una empresa'],
+    [404, 'El lead ya no existe'],
+  ])('borrador del lead con %i: el mensaje, sin «Reintentar» y con la vuelta a Leads', (status, message) => {
+    leadDraft.error = new ApiError(status, [message]);
+    drawFromLead();
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Volver a Leads' })).toHaveAttribute('href', '/platform/leads');
+    // El asistente no se dibuja vacío debajo del aviso.
+    expect(screen.queryByRole('button', { name: 'Siguiente' })).not.toBeInTheDocument();
+  });
+
+  it('borrador del lead con otro error: se puede reintentar', () => {
+    leadDraft.error = new ApiError(500, ['Se cayó']);
+    drawFromLead();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Volver a Leads' })).not.toBeInTheDocument();
+  });
+
   it('mientras cargan las opciones muestra el esqueleto; si fallan, el error con reintento', () => {
     state.options = loading();
     const { unmount } = draw();
@@ -133,6 +165,15 @@ describe('OnboardingWizard (alta guiada)', () => {
     expect(await screen.findByText('Ya hay una empresa con ese identificador')).toBeInTheDocument();
     expect(state.validate.mutateAsync).toHaveBeenCalledWith({ company: { name: 'Gas del Sur', slug: 'gas-del-sur' } });
     expect(screen.getByRole('heading', { name: 'Datos', level: 2 })).toBeInTheDocument();
+  });
+
+  it('desde un lead, cada paso se valida con su leadId (si lo descartaron, se entera en el paso)', async () => {
+    drawFromLead();
+    type(/Nombre de la empresa/, 'Gas del Sur');
+    next();
+    await waitFor(() =>
+      expect(state.validate.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ leadId: 'lead-1' })),
+    );
   });
 
   it('si la validación no responde, avisa y se queda en el paso', async () => {

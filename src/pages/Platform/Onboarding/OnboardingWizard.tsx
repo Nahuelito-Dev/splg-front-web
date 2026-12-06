@@ -2,11 +2,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { CircleCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Button,
   Card,
   DetailList,
+  EmptyState,
   ErrorState,
   Form,
   PageContainer,
@@ -22,6 +23,7 @@ import {
   useOfferedTemplates,
   useValidateOnboarding,
 } from '../../../services/queries/onboarding';
+import { useLeadDraft } from '../../../services/queries/leads';
 import { itemCountLabel } from '../Templates/templateRules';
 import { OnboardingHistory } from './OnboardingHistory';
 import {
@@ -41,6 +43,7 @@ import {
   onboardingSchema,
   planModules,
   sectionOf,
+  slugFrom,
   STEP_FIELDS,
   stepOfConflict,
   STEPS,
@@ -173,12 +176,38 @@ const Done = ({ result, companyName, adminEmail, inTrial, onAgain }: DoneProps) 
   );
 };
 
+/** El borrador no salió: si el lead no existe (404) o no se puede convertir (409), reintentar no cambia nada. */
+const LeadDraftError = ({ error, onRetry }: { error: unknown; onRetry: () => void }) => {
+  const { status, messages } = toApiError(error);
+  if (status !== 404 && status !== 409) {
+    return <ErrorState error={error} resource="El borrador del lead" onRetry={onRetry} />;
+  }
+  return (
+    <EmptyState
+      title="No se puede dar de alta desde este lead"
+      description={messages.join('. ')}
+      action={
+        <Link to="/platform/leads" className="text-sm font-medium text-primary hover:underline">
+          Volver a Leads
+        </Link>
+      }
+    />
+  );
+};
+
 /**
  * «Alta guiada» de la plataforma: crea una empresa completa en siete pasos. Cada paso valida su forma acá y sus
  * conflictos en el back (`validate`): slug o correo en uso, plan, plantillas, módulos y contraste del color. El alta
  * lleva una clave de idempotencia por intento: reintentar el mismo cuerpo no crea otra empresa.
  */
 export const OnboardingWizard = () => {
+  const [search] = useSearchParams();
+  const leadId = search.get('leadId');
+  const draftQuery = useLeadDraft(leadId);
+  // Lead inexistente o no convertible: el aviso basta; el asistente vacío debajo sólo confunde.
+  const draftBlocked = Boolean(
+    leadId && draftQuery.error && [404, 409].includes(toApiError(draftQuery.error).status ?? 0),
+  );
   const optionsQuery = useOnboardingOptions();
   const templatesQuery = useOfferedTemplates();
   const validate = useValidateOnboarding();
@@ -199,12 +228,31 @@ export const OnboardingWizard = () => {
   /** La clave del intento: la misma mientras el cuerpo no cambie, así un reintento no crea otra empresa. */
   const attempt = useRef<{ key: string; body: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const draftLoaded = useRef<string | null>(null);
 
   const options = optionsQuery.data;
   const planCode = useWatch({ control, name: 'plan.code' });
   const plan = options?.plans.find((candidate) => candidate.code === planCode);
   const step = STEPS[current];
   const busy = validate.isPending || create.isPending;
+
+  // El borrador viene del lead, no de la URL: así se precargan sólo los datos que el back autorizó a copiar.
+  useEffect(() => {
+    if (!leadId || !draftQuery.data || draftLoaded.current === leadId) return;
+    const draft = draftQuery.data;
+    reset({
+      ...EMPTY_VALUES,
+      company: {
+        ...EMPTY_VALUES.company,
+        name: draft.companyName,
+        slug: slugFrom(draft.companyName),
+        email: draft.adminEmail ?? '',
+        phone: draft.adminPhone ?? '',
+      },
+      firstAdmin: { ...EMPTY_VALUES.firstAdmin, fullName: draft.adminName, email: draft.adminEmail ?? '' },
+    });
+    draftLoaded.current = leadId;
+  }, [draftQuery.data, leadId, reset]);
 
   // Al cambiar de paso el foco va al título: quien usa teclado o lector sabe dónde quedó.
   useEffect(() => {
@@ -249,7 +297,8 @@ export const OnboardingWizard = () => {
     const section = sectionOf(step.id, getValues(), plan);
     if (section) {
       try {
-        const { valid, conflicts } = await validate.mutateAsync(section);
+        // Con el lead: si mientras tanto lo descartaron o lo convirtieron, se avisa en este paso y no al final.
+        const { valid, conflicts } = await validate.mutateAsync(leadId ? { ...section, leadId } : section);
         if (!valid) return showConflicts(conflicts);
       } catch (error) {
         return setNotices(toApiError(error).messages);
@@ -265,7 +314,7 @@ export const OnboardingWizard = () => {
     const serialized = JSON.stringify(body);
     if (attempt.current?.body !== serialized) attempt.current = { key: crypto.randomUUID(), body: serialized };
     create.mutate(
-      { body, idempotencyKey: attempt.current.key },
+      { body, idempotencyKey: attempt.current.key, leadId },
       {
         onSuccess: (result) => setDone({ result, values, inTrial: plan?.trialDays != null }),
         onError: (error) => {
@@ -303,7 +352,11 @@ export const OnboardingWizard = () => {
     <PageContainer>
       <PageHeader
         title="Alta guiada"
-        description="Crea una empresa lista para trabajar: sus datos, su primer administrador, el plan, el catálogo y las zonas de una plantilla, su color y sus módulos."
+        description={
+          leadId
+            ? 'Creá la empresa desde este lead: los datos de contacto ya están precargados y, al completar el alta, el lead quedará convertido en cliente.'
+            : 'Crea una empresa lista para trabajar: sus datos, su primer administrador, el plan, el catálogo y las zonas de una plantilla, su color y sus módulos.'
+        }
         actions={
           <Link
             to="/platform/templates"
@@ -313,7 +366,12 @@ export const OnboardingWizard = () => {
           </Link>
         }
       />
-      {done ? (
+      {leadId && draftQuery.error && (
+        <Card>
+          <LeadDraftError error={draftQuery.error} onRetry={() => void draftQuery.refetch()} />
+        </Card>
+      )}
+      {draftBlocked ? null : done ? (
         <Done
           result={done.result}
           companyName={done.values.company.name.trim()}

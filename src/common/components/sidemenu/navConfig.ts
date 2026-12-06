@@ -85,6 +85,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Muestra al lado la cantidad de pedidos esperando chofer. */
   showPendingOrders?: boolean;
+  /** Insignia con los leads nuevos de plataforma. */
+  leadsBadge?: boolean;
   /**
    * Alcance de la pantalla (§2 del diseño del modo soporte). Sin esto es de **empresa**: la ven el admin de la empresa y
    * el administrador general sólo en modo soporte. `platform`: sólo el administrador general fuera del modo soporte.
@@ -150,6 +152,14 @@ export const NAV_SECTIONS: NavSection[] = [
       { title: 'Tablero', path: '/home', icon: House, scope: 'platform' },
       { title: 'Distribuidoras', path: '/distributors', icon: Building2, scope: 'platform' },
       { title: 'Alta guiada', path: '/platform/onboarding', icon: Rocket, scope: 'platform' },
+      {
+        title: 'Leads',
+        path: '/platform/leads',
+        icon: Handshake,
+        scope: 'platform',
+        permission: 'leads.ver',
+        leadsBadge: true,
+      },
       { title: 'Plantillas', path: '/platform/templates', icon: LayoutTemplate, scope: 'platform' },
       {
         title: 'Chat con empresas',

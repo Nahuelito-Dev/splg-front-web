@@ -41,11 +41,17 @@ export const validateOnboarding = async (body: ValidateOnboardingBody): Promise<
 export const createOnboarding = async (
   body: CreateOnboardingBody,
   idempotencyKey: string,
+  /** Lead que inicia esta alta; el contrato v3 lo convierte a cliente al finalizar la transacción. */
+  leadId?: string | null,
 ): Promise<OnboardingResult> => {
-  const { data } = await http.post<OnboardingResult>('/platform/onboarding', body, {
-    ...V3,
-    headers: { 'Idempotency-Key': idempotencyKey },
-  });
+  const { data } = await http.post<OnboardingResult>(
+    '/platform/onboarding',
+    { ...body, leadId: leadId || undefined },
+    {
+      ...V3,
+      headers: { 'Idempotency-Key': idempotencyKey },
+    },
+  );
   return data;
 };
 

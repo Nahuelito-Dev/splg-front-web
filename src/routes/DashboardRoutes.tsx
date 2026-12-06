@@ -79,6 +79,7 @@ const PlatformScheduledTasks = lazyPage(
 const ServiceUsage = lazyPage(() => import('../pages/Platform/ServiceUsage'), 'ServiceUsage');
 const PlatformModules = lazyPage(() => import('../pages/Platform/Modules/PlatformModules'), 'PlatformModules');
 const OnboardingWizard = lazyPage(() => import('../pages/Platform/Onboarding/OnboardingWizard'), 'OnboardingWizard');
+const PlatformLeads = lazyPage(() => import('../pages/Platform/Leads/PlatformLeads'), 'PlatformLeads');
 const PlatformTemplates = lazyPage(() => import('../pages/Platform/Templates/PlatformTemplates'), 'PlatformTemplates');
 const PlatformActivity = lazyPage(() => import('../pages/Platform/PlatformActivity'), 'PlatformActivity');
 const SupportSessions = lazyPage(() => import('../pages/Platform/SupportSessions'), 'SupportSessions');
@@ -247,6 +248,7 @@ export const DashboardRoutes = () => {
             <Route path="system" element={<System />} />
             <Route path="platform/modules" element={<PlatformModules />} />
             <Route path="platform/onboarding" element={<OnboardingWizard />} />
+            <Route path="platform/leads" element={<PlatformLeads />} />
             <Route path="platform/templates" element={<PlatformTemplates />} />
             <Route path="platform/support-sessions" element={<SupportSessions />} />
             <Route path="platform/chats" element={<PlatformChats />} />

@@ -38,12 +38,13 @@ export const useValidateOnboarding = () => useMutation({ mutationFn: validateOnb
 interface CreateVariables {
   body: CreateOnboardingBody;
   idempotencyKey: string;
+  leadId?: string | null;
 }
 
 export const useCreateOnboarding = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ body, idempotencyKey }: CreateVariables) => createOnboarding(body, idempotencyKey),
+    mutationFn: ({ body, idempotencyKey, leadId }: CreateVariables) => createOnboarding(body, idempotencyKey, leadId),
     // El asistente reintenta él mismo con la misma clave: un reintento automático taparía el error.
     retry: false,
     onSettled: () => {

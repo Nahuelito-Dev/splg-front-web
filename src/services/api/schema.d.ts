@@ -13256,7 +13256,7 @@ export interface paths {
     put?: never;
     /**
      * Validar un alta sin crear nada
-     * @description El mismo cuerpo del alta, con todas las secciones opcionales: valida lo que venga y devuelve los conflictos por campo (slug o correo tomados, plan, plantillas, módulos, contraste del tema). El asistente lo llama al pasar de paso. No crea ni reserva nada: el alta vuelve a controlar todo.
+     * @description El mismo cuerpo del alta, con todas las secciones opcionales: valida lo que venga y devuelve los conflictos por campo (slug o correo tomados, plan, plantillas, módulos, contraste del tema). Si trae `leadId`, comprueba que exista y se pueda convertir. El asistente lo llama al pasar de paso. No crea ni reserva nada: el alta vuelve a controlar todo.
      */
     post: operations['OnboardingController_validar'];
     delete?: never;
@@ -13279,6 +13279,198 @@ export interface paths {
     get: operations['OnboardingController_opciones'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/leads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listado de leads
+     * @description Ordenado por última actividad (el más reciente primero). Filtros: `status` y `source` (uno o varios, separados por coma), `assignedTo` (`me`, `none` o un id), `q` (nombre, empresa, correo, teléfono o ciudad) y `from`/`to` (día de alta). `total` cuenta los que cumplen todos los filtros; `counts` cuenta por estado con los demás filtros, sin el de estado (para las pestañas).
+     */
+    get: operations['LeadPlatformController_listar'];
+    put?: never;
+    /**
+     * Alta manual de un lead
+     * @description `source` es `manual` (por omisión) o `whatsapp` si el contacto llegó por ahí y lo carga el equipo. Hace falta un correo o un teléfono; el teléfono se guarda en E.164. No genera aviso: lo carga el propio equipo.
+     */
+    post: operations['LeadPlatformController_crear'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/leads/assignees': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A quién se le puede asignar un lead
+     * @description Los administradores generales activos (sin bloquear ni dar de baja), ordenados por nombre. Es la lista del selector de responsable.
+     */
+    get: operations['LeadPlatformController_listarResponsables'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/leads/export': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Descargar los leads en CSV o Excel
+     * @description Los mismos filtros que el listado (sin paginación). El CSV usa `;` y coma decimal, con BOM UTF-8. El total de filas va en `X-Total-Count`.
+     */
+    get: operations['LeadPlatformController_exportar'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/leads/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ficha de un lead
+     * @description Todos los campos, `formPayload` (lo que mandó, completo), `utm`, los repetidos por correo o teléfono y la empresa si ya es cliente.
+     */
+    get: operations['LeadPlatformController_ficha'];
+    put?: never;
+    post?: never;
+    /**
+     * Dar de baja un lead (spam)
+     * @description Baja lógica: el lead deja de aparecer y queda en la auditoría. Un lead que ya es cliente no se da de baja.
+     */
+    delete: operations['LeadPlatformController_darDeBaja'];
+    options?: never;
+    head?: never;
+    /**
+     * Editar los datos de contacto y el responsable
+     * @description Lo que no viene queda como estaba; `null` borra el dato. No cambia el estado. Un lead cliente o descartado sólo admite notas.
+     */
+    patch: operations['LeadPlatformController_actualizar'];
+    trace?: never;
+  };
+  '/api/v3/platform/leads/{id}/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Historial de un lead
+     * @description Paginado, del más reciente al más antiguo. Incluye estados, notas, asignaciones y formularios repetidos.
+     */
+    get: operations['LeadPlatformController_historial'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/leads/{id}/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cambiar el estado de un lead
+     * @description Avanza hacia adelante (de a un paso o saltando); no retrocede. `discarded` pide `discardReason` (y `discardNote` si es `other`); un descartado sólo se reabre a `in_review`, con `note`. `customer` no se pone a mano: lo marca la alta guiada de la empresa.
+     */
+    post: operations['LeadPlatformController_cambiarEstado'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/leads/{id}/notes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Agregar una nota interna
+     * @description Vale en cualquier estado, también en un lead cliente o descartado. Suma al historial y cuenta como actividad.
+     */
+    post: operations['LeadPlatformController_agregarNota'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/leads/{id}/onboarding-draft': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Datos para dar de alta la empresa desde el lead
+     * @description Lo que precarga la alta guiada: empresa, ciudad, y correo, nombre y teléfono del primer administrador.
+     */
+    get: operations['LeadPlatformController_borrador'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/public/leads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Alta de un lead desde el formulario de la landing
+     * @description Firmado: `X-Lead-Signature: sha256=<HMAC-SHA256 en hex de "<X-Lead-Timestamp>.<X-Lead-Client-Ip>.<cuerpo crudo>" con LEADS_INGEST_SECRET>` (la IP vacía si no se manda la cabecera) y `X-Lead-Timestamp` (segundos Unix, ±5 minutos; no se aceptan milisegundos). `Idempotency-Key` (UUID) obligatoria: repetirla con el mismo cuerpo devuelve lo mismo; con otro cuerpo, 409. Hace falta un correo o un teléfono. Si ya hay un lead abierto con el mismo correo o teléfono no crea otro: suma un evento al existente (200). Si el anterior ya es cliente o está descartado, crea uno nuevo (201). Se guarda el cuerpo completo, también los campos que esta documentación no lista. Cupo por IP del visitante (`X-Lead-Client-Ip`, opcional) y global; tope de 32 KB.
+     */
+    post: operations['LeadPublicController_crear'];
     delete?: never;
     options?: never;
     head?: never;
@@ -24711,7 +24903,8 @@ export interface components {
         | 'chat_auto_assign'
         | 'user_session_expiry'
         | 'email_outbox_process'
-        | 'onboarding_cleanup';
+        | 'onboarding_cleanup'
+        | 'lead_reminder';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -24794,7 +24987,8 @@ export interface components {
         | 'chat_auto_assign'
         | 'user_session_expiry'
         | 'email_outbox_process'
-        | 'onboarding_cleanup';
+        | 'onboarding_cleanup'
+        | 'lead_reminder';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -24906,7 +25100,8 @@ export interface components {
         | 'chat_auto_assign'
         | 'user_session_expiry'
         | 'email_outbox_process'
-        | 'onboarding_cleanup';
+        | 'onboarding_cleanup'
+        | 'lead_reminder';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -25031,7 +25226,8 @@ export interface components {
         | 'chat_auto_assign'
         | 'user_session_expiry'
         | 'email_outbox_process'
-        | 'onboarding_cleanup';
+        | 'onboarding_cleanup'
+        | 'lead_reminder';
       /**
        * Format: uuid
        * @description `null`: la pausa es del proceso entero
@@ -25162,7 +25358,8 @@ export interface components {
         | 'chat_auto_assign'
         | 'user_session_expiry'
         | 'email_outbox_process'
-        | 'onboarding_cleanup';
+        | 'onboarding_cleanup'
+        | 'lead_reminder';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -30742,7 +30939,8 @@ export interface components {
         | 'chat_auto_assign'
         | 'user_session_expiry'
         | 'email_outbox_process'
-        | 'onboarding_cleanup';
+        | 'onboarding_cleanup'
+        | 'lead_reminder';
       /** @example Recupero de envases */
       title: string;
       /** @enum {string} */
@@ -30885,7 +31083,8 @@ export interface components {
         | 'chat_auto_assign'
         | 'user_session_expiry'
         | 'email_outbox_process'
-        | 'onboarding_cleanup';
+        | 'onboarding_cleanup'
+        | 'lead_reminder';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -31298,7 +31497,8 @@ export interface components {
         | 'chat_auto_assign'
         | 'user_session_expiry'
         | 'email_outbox_process'
-        | 'onboarding_cleanup';
+        | 'onboarding_cleanup'
+        | 'lead_reminder';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -31435,7 +31635,8 @@ export interface components {
         | 'chat_auto_assign'
         | 'user_session_expiry'
         | 'email_outbox_process'
-        | 'onboarding_cleanup';
+        | 'onboarding_cleanup'
+        | 'lead_reminder';
       /** @enum {string} */
       health: 'ok' | 'partial' | 'failed' | 'paused' | 'circuit_open' | 'never';
     };
@@ -31725,6 +31926,11 @@ export interface components {
       processParams?: string;
     };
     CreateOnboardingDto: {
+      /**
+       * Format: uuid
+       * @description Lead de plataforma que originó el alta. Al completarla pasa a cliente.
+       */
+      leadId?: string;
       company: components['schemas']['OnboardingCompanyDto'];
       firstAdmin: components['schemas']['OnboardingFirstAdminDto'];
       plan: components['schemas']['OnboardingPlanDto'];
@@ -31771,6 +31977,11 @@ export interface components {
       applied: components['schemas']['OnboardingAppliedTemplateDto'][];
     };
     ValidateOnboardingDto: {
+      /**
+       * Format: uuid
+       * @description Lead de plataforma que originó el alta. Al completarla pasa a cliente.
+       */
+      leadId?: string;
       company?: components['schemas']['OnboardingCompanyDto'];
       firstAdmin?: components['schemas']['OnboardingFirstAdminDto'];
       plan?: components['schemas']['OnboardingPlanDto'];
@@ -31889,6 +32100,249 @@ export interface components {
       total: number;
       limit: number;
       offset: number;
+    };
+    LeadPersonDto: {
+      /** Format: uuid */
+      userId: string;
+      /** @example Soporte OrixTech */
+      name: string;
+    };
+    LeadSummaryDto: {
+      /** Format: uuid */
+      leadId: string;
+      /** @enum {string} */
+      source: 'landing_form' | 'whatsapp' | 'manual';
+      /** @enum {string} */
+      status: 'new' | 'in_review' | 'contacted' | 'in_progress' | 'won' | 'customer' | 'discarded';
+      contactName: string;
+      companyName: string | null;
+      city: string | null;
+      driversCount: number | null;
+      ordersPerDay: number | null;
+      email: string | null;
+      /** @example +5493415551212 */
+      phone: string | null;
+      assignedTo: components['schemas']['LeadPersonDto'] | null;
+      /** @enum {string|null} */
+      discardReason: 'not_interested' | 'no_budget' | 'duplicate' | 'unreachable' | 'out_of_scope' | 'other' | null;
+      /** Format: date-time */
+      lastActivityAt: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    LeadCountsDto: {
+      new: number;
+      in_review: number;
+      contacted: number;
+      in_progress: number;
+      won: number;
+      customer: number;
+      discarded: number;
+    };
+    LeadListResponseDto: {
+      items: components['schemas']['LeadSummaryDto'][];
+      /** @description Los que cumplen los filtros (con el de estado) */
+      total: number;
+      counts: components['schemas']['LeadCountsDto'];
+    };
+    LeadAssigneeDto: {
+      /** Format: uuid */
+      userId: string;
+      /** @example Soporte OrixTech */
+      fullName: string;
+      /** @example soporte@orixtech.com */
+      email: string | null;
+    };
+    CreateLeadDto: {
+      /** @example Laura Gómez */
+      contactName: string;
+      /** @example Gas del Litoral */
+      companyName?: string | null;
+      /** @example Posadas */
+      city?: string | null;
+      driversCount?: number | null;
+      ordersPerDay?: number | null;
+      /** @example laura@gasdellitoral.com */
+      email?: string | null;
+      /**
+       * @description Se guarda en E.164 (`+549…`)
+       * @example +5493415551212
+       */
+      phone?: string | null;
+      message?: string | null;
+      /**
+       * @description `whatsapp` si el contacto llegó por ahí y lo carga el equipo
+       * @default manual
+       * @enum {string}
+       */
+      source: 'manual' | 'whatsapp';
+      /**
+       * Format: uuid
+       * @description Quién del equipo se ocupa
+       */
+      assignedTo?: string | null;
+    };
+    LeadCompanyDto: {
+      /** Format: uuid */
+      distributorId: string;
+      name: string;
+      slug: string;
+    };
+    LeadRepeatedDto: {
+      /** Format: uuid */
+      leadId: string;
+      /** @enum {string} */
+      source: 'landing_form' | 'whatsapp' | 'manual';
+      /** @enum {string} */
+      status: 'new' | 'in_review' | 'contacted' | 'in_progress' | 'won' | 'customer' | 'discarded';
+      /** Format: date-time */
+      createdAt: string;
+    };
+    LeadDetailDto: {
+      /** Format: uuid */
+      leadId: string;
+      /** @enum {string} */
+      source: 'landing_form' | 'whatsapp' | 'manual';
+      /** @enum {string} */
+      status: 'new' | 'in_review' | 'contacted' | 'in_progress' | 'won' | 'customer' | 'discarded';
+      contactName: string;
+      companyName: string | null;
+      city: string | null;
+      driversCount: number | null;
+      ordersPerDay: number | null;
+      email: string | null;
+      /** @example +5493415551212 */
+      phone: string | null;
+      assignedTo: components['schemas']['LeadPersonDto'] | null;
+      /** @enum {string|null} */
+      discardReason: 'not_interested' | 'no_budget' | 'duplicate' | 'unreachable' | 'out_of_scope' | 'other' | null;
+      /** Format: date-time */
+      lastActivityAt: string;
+      /** Format: date-time */
+      createdAt: string;
+      message: string | null;
+      /** @description El cuerpo completo que llegó, con todos sus campos */
+      formPayload: {
+        [key: string]: unknown;
+      };
+      utm: {
+        [key: string]: string;
+      } | null;
+      discardNote: string | null;
+      /** @description La empresa creada desde el lead (sólo si es cliente) */
+      company: components['schemas']['LeadCompanyDto'] | null;
+      /** Format: uuid */
+      onboardingId: string | null;
+      /** @description Otros leads con el mismo correo o teléfono («ya nos escribió antes») */
+      repeated: components['schemas']['LeadRepeatedDto'][];
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    LeadEventDto: {
+      /** Format: uuid */
+      eventId: string;
+      /** @enum {string} */
+      type: 'created' | 'status_changed' | 'note' | 'assigned' | 'whatsapp_in' | 'form_resubmitted' | 'converted';
+      /** @enum {string|null} */
+      fromStatus: 'new' | 'in_review' | 'contacted' | 'in_progress' | 'won' | 'customer' | 'discarded' | null;
+      /** @enum {string|null} */
+      toStatus: 'new' | 'in_review' | 'contacted' | 'in_progress' | 'won' | 'customer' | 'discarded' | null;
+      note: string | null;
+      payload: {
+        [key: string]: unknown;
+      } | null;
+      /** @description `null`: lo hizo el sistema */
+      actor: components['schemas']['LeadPersonDto'] | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    LeadEventListResponseDto: {
+      items: components['schemas']['LeadEventDto'][];
+      total: number;
+    };
+    UpdateLeadDto: {
+      contactName?: string;
+      companyName?: string | null;
+      city?: string | null;
+      driversCount?: number | null;
+      ordersPerDay?: number | null;
+      email?: string | null;
+      /** @example +5493415551212 */
+      phone?: string | null;
+      message?: string | null;
+      /**
+       * Format: uuid
+       * @description `null` lo deja sin responsable
+       */
+      assignedTo?: string | null;
+    };
+    ChangeLeadStatusDto: {
+      /**
+       * @description `customer` no se pone a mano: lo marca la alta guiada
+       * @enum {string}
+       */
+      status: 'new' | 'in_review' | 'contacted' | 'in_progress' | 'won' | 'customer' | 'discarded';
+      /** @description Obligatoria al reabrir un lead descartado */
+      note?: string;
+      /**
+       * @description Obligatorio al descartar
+       * @enum {string}
+       */
+      discardReason?: 'not_interested' | 'no_budget' | 'duplicate' | 'unreachable' | 'out_of_scope' | 'other';
+      /** @description Obligatoria si el motivo es `other` */
+      discardNote?: string;
+    };
+    AddLeadNoteDto: {
+      /** @example Lo llamé: quiere ver la demo el jueves. */
+      note: string;
+    };
+    LeadOnboardingDraftDto: {
+      /** Format: uuid */
+      leadId: string;
+      /** @description La empresa; si no la dijo, el nombre de quien escribió */
+      companyName: string;
+      city: string | null;
+      /** @description Correo del primer administrador */
+      adminEmail: string | null;
+      /** @description Nombre del primer administrador */
+      adminName: string;
+      adminPhone: string | null;
+    };
+    LeadUtmDto: {
+      /** @example google */
+      utmSource?: string;
+      /** @example cpc */
+      utmMedium?: string;
+      /** @example lanzamiento */
+      utmCampaign?: string;
+      referrer?: string;
+      /** @example /demo */
+      page?: string;
+    };
+    LeadIngestDto: {
+      /** @example Laura Gómez */
+      contactName: string;
+      /** @example Gas del Litoral */
+      companyName?: string | null;
+      /** @example Posadas */
+      city?: string | null;
+      driversCount?: number | null;
+      ordersPerDay?: number | null;
+      /** @example laura@gasdellitoral.com */
+      email?: string | null;
+      /**
+       * @description Se guarda en E.164 (`+549…`)
+       * @example +5493415551212
+       */
+      phone?: string | null;
+      message?: string | null;
+      utm?: components['schemas']['LeadUtmDto'];
+    };
+    LeadIngestResponseDto: {
+      /** Format: uuid */
+      leadId: string;
+      /** @description `true`: lead nuevo (201); `false`: se sumó a uno abierto (200) */
+      created: boolean;
     };
     TraceLinkDto: {
       /**
@@ -60402,7 +60856,8 @@ export interface operations {
           | 'chat_auto_assign'
           | 'user_session_expiry'
           | 'email_outbox_process'
-          | 'onboarding_cleanup';
+          | 'onboarding_cleanup'
+          | 'lead_reminder';
         status?: 'running' | 'ok' | 'partial' | 'failed' | 'skipped';
         /** @description Corridas que arrancaron desde este instante (ISO 8601; un día suelto es 00:00 UTC) */
         from?: string;
@@ -60502,7 +60957,8 @@ export interface operations {
           | 'chat_auto_assign'
           | 'user_session_expiry'
           | 'email_outbox_process'
-          | 'onboarding_cleanup';
+          | 'onboarding_cleanup'
+          | 'lead_reminder';
         status?: 'running' | 'ok' | 'partial' | 'failed' | 'skipped';
         /** @description Corridas que arrancaron desde este instante (ISO 8601; un día suelto es 00:00 UTC) */
         from?: string;
@@ -60699,7 +61155,8 @@ export interface operations {
           | 'chat_auto_assign'
           | 'user_session_expiry'
           | 'email_outbox_process'
-          | 'onboarding_cleanup';
+          | 'onboarding_cleanup'
+          | 'lead_reminder';
       };
       cookie?: never;
     };
@@ -60793,7 +61250,8 @@ export interface operations {
           | 'chat_auto_assign'
           | 'user_session_expiry'
           | 'email_outbox_process'
-          | 'onboarding_cleanup';
+          | 'onboarding_cleanup'
+          | 'lead_reminder';
       };
       cookie?: never;
     };
@@ -60883,7 +61341,8 @@ export interface operations {
           | 'chat_auto_assign'
           | 'user_session_expiry'
           | 'email_outbox_process'
-          | 'onboarding_cleanup';
+          | 'onboarding_cleanup'
+          | 'lead_reminder';
       };
       cookie?: never;
     };
@@ -60998,7 +61457,8 @@ export interface operations {
           | 'chat_auto_assign'
           | 'user_session_expiry'
           | 'email_outbox_process'
-          | 'onboarding_cleanup';
+          | 'onboarding_cleanup'
+          | 'lead_reminder';
       };
       cookie?: never;
     };
@@ -61102,7 +61562,8 @@ export interface operations {
           | 'chat_auto_assign'
           | 'user_session_expiry'
           | 'email_outbox_process'
-          | 'onboarding_cleanup';
+          | 'onboarding_cleanup'
+          | 'lead_reminder';
       };
       cookie?: never;
     };
@@ -61198,7 +61659,8 @@ export interface operations {
           | 'chat_auto_assign'
           | 'user_session_expiry'
           | 'email_outbox_process'
-          | 'onboarding_cleanup';
+          | 'onboarding_cleanup'
+          | 'lead_reminder';
         /** @description Distributor UUID */
         distributorId: string;
       };
@@ -76942,7 +77404,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Ya hay una empresa con ese slug, vigente o dada de baja (`DISTRIBUTOR_SLUG_TAKEN`); el correo del primer administrador ya tiene una cuenta (`EMAIL_ALREADY_REGISTERED`); la clave ya se usó con otro cuerpo, aunque esa alta haya fallado (`IDEMPOTENCY_KEY_REUSED`); hay otro intento en curso con la misma clave, o uno que quedó sin terminar y todavía no cerró la limpieza programada (`IDEMPOTENCY_IN_PROGRESS`); la limpieza programada borró la cuenta del primer administrador antes de que el alta terminara (`FIREBASE_ACCOUNT_DELETED`). En todos los casos no se creó nada */
+      /** @description Ya hay una empresa con ese slug, vigente o dada de baja (`DISTRIBUTOR_SLUG_TAKEN`); el correo del primer administrador ya tiene una cuenta (`EMAIL_ALREADY_REGISTERED`); el lead está descartado (`LEAD_NOT_CONVERTIBLE`) o ya es cliente (`LEAD_CUSTOMER_IS_FINAL`); la clave ya se usó con otro cuerpo, aunque esa alta haya fallado (`IDEMPOTENCY_KEY_REUSED`); hay otro intento en curso con la misma clave, o uno que quedó sin terminar y todavía no cerró la limpieza programada (`IDEMPOTENCY_IN_PROGRESS`); la limpieza programada borró la cuenta del primer administrador antes de que el alta terminara (`FIREBASE_ACCOUNT_DELETED`). En todos los casos no se creó nada */
       409: {
         headers: {
           [name: string]: unknown;
@@ -77035,6 +77497,665 @@ export interface operations {
       };
       /** @description Requiere rol: super_admin */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LeadPlatformController_listar: {
+    parameters: {
+      query?: {
+        /** @description Uno o varios, separados por coma */
+        status?: ('new' | 'in_review' | 'contacted' | 'in_progress' | 'won' | 'customer' | 'discarded')[];
+        /** @description Uno o varios, separados por coma */
+        source?: ('landing_form' | 'whatsapp' | 'manual')[];
+        /** @description `me` (los míos), `none` (sin responsable) o el id de un integrante del equipo */
+        assignedTo?: string;
+        /** @description Nombre, empresa, correo, teléfono o ciudad */
+        q?: string;
+        /** @description Alta desde este día (inclusive, AAAA-MM-DD) */
+        from?: string;
+        /** @description Alta hasta este día (inclusive, AAAA-MM-DD) */
+        to?: string;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeadListResponseDto'];
+        };
+      };
+      /** @description Filtro inválido (estado, origen, responsable, fecha o `q` de más de 120 caracteres) o paginación fuera de rango */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LeadPlatformController_crear: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateLeadDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeadDetailDto'];
+        };
+      };
+      /** @description Datos inválidos, falta el correo o el teléfono (`LEAD_CONTACT_REQUIRED`) o el responsable no es del equipo (`LEAD_ASSIGNEE_INVALID`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LeadPlatformController_listarResponsables: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeadAssigneeDto'][];
+        };
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LeadPlatformController_exportar: {
+    parameters: {
+      query?: {
+        /** @description Uno o varios, separados por coma */
+        status?: ('new' | 'in_review' | 'contacted' | 'in_progress' | 'won' | 'customer' | 'discarded')[];
+        /** @description Uno o varios, separados por coma */
+        source?: ('landing_form' | 'whatsapp' | 'manual')[];
+        /** @description `me` (los míos), `none` (sin responsable) o el id de un integrante del equipo */
+        assignedTo?: string;
+        /** @description Nombre, empresa, correo, teléfono o ciudad */
+        q?: string;
+        /** @description Alta desde este día (inclusive, AAAA-MM-DD) */
+        from?: string;
+        /** @description Alta hasta este día (inclusive, AAAA-MM-DD) */
+        to?: string;
+        /** @description Por defecto `csv` */
+        format?: 'csv' | 'xlsx';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description El archivo, con `Content-Disposition: attachment; filename="leads-<AAAA-MM-DD>.<ext>"` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Formato o filtros inválidos, o hay más filas que el tope (`EXPORT_MAX_ROWS`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LeadPlatformController_ficha: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeadDetailDto'];
+        };
+      };
+      /** @description El id no es un UUID (`INVALID_ID`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No existe o está dado de baja (`LEAD_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LeadPlatformController_darDeBaja: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Dado de baja */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El id no es un UUID (`INVALID_ID`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No existe o está dado de baja (`LEAD_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El lead ya es cliente (`LEAD_IS_CUSTOMER`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LeadPlatformController_actualizar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateLeadDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeadDetailDto'];
+        };
+      };
+      /** @description El id no es un UUID (`INVALID_ID`). Datos inválidos, el lead se quedaría sin correo ni teléfono (`LEAD_CONTACT_REQUIRED`) o el responsable no es del equipo (`LEAD_ASSIGNEE_INVALID`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No existe o está dado de baja (`LEAD_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El lead ya es cliente o está descartado (`LEAD_CLOSED_FOR_EDITING`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LeadPlatformController_historial: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeadEventListResponseDto'];
+        };
+      };
+      /** @description El id no es un UUID (`INVALID_ID`), o paginación fuera de rango */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No existe o está dado de baja (`LEAD_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LeadPlatformController_cambiarEstado: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeLeadStatusDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeadDetailDto'];
+        };
+      };
+      /** @description El id no es un UUID (`INVALID_ID`). Datos inválidos */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No existe o está dado de baja (`LEAD_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Transición no permitida (`LEAD_STATUS_TRANSITION_INVALID`), el lead ya está en ese estado (`LEAD_STATUS_UNCHANGED`), `customer` a mano (`LEAD_CUSTOMER_NOT_MANUAL`) o el lead ya es cliente (`LEAD_CUSTOMER_IS_FINAL`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Falta el motivo del descarte (`LEAD_DISCARD_REASON_REQUIRED`), su explicación con el motivo «otro» (`LEAD_DISCARD_NOTE_REQUIRED`) o la nota al reabrir (`LEAD_REOPEN_NOTE_REQUIRED`) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LeadPlatformController_agregarNota: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AddLeadNoteDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeadEventDto'];
+        };
+      };
+      /** @description El id no es un UUID (`INVALID_ID`). La nota está vacía o pasa de 2000 caracteres */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No existe o está dado de baja (`LEAD_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LeadPlatformController_borrador: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeadOnboardingDraftDto'];
+        };
+      };
+      /** @description El id no es un UUID (`INVALID_ID`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No existe o está dado de baja (`LEAD_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El lead ya es cliente o está descartado (`LEAD_NOT_CONVERTIBLE`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  LeadPublicController_crear: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description IP del visitante, para el cupo por IP. Va incluida en la firma: cambiarla invalida el pedido */
+        'X-Lead-Client-Ip'?: string;
+        'Idempotency-Key': string;
+        'X-Lead-Timestamp': string;
+        'X-Lead-Signature': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LeadIngestDto'];
+      };
+    };
+    responses: {
+      /** @description Se sumó a un lead abierto, o repetición de un pedido ya resuelto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeadIngestResponseDto'];
+        };
+      };
+      /** @description Lead nuevo */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeadIngestResponseDto'];
+        };
+      };
+      /** @description Datos inválidos, falta el correo o el teléfono (`LEAD_CONTACT_REQUIRED`), falta la `Idempotency-Key` o no es un UUID (`IDEMPOTENCY_KEY_INVALID`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Firma ausente o inválida (`LEAD_SIGNATURE_INVALID`), o la hora de la firma fuera de los 5 minutos (`LEAD_SIGNATURE_EXPIRED`) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La `Idempotency-Key` ya se usó con otro cuerpo (`IDEMPOTENCY_KEY_REUSED`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El cuerpo pasa de 32 KB (`LEAD_PAYLOAD_TOO_LARGE`) */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Se pasó el cupo por IP o el global */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La recepción no está configurada en este entorno (`LEADS_INGEST_NOT_CONFIGURED`) */
+      503: {
         headers: {
           [name: string]: unknown;
         };
