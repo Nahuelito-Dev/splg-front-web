@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatProviders } from '../../test/ChatProviders';
 import { fakeSocket, newQueryClient } from '../../test/chatFixtures';
+import '../../test/fixedClock';
 import { inboxConversation, inboxMsg } from '../../test/inboxFixtures';
 import type { InboxAccess } from '../../features/chat/useInboxAccess';
 import type { InboxConversation } from '../../services/api/types';
@@ -654,13 +655,18 @@ describe('Mensajes: lo que manda el asistente', () => {
 });
 
 describe('Mensajes: esperando a alguien del equipo', () => {
-  const since = new Date(Date.now() - 12 * 60_000).toISOString();
-  const waiting = inboxConversation({
-    id: 'conv-2',
-    counterpart: { party: 'customer', displayName: 'Rita Gómez' },
-    customer: { id: 'u-rita', displayName: 'Rita Gómez' },
-    awaitingHumanSince: since,
-  });
+  const waiting = () => {
+    const since = new Date(Date.now() - 12 * 60_000).toISOString();
+    return {
+      since,
+      conversation: inboxConversation({
+        id: 'conv-2',
+        counterpart: { party: 'customer', displayName: 'Rita Gómez' },
+        customer: { id: 'u-rita', displayName: 'Rita Gómez' },
+        awaitingHumanSince: since,
+      }),
+    };
+  };
   const showWithBridge = (url: string) => {
     const socket = fakeSocket();
     render(
@@ -676,7 +682,8 @@ describe('Mensajes: esperando a alguien del equipo', () => {
   };
 
   it('la marca con desde cuándo, en el orden en que la da la API', async () => {
-    api.listConversations.mockResolvedValue(list([inboxConversation(), waiting]));
+    const { conversation, since } = waiting();
+    api.listConversations.mockResolvedValue(list([inboxConversation(), conversation]));
     show();
     const rows = await screen.findAllByRole('link', { name: /Lucía Benítez|Rita Gómez/ });
     expect(within(rows[0]).getByText('Lucía Benítez')).toBeInTheDocument();
@@ -686,12 +693,13 @@ describe('Mensajes: esperando a alguien del equipo', () => {
   });
 
   it('el filtro le pide al back sólo las que esperan (`awaiting=true`) y lo dice si no hay', async () => {
+    const { conversation } = waiting();
     show();
     await screen.findByRole('link', { name: /Lucía Benítez/ });
     const filter = screen.getByRole('button', { name: 'Esperando a alguien del equipo' });
     expect(filter).toHaveAttribute('aria-pressed', 'false');
     expect(api.listConversations).toHaveBeenLastCalledWith(expect.not.objectContaining({ awaiting: true }));
-    api.listConversations.mockResolvedValue(list([waiting]));
+    api.listConversations.mockResolvedValue(list([conversation]));
     fireEvent.click(filter);
     await waitFor(() =>
       expect(api.listConversations).toHaveBeenLastCalledWith({
@@ -725,8 +733,9 @@ describe('Mensajes: esperando a alguien del equipo', () => {
   });
 
   it('abrir una conversación conserva la pestaña y el filtro, y «volver» también', async () => {
-    api.listConversations.mockResolvedValue(list([waiting]));
-    api.getConversation.mockResolvedValue(waiting);
+    const { conversation } = waiting();
+    api.listConversations.mockResolvedValue(list([conversation]));
+    api.getConversation.mockResolvedValue(conversation);
     show('/messages?tab=all&esperando=1');
     const row = await screen.findByRole('link', { name: /Rita Gómez/ });
     expect(row).toHaveAttribute('href', '/messages/conv-2?tab=all&esperando=1');
@@ -741,14 +750,19 @@ describe('Mensajes: esperando a alguien del equipo', () => {
   });
 
   it('en la conversación abierta, la marca va arriba; al tomarla o escribir, el evento la saca', async () => {
-    api.listConversations.mockResolvedValue(list([waiting]));
-    api.getConversation.mockResolvedValue(waiting);
+    const { conversation } = waiting();
+    api.listConversations.mockResolvedValue(list([conversation]));
+    api.getConversation.mockResolvedValue(conversation);
     const socket = showWithBridge('/messages/conv-2');
     const header = (await screen.findByRole('heading', { name: /Rita Gómez/ })).closest('header') as HTMLElement;
     expect(await within(header).findByText('Esperando a alguien del equipo')).toBeInTheDocument();
     const row = within(screen.getByRole('list', { name: 'Conversaciones' })).getByRole('link', { name: /Rita Gómez/ });
     expect(within(row).getByText('Esperando a alguien del equipo')).toBeInTheDocument();
-    const taken = { ...waiting, awaitingHumanSince: null, assignedTo: { userId: 'u-2', fullName: 'Beto Despacho' } };
+    const taken = {
+      ...conversation,
+      awaitingHumanSince: null,
+      assignedTo: { userId: 'u-2', fullName: 'Beto Despacho' },
+    };
     api.listConversations.mockResolvedValue(list([taken]));
     api.getConversation.mockResolvedValue(taken);
     act(() =>
