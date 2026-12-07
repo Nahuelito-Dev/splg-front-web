@@ -2,7 +2,7 @@ import { CircleSlash, Flag, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Badge, Button, Card, ErrorState, LoadingState, ReasonModal, cx } from '../../common/components/ui';
 import { useSocketContext } from '../../context/useSocketContext';
-import { usePermissions } from '../../hooks';
+import { usePermiso, usePermissions } from '../../hooks';
 import { errorMessage } from '../../services/api/errors';
 import type { RoutePlanDay, RouteSheet, RouteSheetExecution, RouteSheetExecutionStop } from '../../services/api/types';
 import {
@@ -130,6 +130,8 @@ const ProgressBar = ({ execution }: { execution: RouteSheetExecution }) => {
  * entregada y cerrarla a mano. En modo soporte (o sin permiso) se ve igual, sin acciones.
  */
 export const SheetTracking = ({ day, sheet, canWrite }: Props) => {
+  // «No pude entregar» va por POST /v3/orders/:id/failed-delivery, que pide `pedidos.gestionar` además del despacho.
+  const pedidos = usePermiso('pedidos.gestionar');
   const { readOnly } = usePermissions();
   const { isOnline } = useSocketContext();
   // En modo soporte no llega el tiempo real: se relee más seguido. Una hoja cerrada no cambia.
@@ -168,6 +170,7 @@ export const SheetTracking = ({ day, sheet, canWrite }: Props) => {
 
   const live = execution.status === 'assigned';
   const actions = canWrite && live;
+  const canReportFailed = actions && pedidos.allowed;
   const active = execution.stops.filter(isActiveStop);
   const gone = execution.stops.filter((s) => !isActiveStop(s));
   const status = SHEET_STATUS[execution.status as RouteSheet['status']] ?? SHEET_STATUS.assigned;
@@ -367,18 +370,20 @@ export const SheetTracking = ({ day, sheet, canWrite }: Props) => {
                     </div>
                     {actions && open && (
                       <div className="col-span-full flex flex-wrap justify-end gap-1">
-                        <button
-                          type="button"
-                          className={SMALL_BUTTON}
-                          aria-label={`${name}: no pude entregar`}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setFailing(stop);
-                          }}
-                        >
-                          <CircleSlash aria-hidden="true" className="h-3.5 w-3.5" />
-                          No pude entregar
-                        </button>
+                        {canReportFailed && (
+                          <button
+                            type="button"
+                            className={SMALL_BUTTON}
+                            aria-label={`${name}: no pude entregar`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setFailing(stop);
+                            }}
+                          >
+                            <CircleSlash aria-hidden="true" className="h-3.5 w-3.5" />
+                            No pude entregar
+                          </button>
+                        )}
                         {stop.progress === 'pending' && (
                           <button
                             type="button"
@@ -434,7 +439,7 @@ export const SheetTracking = ({ day, sheet, canWrite }: Props) => {
         </Card>
       </div>
       <StopOrderDrawer orderId={openOrderId} onClose={() => setOpenOrderId(null)} />
-      {failing && <FailedStopModal sheetId={sheet.id} stop={failing} onClose={() => setFailing(null)} />}
+      {failing && <FailedStopModal stop={failing} onClose={() => setFailing(null)} />}
       {adding && <LiveStopModal day={day} sheet={sheet} execution={execution} onClose={() => setAdding(false)} />}
       <ReasonModal
         open={closing}

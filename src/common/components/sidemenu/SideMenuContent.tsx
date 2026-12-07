@@ -3,6 +3,7 @@ import { Tooltip } from '@mui/material';
 import { ChevronDown, LogOut } from 'lucide-react';
 import { useAppSelector } from '../../../hooks';
 import { useOrders } from '../../../services/queries/orders';
+import { useLeads } from '../../../services/queries/leads';
 import { useMyAccount } from '../../../services/queries/users';
 import { CompanyBrand, PoweredByPlatform } from '../CompanyBrand';
 import { LogoSplg } from '../LogoSplg';
@@ -57,6 +58,8 @@ export const SideMenuContent = ({ isSuperAdmin, fullName, mini = false, onNaviga
     { refetchInterval: 30_000, enabled: viewer.mode !== 'platform' },
   );
   const pendingCount = pending?.total ?? 0;
+  const { data: leads } = useLeads({ status: ['new'], limit: 1, offset: 0 }, { enabled: viewer.mode === 'platform' });
+  const leadsCount = viewer.mode === 'platform' ? (leads?.counts.new ?? 0) : 0;
   const { email } = useAppSelector((state) => state.auth);
   const { data: account } = useMyAccount(email);
   const [collapsed, setCollapsed] = useState<string[]>(readCollapsedSections);
@@ -130,6 +133,7 @@ export const SideMenuContent = ({ isSuperAdmin, fullName, mini = false, onNaviga
                         item={item}
                         mini={mini}
                         pendingCount={pendingCount}
+                        leadsCount={leadsCount}
                         onNavigate={onNavigate}
                       />
                     ))}

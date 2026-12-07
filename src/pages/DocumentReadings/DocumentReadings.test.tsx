@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   enabled: 1,
 }));
 
+// La tarjeta «Estado» del módulo tiene su propio test; acá no se piden los módulos de la empresa.
+vi.mock('../../common/components/ModuleStatusCard', () => ({ ModuleStatusCard: () => null }));
 vi.mock('../../common/components/ui/ResponsiveTable', () => import('../../test/responsiveTableStub'));
 vi.mock('../../hooks', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

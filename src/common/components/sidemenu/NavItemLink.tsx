@@ -38,12 +38,14 @@ interface Props {
   /** Menú reducido a íconos: el nombre pasa a un tooltip. */
   mini: boolean;
   pendingCount: number;
+  leadsCount?: number;
   onNavigate?: () => void;
 }
 
 /** Una pantalla del menú lateral: ícono y nombre, o sólo el ícono con tooltip cuando el menú está reducido. */
-export const NavItemLink = ({ item, mini, pendingCount, onNavigate }: Props) => {
-  const showCount = Boolean(item.showPendingOrders) && pendingCount > 0;
+export const NavItemLink = ({ item, mini, pendingCount, leadsCount = 0, onNavigate }: Props) => {
+  const count = item.showPendingOrders ? pendingCount : item.leadsBadge ? leadsCount : 0;
+  const showCount = count > 0;
   const { pathname } = useLocation();
   const shadowed = isShadowed(pathname, item);
   return (
@@ -68,9 +70,9 @@ export const NavItemLink = ({ item, mini, pendingCount, onNavigate }: Props) => 
                     mini ? 'absolute right-0.5 top-0.5 min-w-[16px] px-1 text-center text-[10px] leading-4' : 'ml-auto',
                     isActive || mini ? 'bg-primary text-on-primary' : 'bg-white/[0.08] text-white',
                   )}
-                  aria-label={`${pendingCount} pedidos esperando chofer`}
+                  aria-label={item.leadsBadge ? `${count} leads nuevos` : `${count} pedidos esperando chofer`}
                 >
-                  {pendingCount}
+                  {count}
                 </span>
               )}
               {item.supportBadge && <SupportNavBadge which={item.supportBadge} mini={mini} active={isActive} />}

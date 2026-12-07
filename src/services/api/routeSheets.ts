@@ -10,7 +10,8 @@ import type {
   ConfirmRouteSheetBody,
   CreateRoutePlanningHolidayBody,
   CreateRouteSheetBody,
-  FailedStopBody,
+  FailedDelivery,
+  FailedDeliveryBody,
   LateOrder,
   LoadSuggestion,
   MoveRouteSheetStopBody,
@@ -27,7 +28,6 @@ import type {
   RouteSheetOptimize,
   RouteSheetPage,
   RouteSheetPath,
-  RouteSheetStopAction,
   RouteSheetViolation,
   SetRouteSheetSequenceBody,
   StartRouteSheet,
@@ -302,17 +302,19 @@ export const startRouteSheet = async (id: string, body: StartRouteSheetBody): Pr
   }
 };
 
-/** POST /v2/route-sheets/:id/stops/:orderId/failed: la parada no se entregó; el pedido vuelve al despacho. */
-export const failRouteSheetStop = async (
-  id: string,
+/**
+ * POST /v3/orders/:id/failed-delivery: la entrega no se hizo; el admin la informa sin ubicación. El pedido vuelve al
+ * final del recorrido (primer intento) o se propone una nueva visita. La `Idempotency-Key` hace seguro el reintento.
+ */
+export const reportFailedDelivery = async (
   orderId: string,
-  body: FailedStopBody,
-): Promise<RouteSheetStopAction> => {
-  const { data } = await http.post<RouteSheetStopAction>(
-    `/route-sheets/${encodeURIComponent(id)}/stops/${encodeURIComponent(orderId)}/failed`,
-    body,
-    v2,
-  );
+  body: FailedDeliveryBody,
+  idempotencyKey: string,
+): Promise<FailedDelivery> => {
+  const { data } = await http.post<FailedDelivery>(`/orders/${encodeURIComponent(orderId)}/failed-delivery`, body, {
+    ...v3,
+    headers: { 'Idempotency-Key': idempotencyKey },
+  });
   return data;
 };
 

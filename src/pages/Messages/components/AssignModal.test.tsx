@@ -20,10 +20,11 @@ vi.mock('../../../utils/notifications', () => ({
 
 import { AssignModal } from './AssignModal';
 
-const person = (userId: string, fullName: string, photoUrl?: string): InboxAssigneeOption => ({
+const person = (userId: string, fullName: string, photoUrl?: string, email?: string): InboxAssigneeOption => ({
   userId,
   fullName,
   ...(photoUrl ? { photoUrl } : {}),
+  ...(email ? { email } : {}),
 });
 
 const TEAM = [
@@ -65,6 +66,23 @@ describe('AssignModal: a quién se le puede asignar', () => {
     expect(within(dialog).getByText('LG')).toBeInTheDocument();
     // Sin asignar: arranca en la cola.
     expect(within(dialog).getByRole('radio', { name: /Nadie/ })).toBeChecked();
+  });
+
+  it('dos personas con el mismo nombre se distinguen por el correo; las que no se repiten no llevan nada de más', async () => {
+    api.listConversationAssignees.mockResolvedValue({
+      items: [
+        person('u-1', 'Ana Pérez', undefined, 'ana.perez@empresa.com'),
+        person('u-2', 'ana perez', undefined, 'ana2@empresa.com'),
+        person('u-3', 'Zoe Ruiz', undefined, 'zoe@empresa.com'),
+        person('u-4', 'ÁNA PÉREZ'),
+      ],
+    });
+    const { dialog } = show();
+    await within(dialog).findByRole('radio', { name: /ana.perez@empresa.com/ });
+    expect(within(dialog).getByRole('radio', { name: /ana2@empresa.com/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('radio', { name: /Sin correo/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('radio', { name: 'Zoe Ruiz' })).toBeInTheDocument();
+    expect(within(dialog).queryByText('zoe@empresa.com')).not.toBeInTheDocument();
   });
 
   it('con hasta 8 personas no hay buscador; con más, filtra por nombre sin tildes', async () => {

@@ -71,12 +71,16 @@ const DispatchSettings = lazyPage(() => import('../pages/Configuration/DispatchS
 const Appearance = lazyPage(() => import('../pages/Configuration/Appearance'), 'Appearance');
 const AutomaticProcesses = lazyPage(() => import('../pages/Configuration/AutomaticProcesses'), 'AutomaticProcesses');
 const PlatformMonitoring = lazyPage(() => import('../pages/Platform/PlatformMonitoring'), 'PlatformMonitoring');
+const ProcessDetailPage = lazyPage(() => import('../pages/Platform/Monitoring/ProcessDetailPage'), 'ProcessDetailPage');
 const PlatformScheduledTasks = lazyPage(
   () => import('../pages/Platform/PlatformScheduledTasks'),
   'PlatformScheduledTasks',
 );
 const ServiceUsage = lazyPage(() => import('../pages/Platform/ServiceUsage'), 'ServiceUsage');
 const PlatformModules = lazyPage(() => import('../pages/Platform/Modules/PlatformModules'), 'PlatformModules');
+const OnboardingWizard = lazyPage(() => import('../pages/Platform/Onboarding/OnboardingWizard'), 'OnboardingWizard');
+const PlatformLeads = lazyPage(() => import('../pages/Platform/Leads/PlatformLeads'), 'PlatformLeads');
+const PlatformTemplates = lazyPage(() => import('../pages/Platform/Templates/PlatformTemplates'), 'PlatformTemplates');
 const PlatformActivity = lazyPage(() => import('../pages/Platform/PlatformActivity'), 'PlatformActivity');
 const SupportSessions = lazyPage(() => import('../pages/Platform/SupportSessions'), 'SupportSessions');
 const AssistantFaqs = lazyPage(() => import('../pages/Assistant/AssistantFaqs'), 'AssistantFaqs');
@@ -98,6 +102,7 @@ const UnpaidCollections = lazyPage(() => import('../pages/UnpaidCollections/Unpa
 const Claims = lazyPage(() => import('../pages/Claims/Claims'), 'Claims');
 const Notifications = lazyPage(() => import('../pages/Notifications/Notifications'), 'Notifications');
 const FailedVisits = lazyPage(() => import('../pages/FailedVisits/FailedVisits'), 'FailedVisits');
+const FailedEmails = lazyPage(() => import('../pages/FailedEmails/FailedEmails'), 'FailedEmails');
 const SentNotifications = lazyPage(() => import('../pages/SentNotifications/SentNotifications'), 'SentNotifications');
 const Incidents = lazyPage(() => import('../pages/Incidents/Incidents'), 'Incidents');
 const CoverageZones = lazyPage(() => import('../pages/CoverageZones/CoverageZones'), 'CoverageZones');
@@ -242,6 +247,9 @@ export const DashboardRoutes = () => {
             <Route path="distributors/:id/edit" element={<DistributorForm />} />
             <Route path="system" element={<System />} />
             <Route path="platform/modules" element={<PlatformModules />} />
+            <Route path="platform/onboarding" element={<OnboardingWizard />} />
+            <Route path="platform/leads" element={<PlatformLeads />} />
+            <Route path="platform/templates" element={<PlatformTemplates />} />
             <Route path="platform/support-sessions" element={<SupportSessions />} />
             <Route path="platform/chats" element={<PlatformChats />} />
             <Route path="platform/chats/:id" element={<PlatformChats />} />
@@ -249,6 +257,7 @@ export const DashboardRoutes = () => {
             <Route path="platform/tickets/:id" element={<PlatformTicketDetail />} />
             <Route path="platform/support-metrics" element={<SupportMetrics />} />
             <Route path="platform/monitoring" element={<PlatformMonitoring />} />
+            <Route path="platform/monitoring/processes/:process" element={<ProcessDetailPage />} />
             <Route path="platform/scheduled-tasks" element={<PlatformScheduledTasks />} />
             <Route path="platform/service-usage" element={<ServiceUsage />} />
             <Route path="platform/activity" element={<PlatformActivity />} />
@@ -264,6 +273,7 @@ export const DashboardRoutes = () => {
             <Route path="audit" element={<Audit />} />
             <Route element={<RequirePermiso permiso="auditoria.ver" />}>
               <Route path="sent-notifications" element={<SentNotifications />} />
+              <Route path="failed-emails" element={<FailedEmails />} />
             </Route>
             <Route path="customers" element={<Customers />} />
             <Route element={<RequireModule module="repurchase" />}>

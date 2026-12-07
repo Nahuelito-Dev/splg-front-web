@@ -100,23 +100,36 @@ describe('esquemas de los formularios', () => {
 });
 
 describe('ejecución: textos y reglas', () => {
-  const base = { sheetId: uuid(1), orderId: uuid(2), nextOrderId: null };
+  const base = {
+    orderId: uuid(2),
+    status: null,
+    failedVisitCount: 1,
+    scheduledDate: null,
+    timeSlotId: null,
+    timeSlotName: null,
+    windowStart: null,
+    windowEnd: null,
+    canRespond: false,
+    failedVisitId: uuid(3),
+    deliveryKind: 'route_sheet' as const,
+    nextOrderId: null,
+  };
 
-  it('«No pude entregar»: requeued con la franja nueva, rescheduled con el día o esperando al admin', () => {
+  it('«No pude entregar»: al final del recorrido, nueva visita propuesta o acordada, o esperando al admin', () => {
+    expect(failedOutcomeText('Ana', { ...base, outcome: 'requeued' })).toBe('Ana: pasó al final del recorrido');
     expect(
       failedOutcomeText('Ana', {
         ...base,
-        outcome: 'requeued',
-        newWindowStart: '2026-11-14T16:00:00.000Z',
-        newWindowEnd: '2026-11-14T17:00:00.000Z',
+        outcome: 'proposed',
+        scheduledDate: '2026-11-16',
+        timeSlotName: 'Mañana',
       }),
-    ).toBe('Ana: pasó al final del recorrido. Al cliente se le avisó la franja nueva: 13:00–14:00');
-    expect(failedOutcomeText('Ana', { ...base, outcome: 'requeued' })).toBe('Ana: pasó al final del recorrido.');
-    expect(failedOutcomeText('Ana', { ...base, outcome: 'rescheduled', rescheduledTo: '2026-11-16' })).toBe(
-      'Ana: segundo intento sin entregar. Se reprogramó para el lunes 16/11, sin franja fija',
+    ).toBe('Ana: Se propuso una nueva visita para el lunes 16/11, franja Mañana');
+    expect(failedOutcomeText('Ana', { ...base, outcome: 'agreed', scheduledDate: '2026-11-16' })).toBe(
+      'Ana: Nueva visita acordada para el lunes 16/11',
     );
-    expect(failedOutcomeText('Ana', { ...base, outcome: 'rescheduled', rescheduledTo: null })).toBe(
-      'Ana: segundo intento sin entregar. No se pudo reprogramar: quedó esperando que decidas',
+    expect(failedOutcomeText('Ana', { ...base, outcome: 'awaiting_admin' })).toBe(
+      'Ana: segunda visita sin entregar. Queda esperando que decidas',
     );
   });
 
@@ -141,7 +154,9 @@ describe('ejecución: textos y reglas', () => {
     expect(failedStopSchema.safeParse({ reason: 'other', note: '  ' }).success).toBe(false);
     expect(failedStopSchema.safeParse({ reason: 'rejected', note: 'ab' }).success).toBe(false);
     expect(failedStopSchema.safeParse({ reason: 'rejected', note: '' }).success).toBe(true);
-    expect(failedStopSchema.safeParse({ reason: 'other', note: 'x'.repeat(281) }).success).toBe(false);
+    expect(failedStopSchema.safeParse({ reason: 'other', note: 'x'.repeat(301) }).success).toBe(false);
+    expect(failedStopSchema.safeParse({ reason: 'address_closed', note: '' }).success).toBe(true);
+    expect(failedStopSchema.safeParse({ reason: 'wrong_address', note: '' }).success).toBe(false);
   });
 
   it('feriado y nueva fecha: no un día pasado; descripción de 2 a 120', () => {

@@ -12,6 +12,8 @@ interface Props {
   processes: Pick<ProcessSummaryItem, 'process' | 'title'>[];
   /** Sólo las corridas de esa empresa; sin ella, las de todas. */
   distributorId?: string;
+  /** Abre el detalle de una corrida; sin esto las filas no se pueden tocar. */
+  onOpenRun?: (runId: string) => void;
 }
 
 const STATUS_OPTIONS = [
@@ -23,7 +25,7 @@ const STATUS_OPTIONS = [
 ];
 
 /** El historial de corridas con filtros por proceso, resultado y fechas (paginado contra la API). */
-export const ProcessRunsHistory = ({ processes, distributorId }: Props) => {
+export const ProcessRunsHistory = ({ processes, distributorId, onOpenRun }: Props) => {
   const [filters, setFilters] = useState<ProcessRunFiltersState>(EMPTY_PROCESS_RUN_FILTERS);
   const [pagination, setPagination] = useState<GridPaginationModel>({ page: 0, pageSize: 25 });
   const { data, isFetching, error, refetch } = useProcessRuns({
@@ -87,6 +89,7 @@ export const ProcessRunsHistory = ({ processes, distributorId }: Props) => {
           loading={isFetching}
           pagination={pagination}
           onPaginationChange={setPagination}
+          onOpenRun={onOpenRun}
         />
       )}
     </Card>

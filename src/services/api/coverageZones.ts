@@ -1,3 +1,4 @@
+import { env } from '../../config/env';
 import { http, toPage, type Page } from './httpClient';
 import type { CoverageCheck, CoverageZone } from './types';
 
@@ -55,15 +56,15 @@ export const getCoverageZone = async (id: string): Promise<CoverageZone> => {
   return data;
 };
 
-/** POST /coverage-zones */
+/** POST /v3/coverage-zones */
 export const createCoverageZone = async (body: CreateCoverageZonePayload): Promise<CoverageZone> => {
-  const { data } = await http.post<CoverageZone>('/coverage-zones', body);
+  const { data } = await http.post<CoverageZone>('/coverage-zones', body, { baseURL: env.apiUrlV3 });
   return data;
 };
 
-/** PATCH /coverage-zones/:id */
+/** PATCH /v3/coverage-zones/:id */
 export const updateCoverageZone = async (id: string, body: UpdateCoverageZonePayload): Promise<CoverageZone> => {
-  const { data } = await http.patch<CoverageZone>(`/coverage-zones/${id}`, body);
+  const { data } = await http.patch<CoverageZone>(`/coverage-zones/${id}`, body, { baseURL: env.apiUrlV3 });
   return data;
 };
 

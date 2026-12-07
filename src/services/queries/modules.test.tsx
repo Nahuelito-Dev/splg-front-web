@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
 import { getCompanyModules, setPlatformCompanyModule } from '../api/modules';
-import type { CompanyModule, OwnModule } from '../api/types';
+import type { CompanyModule, OwnModuleV3 } from '../api/types';
 import { queryKeys } from './queryKeys';
 
 vi.mock('../api/modules', () => ({
@@ -26,8 +26,8 @@ import {
   useSetPlatformCompanyModule,
 } from './modules';
 
-const own = (key: string, enabled: boolean): OwnModule =>
-  ({ key, label: key, enabled, effective: enabled }) as OwnModule;
+const own = (key: string, enabled: boolean): OwnModuleV3 =>
+  ({ key, label: key, enabled, effective: enabled }) as OwnModuleV3;
 const platform = (key: string, enabled: boolean): CompanyModule =>
   ({
     key,
@@ -60,7 +60,7 @@ describe('useCompanyModules', () => {
     await waitFor(() => expect(result.current.enabledByKey).toEqual({ document_reading: false }));
     expect(client.getQueryData(companyModulesKey('company:uid-a'))).toBeDefined();
 
-    let resolveB: (value: OwnModule[]) => void = () => undefined;
+    let resolveB: (value: OwnModuleV3[]) => void = () => undefined;
     vi.mocked(getCompanyModules).mockReturnValueOnce(new Promise((resolve) => (resolveB = resolve)));
     ctx.value = 'support:ses-b';
     rerender();
@@ -95,7 +95,7 @@ describe('useCompanyModules', () => {
 
   it('useModuleGate: mientras carga no se pide; apagado, off; habilitado, ready', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    let resolve: (value: OwnModule[]) => void = () => undefined;
+    let resolve: (value: OwnModuleV3[]) => void = () => undefined;
     vi.mocked(getCompanyModules).mockReturnValueOnce(new Promise((r) => (resolve = r)));
     const { result } = renderHook(() => ({ off: useModuleGate('repurchase'), on: useModuleGate('express') }), {
       wrapper: wrapperFor(client),

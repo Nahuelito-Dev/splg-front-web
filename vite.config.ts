@@ -36,6 +36,10 @@ const sentry = (): PluginOption[] =>
 export default defineConfig({
   define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(version) },
   build: { sourcemap: sentryAuthToken ? 'hidden' : false },
+  // Vite 4 descubre las dependencias a medida que se navega: una pantalla con carga diferida que importa un paquete
+  // nuevo dispara una reoptimización en caliente y las pestañas abiertas quedan pidiendo el empaquetado viejo
+  // (504 Outdated Optimize Dep, panel en blanco). Recorrer todo src al arrancar las encuentra de una sola vez.
+  optimizeDeps: { entries: ['index.html', 'src/**/*.{ts,tsx}', '!src/**/*.{test,spec}.{ts,tsx}'] },
   // El plugin de Sentry va último (lo pide su documentación).
   plugins: [react(), ...sentry()],
 })

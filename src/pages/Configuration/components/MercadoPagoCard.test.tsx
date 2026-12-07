@@ -174,4 +174,19 @@ describe('MercadoPagoCard', () => {
     render(<MercadoPagoCard />);
     expect(screen.getByRole('button', { name: /Reintentar/ })).toBeInTheDocument();
   });
+  it('C3: cobrando con la cuenta de la plataforma lo avisa de forma visible', () => {
+    setup(system);
+    expect(screen.getByRole('status')).toHaveTextContent('Estás cobrando con la cuenta de la plataforma');
+  });
+
+  it('C3: con cuenta propia no muestra el aviso de la plataforma', () => {
+    setup(own);
+    expect(screen.queryByText(/cuenta de la plataforma/)).not.toBeInTheDocument();
+  });
+
+  it('C3: sin la clave de cifrado el aviso de la plataforma dice por qué no se puede cargar la propia', () => {
+    setup({ ...system, encryptionConfigured: false });
+    expect(screen.getByRole('status')).toHaveTextContent(/falta la clave de cifrado/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/falta la clave de cifrado/);
+  });
 });

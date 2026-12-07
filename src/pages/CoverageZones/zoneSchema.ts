@@ -8,10 +8,14 @@ export const SURCHARGE_TYPE_OPTIONS: SelectOption[] = [
   { value: 'percentage', label: 'Porcentaje' },
 ];
 
+/** Topes de la API: `priority` de 0 a 9999 y `surchargeValue` hasta 99.999.999,99 (columna de 10 dígitos, 2 decimales). */
+export const MAX_PRIORITY = 9999;
+export const MAX_SURCHARGE = 99_999_999.99;
+
 /**
  * Reglas del formulario de zona: las mismas que valida `CreateCoverageZoneDto`
  * / `UpdateCoverageZoneDto` (nombre, etiqueta de hasta 40, recargo 0-100 si es
- * porcentual, color hexadecimal, prioridad entera no negativa, vigencia
+ * porcentual, color hexadecimal, prioridad entera de 0 a 9999, vigencia
  * `hasta` posterior a `desde`).
  */
 export const zoneSchema = z
@@ -19,12 +23,17 @@ export const zoneSchema = z
     name: z.string().trim().min(1, 'Ingresá un nombre').max(120, 'Máximo 120 caracteres'),
     label: z.string().trim().max(40, 'Máximo 40 caracteres'),
     surchargeType: z.enum(['fixed', 'percentage']),
-    surchargeValue: z.coerce.number({ invalid_type_error: 'Ingresá un número' }).min(0, 'No puede ser negativo'),
+    surchargeValue: z.coerce
+      .number({ invalid_type_error: 'Ingresá un número' })
+      .min(0, 'No puede ser negativo')
+      .max(MAX_SURCHARGE, 'Es demasiado grande')
+      .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, 'Hasta dos decimales'),
     color: z.string().trim().refine(isValidHexColor, 'Elegí un color válido, por ejemplo #FF7A00'),
     priority: z.coerce
       .number({ invalid_type_error: 'Ingresá un número' })
       .int('Tiene que ser un número entero')
-      .min(0, 'No puede ser negativo'),
+      .min(0, 'No puede ser negativo')
+      .max(MAX_PRIORITY, `Máximo ${MAX_PRIORITY}`),
     validFrom: z.string(),
     validUntil: z.string(),
     isActive: z.boolean(),

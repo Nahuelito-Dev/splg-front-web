@@ -6,7 +6,7 @@ import type { InboxConversation } from '../../../services/api/types';
 import { useAssignConversation, useConversationAssignees } from '../../../services/queries/inbox';
 import { notify } from '../../../utils/notifications';
 import { AssigneeOption } from './AssigneeOption';
-import { ASSIGNEE_SEARCH_FROM, orderAssignees } from './assigneeOptions';
+import { ASSIGNEE_SEARCH_FROM, homonymDetail, orderAssignees } from './assigneeOptions';
 
 interface Props {
   conversation: InboxConversation | null;
@@ -122,12 +122,13 @@ export const AssignModal = ({ conversation, myUserId, onClose }: Props) => {
   ) : (
     visible.map((person) => {
       const me = person.userId === myUserId;
+      const homonym = homonymDetail(items, person);
       return (
         <AssigneeOption
           key={person.userId}
           name={person.fullName}
           label={me ? 'Yo' : undefined}
-          detail={me ? person.fullName : undefined}
+          detail={me ? [person.fullName, homonym].filter(Boolean).join(' · ') : homonym}
           photoUrl={person.photoUrl}
           userId={person.userId}
           value={person.userId}

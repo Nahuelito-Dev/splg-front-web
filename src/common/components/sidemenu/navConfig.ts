@@ -8,6 +8,8 @@ import {
   Boxes,
   Blocks,
   Building2,
+  LayoutTemplate,
+  Rocket,
   Circle,
   Coins,
   CreditCard,
@@ -40,6 +42,7 @@ import {
   Briefcase,
   IdCard,
   MailCheck,
+  MailWarning,
   KeyRound,
   HandCoins,
   House,
@@ -82,6 +85,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Muestra al lado la cantidad de pedidos esperando chofer. */
   showPendingOrders?: boolean;
+  /** Insignia con los leads nuevos de plataforma. */
+  leadsBadge?: boolean;
   /**
    * Alcance de la pantalla (§2 del diseño del modo soporte). Sin esto es de **empresa**: la ven el admin de la empresa y
    * el administrador general sólo en modo soporte. `platform`: sólo el administrador general fuera del modo soporte.
@@ -146,6 +151,16 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { title: 'Tablero', path: '/home', icon: House, scope: 'platform' },
       { title: 'Distribuidoras', path: '/distributors', icon: Building2, scope: 'platform' },
+      { title: 'Alta guiada', path: '/platform/onboarding', icon: Rocket, scope: 'platform' },
+      {
+        title: 'Leads',
+        path: '/platform/leads',
+        icon: Handshake,
+        scope: 'platform',
+        permission: 'leads.ver',
+        leadsBadge: true,
+      },
+      { title: 'Plantillas', path: '/platform/templates', icon: LayoutTemplate, scope: 'platform' },
       {
         title: 'Chat con empresas',
         path: '/platform/chats',
@@ -200,7 +215,7 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'Garrafas y envases',
+    title: 'Stock, Garrafas y envases',
     items: [
       { title: 'Garrafas', path: '/cylinders', icon: Flame },
       { title: 'Envases', path: '/physical-cylinders', icon: Cylinder },
@@ -210,11 +225,6 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: PackageSearch,
         module: 'cylinder_recovery',
       },
-    ],
-  },
-  {
-    title: 'Stock',
-    items: [
       { title: 'Resumen de stock', path: '/stock', icon: Boxes },
       { title: 'Cargas del camión', path: '/truck-loads', icon: Truck },
       { title: 'Galpones', path: '/stock/warehouses', icon: Warehouse },
@@ -289,6 +299,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { title: 'Roles del personal', path: '/staff-roles', icon: KeyRound, permission: 'roles.gestionar' },
       { title: 'Auditoría', path: '/audit', icon: FileClock },
       { title: 'Avisos enviados', path: '/sent-notifications', icon: MailCheck, permission: 'auditoria.ver' },
+      { title: 'Correos con problemas', path: '/failed-emails', icon: MailWarning, permission: 'auditoria.ver' },
       {
         title: 'Ayuda',
         path: '/support',

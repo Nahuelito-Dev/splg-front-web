@@ -6,6 +6,7 @@ import {
   assignOrderDelivery,
   cancelOrder,
   confirmOrderDelivery,
+  createOrderPaymentCheckout,
   createOrder,
   getDeliveryOptions,
   getOrder,
@@ -121,7 +122,9 @@ const FROM_LIST = ORDER_FLOW.filter((status) => !(FROM_SUMMARY as readonly strin
  * sin dato (cargando o con error) queda en `null`, nunca en 0, y `total` es `null` si falta alguno.
  */
 export const useOrderStatusCounts = (filters: Omit<OrderFilters, 'status'> = {}) => {
-  const filtered = Boolean(filters.search || filters.paymentStatus || filters.from || filters.to);
+  const filtered = Boolean(
+    filters.search || filters.paymentStatus || filters.awaitingAdmin || filters.from || filters.to,
+  );
   const summary = useOrderStats();
   const statuses = filtered ? ORDER_FLOW : FROM_LIST;
   const results = useQueries({
@@ -415,6 +418,18 @@ export const useReleaseFraudHold = () => {
     mutationFn: ({ id, reason, scope }: { id: string; reason: string; scope: string }) =>
       runIntent(queryClient, scope, { id, reason }, (key) => releaseFraudHold(id, reason, key)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+  });
+};
+
+/** POST /v3/orders/:id/payment/checkout: genera (o recupera) el enlace de pago de Mercado Pago de lo que falte cobrar. */
+export const useCreatePaymentCheckout = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => createOrderPaymentCheckout(id),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reservations.all });
+    },
   });
 };
 

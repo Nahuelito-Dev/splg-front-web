@@ -14,6 +14,8 @@ describe('menú por alcance', () => {
   it('«Avisos enviados» se oculta sin el permiso de auditoría', () => {
     expect(visiblePaths({ mode: 'company', permissions: ['auditoria.ver'] })).toContain('/sent-notifications');
     expect(visiblePaths({ mode: 'company', permissions: ['pedidos.ver'] })).not.toContain('/sent-notifications');
+    expect(visiblePaths({ mode: 'company', permissions: ['auditoria.ver'] })).toContain('/failed-emails');
+    expect(visiblePaths({ mode: 'company', permissions: ['pedidos.ver'] })).not.toContain('/failed-emails');
   });
 
   it('«Ayuda» (chat con la plataforma y tickets) es del admin de la empresa con soporte.ver', () => {
@@ -33,12 +35,15 @@ describe('menú por alcance', () => {
         '/platform/activity',
         '/platform/assistant',
         '/platform/chats',
+        '/platform/leads',
         '/platform/modules',
         '/platform/monitoring',
+        '/platform/onboarding',
         '/platform/scheduled-tasks',
         '/platform/service-usage',
         '/platform/support-metrics',
         '/platform/support-sessions',
+        '/platform/templates',
         '/platform/tickets',
         '/system',
         '/users',
@@ -58,9 +63,12 @@ describe('menú por alcance', () => {
   });
 
   it('el menú de plataforma va primero y en el orden del diseño', () => {
-    expect(visiblePaths(PLATFORM).slice(0, 12)).toEqual([
+    expect(visiblePaths(PLATFORM).slice(0, 14)).toEqual([
       '/home',
       '/distributors',
+      '/platform/onboarding',
+      '/platform/leads',
+      '/platform/templates',
       '/platform/chats',
       '/platform/tickets',
       '/platform/support-metrics',
@@ -70,7 +78,6 @@ describe('menú por alcance', () => {
       '/platform/scheduled-tasks',
       '/platform/service-usage',
       '/platform/activity',
-      '/system',
     ]);
   });
 

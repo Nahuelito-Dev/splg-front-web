@@ -14,14 +14,14 @@ beforeEach(() => {
 });
 
 describe('downloadExport', () => {
-  it('pide el recurso a la v2 con el formato y los filtros, sin paginar, y lee X-Total-Count', async () => {
+  it('pide el recurso a la v3 con el formato y los filtros, sin paginar, y lee X-Total-Count', async () => {
     const blob = new Blob(['a;b']);
     get.mockResolvedValue({ data: blob, headers: { 'x-total-count': '231' } });
 
     const file = await downloadExport('clientes', 'xlsx', { term: 'ana', status: 'active' });
 
     expect(get).toHaveBeenCalledWith('/exports/clientes', {
-      baseURL: env.apiUrlV2,
+      baseURL: env.apiUrlV3,
       params: { term: 'ana', status: 'active', format: 'xlsx' },
       responseType: 'blob',
     });

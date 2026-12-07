@@ -89,13 +89,28 @@ export const ReservationDetailDrawer = ({ reservation, onClose, onConfirmDeposit
             ninguna caja) o cancelá la reserva con un motivo desde «Ver pedido».
           </p>
         )}
-        {!reservation.depositPaid && reservation.paymentMethod === 'mercadopago' && (
+        {reservation.paymentMethod === 'mercadopago' && (
           <div>
             {reservation.paymentUrl ? (
-              <PaymentLink url={reservation.paymentUrl} title="Enlace de pago de la seña (MercadoPago)" />
+              <PaymentLink
+                url={reservation.paymentUrl}
+                title={
+                  reservation.depositPaid
+                    ? 'Enlace de pago del saldo (MercadoPago)'
+                    : 'Enlace de pago de la seña (MercadoPago)'
+                }
+              />
             ) : (
-              <p className="rounded-lg border border-outline bg-surface-hover p-3 text-xs text-muted">
-                No hay un enlace de pago vigente para la seña: se confirma sola cuando MercadoPago avisa el pago.
+              !reservation.depositPaid && (
+                <p className="rounded-lg border border-outline bg-surface-hover p-3 text-xs text-muted">
+                  No hay un enlace de pago vigente para la seña: se confirma sola cuando MercadoPago avisa el pago.
+                </p>
+              )
+            )}
+            {reservation.depositPaid && (
+              <p className="mt-3 rounded-lg border border-outline bg-surface-hover p-3 text-xs text-muted">
+                La seña está paga. El saldo ({formatCurrency(reservation.balanceDue)}) se paga al entregar: en efectivo
+                al chofer o, si el cliente prefiere, con un enlace de Mercado Pago que se genera desde «Ver pedido».
               </p>
             )}
           </div>

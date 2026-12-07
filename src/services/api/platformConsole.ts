@@ -11,7 +11,7 @@ import type {
   DocumentReadingUsage,
   PlatformCompany,
   PlatformOverview,
-  PlatformProcesses,
+  PlatformProcessesV3,
   PlatformScheduledTasksBody,
   ScheduledTasksConfig,
 } from './types';
@@ -101,9 +101,12 @@ export const putCompanyScheduledTasks = async (
   return data;
 };
 
-/** GET /v2/platform/processes: por proceso, la salud de las empresas que lo corren, alertas y fallas de 24 h. */
-export const getPlatformProcesses = async (): Promise<PlatformProcesses> => {
-  const { data } = await http.get<PlatformProcesses>('/platform/processes', { baseURL: env.apiUrlV2 });
+/**
+ * GET /v3/platform/processes: por proceso, la salud de las empresas que lo corren, alertas y fallas de 24 h, más lo
+ * del monitor (pausas, cortacircuitos, objetivo de servicio y tendencia de la semana).
+ */
+export const getPlatformProcesses = async (): Promise<PlatformProcessesV3> => {
+  const { data } = await http.get<PlatformProcessesV3>('/platform/processes', { baseURL: env.apiUrlV3 });
   return data;
 };
 

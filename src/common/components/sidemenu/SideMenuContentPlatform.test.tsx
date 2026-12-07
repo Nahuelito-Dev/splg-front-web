@@ -7,6 +7,7 @@ vi.mock('../../../features/chat/components/InboxNavBadge', () => ({ InboxNavBadg
 vi.mock('../../../services/queries/orders', () => ({
   useOrders: (...args: unknown[]) => orders(...args) as unknown,
 }));
+vi.mock('../../../services/queries/leads', () => ({ useLeads: () => ({ data: { counts: { new: 0 } } }) }));
 // Los módulos de la empresa (el filtro por módulo se prueba en SideMenuContent.test): acá no se sabe ninguno.
 vi.mock('../../../services/queries/modules', () => ({
   useModuleAvailability: () => ({ enabledByKey: null, loading: false }),

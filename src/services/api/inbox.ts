@@ -36,6 +36,7 @@ import type { MessagesQuery } from './supportChat';
  * `chat`: apagado, la API responde 403 `MODULE_DISABLED`.
  */
 const V2 = { baseURL: env.apiUrlV2 } as const;
+const V3 = { baseURL: env.apiUrlV3 } as const;
 
 export type InboxChannel = InboxConversation['channel'];
 export type InboxParty = InboxMessage['party'];
@@ -127,11 +128,11 @@ export const getInboxSummary = async (): Promise<InboxSummary> => {
 };
 
 /**
- * GET /v2/conversations/:id/assignees: el personal vigente que atiende el canal de esa conversación (la misma regla con
+ * GET /v3/conversations/:id/assignees: el personal vigente que atiende el canal de esa conversación (la misma regla con
  * que valida `assign`), por nombre. 404 si no existe, es de otra empresa o de un canal que quien pide no atiende.
  */
 export const listConversationAssignees = async (conversationId: string): Promise<InboxAssigneeList> => {
-  const { data } = await http.get<InboxAssigneeList>(`/conversations/${id(conversationId)}/assignees`, V2);
+  const { data } = await http.get<InboxAssigneeList>(`/conversations/${id(conversationId)}/assignees`, V3);
   return data;
 };
 

@@ -19,7 +19,7 @@ export const COMPANY_MODULES_REFRESH_MS = 30_000;
  */
 export const companyModulesKey = (context: string) => companyKeys.detail(context);
 
-/** `GET /v2/company/modules` de la empresa del contexto. En la plataforma no hay empresa: no se pide. */
+/** `GET /v3/company/modules` de la empresa del contexto. En la plataforma no hay empresa: no se pide. */
 export const useCompanyModules = () => {
   const context = useCompanyContext();
   return useQuery({

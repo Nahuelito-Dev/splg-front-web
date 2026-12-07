@@ -4,6 +4,8 @@ import { Badge, Button, ReasonModal } from '../../../../common/components/ui';
 import { usePermissions } from '../../../../hooks';
 import { notify } from '../../../../utils/notifications';
 import { paymentReasonCounter, paymentReasonError } from '../orderPayment';
+import { canGenerateCheckout, chargeKindLabel } from '../paymentCheckout';
+import { GeneratePaymentLink } from '../GeneratePaymentLink';
 import type { Order, OrigenDelEstadoDelPago } from '../../../../services/api/types';
 import { useOrderPaymentState, useReleaseFraudHold } from '../../../../services/queries/orders';
 import { formatDateTime } from '../../../../utils/format';
@@ -36,7 +38,15 @@ export const OrderMercadoPagoPayment = ({ order }: { order: Order }) => {
     );
   }
   const label = mercadoPagoPaymentLabel(data);
-  if (!data || !label) return null;
+  const canGenerate = canGenerateCheckout(order);
+  if (!data || !label) {
+    return canGenerate ? (
+      <div className="mt-3" aria-label="Pago de Mercado Pago">
+        <GeneratePaymentLink orderId={order.order_id} />
+      </div>
+    ) : null;
+  }
+  const charge = chargeKindLabel(data.chargeKind);
   const history = data.history ?? [];
 
   return (
@@ -44,6 +54,7 @@ export const OrderMercadoPagoPayment = ({ order }: { order: Order }) => {
       <p className="text-xs font-semibold uppercase tracking-wide text-muted">Pago de Mercado Pago</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Badge label={label} />
+        {charge && <span className="text-xs text-muted">Cobra: {charge}</span>}
         {data.paymentStatusDetail && (
           <span className="text-xs text-muted">
             Motivo informado: <code className="font-mono">{data.paymentStatusDetail}</code>
@@ -98,6 +109,7 @@ export const OrderMercadoPagoPayment = ({ order }: { order: Order }) => {
       {data.canRetry && (
         <p className="mt-2 text-xs text-muted">El cliente todavía puede reintentar el pago con el mismo enlace.</p>
       )}
+      {canGenerate && <GeneratePaymentLink orderId={order.order_id} />}
       {history.length > 0 && (
         <details className="mt-2 text-xs">
           <summary className="cursor-pointer font-medium text-ink-2">Historial del pago ({history.length})</summary>

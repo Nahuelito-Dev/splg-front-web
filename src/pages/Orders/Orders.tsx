@@ -63,13 +63,14 @@ export const Orders = () => {
   const blockedReason = canOperate ? undefined : operateHint;
   // El estado, los filtros y la página viven en la URL: al volver de una ficha el listado queda como estaba.
   const [urlFilters, setUrlFilters, pagination, setPagination] = useUrlPagedParams(
-    { status: '', q: '', payment: '', from: '', to: '' },
+    { status: '', q: '', payment: '', waiting: '', from: '', to: '' },
     10,
   );
   const status = ORDER_FLOW.find((flowStatus) => flowStatus === urlFilters.status) ?? '';
   const toolbar: OrdersToolbarFilters = {
     search: urlFilters.q,
     payment: PAYMENT_STATUS_ORDER.find((payment) => payment === urlFilters.payment) ?? '',
+    awaitingAdmin: urlFilters.waiting === '1',
     from: urlFilters.from,
     to: urlFilters.to,
   };
@@ -82,6 +83,7 @@ export const Orders = () => {
   const listFilters = {
     search: debouncedSearch,
     paymentStatus: toolbar.payment || undefined,
+    awaitingAdmin: toolbar.awaitingAdmin || undefined,
     from: invertedRange ? '' : toolbar.from,
     to: invertedRange ? '' : toolbar.to,
   };
@@ -173,12 +175,19 @@ export const Orders = () => {
 
   const handleToolbar = (values: OrdersToolbarFilters) => {
     clearSelection();
-    setUrlFilters({ q: values.search, payment: values.payment, from: values.from, to: values.to });
+    setUrlFilters({
+      q: values.search,
+      payment: values.payment,
+      waiting: values.awaitingAdmin ? '1' : '',
+      from: values.from,
+      to: values.to,
+    });
   };
 
   const chips: FilterChip[] = [];
   if (toolbar.search) chips.push({ key: 'search', label: `"${toolbar.search}"` });
   if (toolbar.payment) chips.push({ key: 'payment', label: `Cobro: ${paymentFilterLabel(toolbar.payment).text}` });
+  if (toolbar.awaitingAdmin) chips.push({ key: 'waiting', label: 'Esperando al admin' });
   if (toolbar.from) chips.push({ key: 'from', label: `Desde ${formatDay(toolbar.from)}` });
   if (toolbar.to) chips.push({ key: 'to', label: `Hasta ${formatDay(toolbar.to)}` });
 
@@ -190,6 +199,7 @@ export const Orders = () => {
     if (key === 'status') handleStatus('');
     else if (key === 'search') handleToolbar({ ...toolbar, search: '' });
     else if (key === 'payment') handleToolbar({ ...toolbar, payment: '' });
+    else if (key === 'waiting') handleToolbar({ ...toolbar, awaitingAdmin: false });
     else if (key === 'from') handleToolbar({ ...toolbar, from: '' });
     else if (key === 'to') handleToolbar({ ...toolbar, to: '' });
   };
@@ -292,7 +302,7 @@ export const Orders = () => {
             onRemoveChip={removeChip}
             onClearChips={() => {
               clearSelection();
-              setUrlFilters({ status: '', q: '', payment: '', from: '', to: '' });
+              setUrlFilters({ status: '', q: '', payment: '', waiting: '', from: '', to: '' });
             }}
             resultCount={data?.total}
             noun={['pedido', 'pedidos']}

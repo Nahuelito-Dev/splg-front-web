@@ -1,3 +1,4 @@
+import { ModuleStatusCard } from '../../common/components/ModuleStatusCard';
 import {
   CalendarOff,
   CalendarPlus,
@@ -220,6 +221,7 @@ export const RouteSheets = () => {
               ]
         }
       />
+      <ModuleStatusCard module="route_planning" />
       {forbidden ? (
         <Card className="p-6">
           <EmptyState

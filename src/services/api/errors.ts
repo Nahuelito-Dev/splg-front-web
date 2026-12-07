@@ -128,10 +128,26 @@ export const ACCOUNT_RULE_MESSAGES: Readonly<Record<string, string>> = {
     'La cuenta de acceso ya no existe en el servicio de ingreso: no se puede restaurar. Hay que dar de alta a la persona de nuevo',
 };
 
+const LEAD_RULE_MESSAGES: Readonly<Record<string, string>> = {
+  LEAD_NOT_FOUND: 'El lead ya no existe',
+  LEAD_STATUS_TRANSITION_INVALID: 'Ese cambio de estado no está permitido',
+  LEAD_STATUS_UNCHANGED: 'El lead ya está en ese estado',
+  LEAD_CUSTOMER_NOT_MANUAL: 'Un cliente sólo se crea al completar el alta guiada',
+  LEAD_CUSTOMER_IS_FINAL: 'Un lead convertido en cliente no puede cambiar de estado',
+  LEAD_DISCARD_REASON_REQUIRED: 'Indicá el motivo del descarte',
+  LEAD_DISCARD_NOTE_REQUIRED: 'Explicá el motivo del descarte',
+  LEAD_REOPEN_NOTE_REQUIRED: 'Al reabrir el lead tenés que dejar una nota',
+  LEAD_CLOSED_FOR_EDITING: 'Un lead descartado o convertido sólo admite notas',
+  LEAD_IS_CUSTOMER: 'Un cliente no se puede dar de baja como spam',
+  LEAD_NOT_CONVERTIBLE: 'Este lead no se puede convertir en una empresa',
+  LEAD_ASSIGNEE_INVALID: 'El responsable elegido no es un integrante activo del equipo',
+};
+
 const friendly = (status: number | null, messages: string[], code?: string | null): string[] => {
   if (code && code in ACCOUNT_RULE_MESSAGES && (status === 403 || status === 409 || status === 503)) {
     return [ACCOUNT_RULE_MESSAGES[code]];
   }
+  if (code && code in LEAD_RULE_MESSAGES) return [LEAD_RULE_MESSAGES[code]];
   if (status === 401 && code && code in AUTH_REJECTION_MESSAGES) return [AUTH_REJECTION_MESSAGES[code]];
   if (code === 'SUPPORT_SCOPE_REQUIRED') return [SCOPE_REQUIRED_MESSAGE];
   if (code === MODULE_DISABLED_CODE) return [MODULE_DISABLED_MESSAGE];

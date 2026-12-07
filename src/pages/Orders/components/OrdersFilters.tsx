@@ -1,4 +1,4 @@
-import { DateRangeFilter, Select } from '../../../common/components/ui';
+import { Checkbox, DateRangeFilter, Select } from '../../../common/components/ui';
 import { PAYMENT_STATUS_ORDER, paymentFilterLabel } from '../../../utils/statusLabels';
 import { isInvertedRange, type OrdersToolbarFilters } from './ordersFilterValues';
 
@@ -27,6 +27,12 @@ export const OrdersFilters = ({ values, onChange }: Props) => {
         value={values.payment}
         options={PAYMENT_OPTIONS}
         onChange={(e) => set({ payment: e.target.value as OrdersToolbarFilters['payment'] })}
+      />
+      <Checkbox
+        label="Esperando al admin"
+        hint="Salieron de una hoja de ruta en la calle y siguen pendientes, sin chofer"
+        checked={values.awaitingAdmin}
+        onChange={(e) => set({ awaitingAdmin: e.target.checked })}
       />
       <div className="flex flex-col gap-1.5 md:order-2">
         <DateRangeFilter from={values.from} to={values.to} onChange={set} />

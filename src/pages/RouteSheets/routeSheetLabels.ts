@@ -1,6 +1,7 @@
 import type {
   CloseRouteSheet,
-  FailedStopBody,
+  FailedDelivery,
+  FailedDeliveryBody,
   ProposalUnassigned,
   RoutePlan,
   RoutePlanDay,
@@ -8,7 +9,6 @@ import type {
   RouteSheetExecution,
   RouteSheetExecutionStop,
   RouteSheetStop,
-  RouteSheetStopAction,
   RouteSheetViolation,
 } from '../../services/api/types';
 import { argentinaDay } from '../../utils/format';
@@ -171,11 +171,10 @@ export const REMOVED_REASON: Record<NonNullable<RouteSheetExecutionStop['removed
 };
 
 /** Los motivos de «No entregado» (los mismos que ve el chofer en la app). */
-export const FAILED_REASON: Record<FailedStopBody['reason'], string> = {
+export const FAILED_REASON: Record<FailedDeliveryBody['reason'], string> = {
   customer_absent: 'El cliente no estaba',
+  address_closed: 'Domicilio cerrado',
   rejected: 'Rechazó el pedido',
-  wrong_address: 'La dirección no es correcta',
-  no_access: 'No se pudo llegar',
   other: 'Otro',
 };
 
@@ -220,20 +219,16 @@ export const progressText = ({ progress }: RouteSheetExecution) =>
   `${progress.delivered} de ${progress.total} entregada${progress.total === 1 ? '' : 's'}`;
 
 /**
- * Qué pasó con el pedido: en el primer intento pasa al final del recorrido (con la franja nueva que se le avisó al
- * cliente); en el segundo, el sistema lo reprograma solo para el próximo día hábil, o queda esperando al admin.
+ * Qué pasó con el pedido: en el primer intento de una hoja pasa al final del recorrido; después, el sistema propone
+ * una nueva visita (día y franja) o, tras la segunda visita fallida, queda esperando que decida el admin.
  */
-export const failedOutcomeText = (name: string, result: RouteSheetStopAction): string => {
-  if (result.outcome === 'rescheduled') {
-    return result.rescheduledTo
-      ? `${name}: segundo intento sin entregar. Se reprogramó para el ${dayLabel(result.rescheduledTo)}, sin franja fija`
-      : `${name}: segundo intento sin entregar. No se pudo reprogramar: quedó esperando que decidas`;
-  }
-  const window =
-    result.newWindowStart && result.newWindowEnd
-      ? ` Al cliente se le avisó la franja nueva: ${hhmm(result.newWindowStart)}–${hhmm(result.newWindowEnd)}`
-      : '';
-  return `${name}: pasó al final del recorrido.${window}`;
+export const failedOutcomeText = (name: string, result: FailedDelivery): string => {
+  if (result.outcome === 'requeued') return `${name}: pasó al final del recorrido`;
+  if (result.outcome === 'awaiting_admin') return `${name}: segunda visita sin entregar. Queda esperando que decidas`;
+  const day = result.scheduledDate ? dayLabel(result.scheduledDate) : null;
+  const slot = result.timeSlotName ? `, franja ${result.timeSlotName}` : '';
+  const verb = result.outcome === 'agreed' ? 'Nueva visita acordada' : 'Se propuso una nueva visita';
+  return day ? `${name}: ${verb} para el ${day}${slot}` : `${name}: ${verb}`;
 };
 
 /** El aviso del cierre a mano: cuántos pedidos se reprogramaron solos y cuántos quedaron esperando al admin. */

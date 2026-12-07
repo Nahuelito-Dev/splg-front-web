@@ -12,9 +12,11 @@ interface Props {
   loading: boolean;
   pagination: GridPaginationModel;
   onPaginationChange: (model: GridPaginationModel) => void;
+  /** Abre el detalle de una corrida al tocar su fila. */
+  onOpenRun?: (runId: string) => void;
 }
 
-export const ProcessRunsTable = ({ rows, total, loading, pagination, onPaginationChange }: Props) => {
+export const ProcessRunsTable = ({ rows, total, loading, pagination, onPaginationChange, onOpenRun }: Props) => {
   const columns = useMemo<GridColDef<ProcessRun>[]>(
     () => [
       {
@@ -68,6 +70,7 @@ export const ProcessRunsTable = ({ rows, total, loading, pagination, onPaginatio
       rows={rows}
       columns={columns}
       getRowId={(row) => row.id}
+      onRowClick={onOpenRun ? (row) => onOpenRun(row.id) : undefined}
       loading={loading}
       pagination={{ model: pagination, onChange: onPaginationChange, total }}
       empty={<EmptyState title="Sin corridas" description="No hay corridas registradas con esos filtros." />}

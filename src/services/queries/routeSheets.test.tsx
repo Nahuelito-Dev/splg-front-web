@@ -12,7 +12,7 @@ const api = vi.hoisted(() => ({
   confirmRouteSheet: vi.fn(),
   proposeRoutePlan: vi.fn(),
   startRouteSheet: vi.fn(),
-  failRouteSheetStop: vi.fn(),
+  reportFailedDelivery: vi.fn(),
   closeRouteSheet: vi.fn(),
   getRouteSheetPath: vi.fn(),
 }));
@@ -35,7 +35,7 @@ import {
   useCancelRouteSheet,
   useCloseRouteSheet,
   useConfirmRouteSheet,
-  useFailRouteSheetStop,
+  useReportFailedDelivery,
   useMoveRouteSheetStop,
   useProposeRoutePlan,
   useRescheduleAwaitingOrder,
@@ -186,15 +186,15 @@ describe('hooks de hojas de ruta', () => {
   });
 
   it('no entregada y cerrar llaman a su endpoint y refrescan; un error no refresca', async () => {
-    api.failRouteSheetStop.mockResolvedValue({ sheetId: uuid(1), orderId: uuid(102), nextOrderId: uuid(103) });
+    api.reportFailedDelivery.mockResolvedValue({ orderId: uuid(102), outcome: 'requeued', nextOrderId: null });
     api.closeRouteSheet.mockRejectedValue(new ApiError(409, ['No está en curso'], 'ROUTE_SHEET_NOT_IN_PROGRESS'));
-    const failed = setup(useFailRouteSheetStop);
+    const failed = setup(useReportFailedDelivery);
     await failed.result.current.mutateAsync({
-      sheetId: uuid(1),
       orderId: uuid(102),
       body: { reason: 'customer_absent' },
+      idempotencyKey: 'clave-1',
     });
-    expect(api.failRouteSheetStop).toHaveBeenCalledWith(uuid(1), uuid(102), { reason: 'customer_absent' });
+    expect(api.reportFailedDelivery).toHaveBeenCalledWith(uuid(102), { reason: 'customer_absent' }, 'clave-1');
     expect(failed.invalidate).toHaveBeenCalled();
     const closed = setup(useCloseRouteSheet);
     await expect(closed.result.current.mutateAsync({ sheetId: uuid(1), reason: 'Se rompió' })).rejects.toBeTruthy();

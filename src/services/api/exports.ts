@@ -5,7 +5,7 @@ import { http } from './httpClient';
 
 export type ExportFormat = 'csv' | 'xlsx';
 
-/** Recursos que exporta `GET /v2/exports/:recurso` (ver la descripción del endpoint en el back). */
+/** Recursos que exporta `GET /v3/exports/:recurso` (ver la descripción del endpoint en el back). */
 export type ExportResource =
   | 'pedidos'
   | 'clientes'
@@ -46,7 +46,7 @@ export interface ExportedFile {
 }
 
 /**
- * GET /v2/exports/:recurso: todas las filas que cumplen los filtros, no sólo la página visible.
+ * GET /v3/exports/:recurso: todas las filas que cumplen los filtros, no sólo la página visible.
  * El nombre del archivo se arma igual que en el back (`<recurso>-<AAAA-MM-DD>.<ext>`): el
  * `Content-Disposition` no está entre los encabezados que expone el CORS.
  */
@@ -57,7 +57,7 @@ export const downloadExport = async (
 ): Promise<ExportedFile> => {
   try {
     const response = await http.get<Blob>(`/exports/${resource}`, {
-      baseURL: env.apiUrlV2,
+      baseURL: env.apiUrlV3,
       params: { ...params, format },
       responseType: 'blob',
     });

@@ -13,7 +13,6 @@ import {
   createRoutePlanningHoliday,
   createRouteSheet,
   deleteRoutePlanningHoliday,
-  failRouteSheetStop,
   getLateOrders,
   getLoadSuggestion,
   getRoutePlanDay,
@@ -28,6 +27,7 @@ import {
   optimizeRouteSheet,
   patchRoutePlanningSettings,
   proposeRoutePlan,
+  reportFailedDelivery,
   removeRouteSheetStop,
   reopenRouteSheet,
   setRouteSheetSequence,
@@ -191,16 +191,19 @@ describe('API de hojas de ruta (v2)', () => {
     await getRouteSheetExecution(ID);
     await startRouteSheet(ID, { acknowledgeShortages: false });
     await startRouteSheet(ID, { acknowledgeShortages: true });
-    await failRouteSheetStop(ID, ORDER, { reason: 'other', note: 'Portón cerrado' });
+    await reportFailedDelivery(ORDER, { reason: 'other', note: 'Portón cerrado' }, 'clave-1');
     await closeRouteSheet(ID, { reason: 'Se rompió el camión' });
     expect(http.get).toHaveBeenCalledWith(`/route-sheets/${ID}/execution`, V2);
     expect(http.post).toHaveBeenNthCalledWith(1, `/route-sheets/${ID}/start`, { acknowledgeShortages: false }, V2);
     expect(http.post).toHaveBeenNthCalledWith(2, `/route-sheets/${ID}/start`, { acknowledgeShortages: true }, V2);
     expect(http.post).toHaveBeenNthCalledWith(
       3,
-      `/route-sheets/${ID}/stops/${ORDER}/failed`,
+      `/orders/${ORDER}/failed-delivery`,
       { reason: 'other', note: 'Portón cerrado' },
-      V2,
+      expect.objectContaining({
+        baseURL: expect.stringContaining('/v3') as string,
+        headers: { 'Idempotency-Key': 'clave-1' },
+      }),
     );
     expect(http.post).toHaveBeenNthCalledWith(4, `/route-sheets/${ID}/close`, { reason: 'Se rompió el camión' }, V2);
   });
