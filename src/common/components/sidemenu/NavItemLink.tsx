@@ -68,7 +68,11 @@ export const NavItemLink = ({ item, mini, pendingCount, leadsCount = 0, onNaviga
               {showCount && (
                 <NavBadge
                   count={count}
-                  label={item.leadsBadge ? `${count} leads nuevos` : `${count} pedidos esperando chofer`}
+                  label={
+                    item.leadsBadge
+                      ? `${count} ${count === 1 ? 'lead nuevo' : 'leads nuevos'}`
+                      : `${count} pedidos esperando chofer`
+                  }
                   mini={mini}
                   active={isActive}
                 />
