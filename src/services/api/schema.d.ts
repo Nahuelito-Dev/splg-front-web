@@ -13285,6 +13285,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/platform/nav-counters': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Contadores de pendientes del menú de la plataforma
+     * @description Procesos automáticos con alertas (la misma regla de salud del monitor: atrasado, fallido o trabado; un proceso en pausa no cuenta), pedidos de soporte esperando la aprobación de la empresa y pruebas que vencen en 7 días o menos (las ya vencidas no cuentan). El panel lo consulta cada minuto.
+     */
+    get: operations['PlatformNavCountersController_obtener'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/company/nav-counters': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Contadores de pendientes del menú de mi empresa
+     * @description Pedidos de soporte a mi empresa, en plazo, esperando aprobación. La empresa sale del perfil: ningún parámetro acepta otra.
+     */
+    get: operations['CompanyNavCountersController_obtener'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v3/platform/leads': {
     parameters: {
       query?: never;
@@ -32241,6 +32281,30 @@ export interface components {
       total: number;
       limit: number;
       offset: number;
+    };
+    PlatformNavCountersDto: {
+      /**
+       * @description Procesos automáticos con alguna alerta (atrasado, fallido o trabado) y sin pausa del proceso entero
+       * @example 2
+       */
+      failingProcesses: number;
+      /**
+       * @description Pedidos de soporte en plazo que esperan la aprobación de la empresa
+       * @example 1
+       */
+      supportSessionsPending: number;
+      /**
+       * @description Suscripciones en prueba de empresas vigentes que vencen en los próximos 7 días
+       * @example 3
+       */
+      trialsEndingSoon: number;
+    };
+    CompanyNavCountersDto: {
+      /**
+       * @description Pedidos de soporte a la empresa, en plazo, que esperan su aprobación
+       * @example 1
+       */
+      supportRequestsToApprove: number;
     };
     LeadPersonDto: {
       /** Format: uuid */
@@ -77637,6 +77701,79 @@ export interface operations {
         content?: never;
       };
       /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformNavCountersController_obtener: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlatformNavCountersDto'];
+        };
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CompanyNavCountersController_obtener: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CompanyNavCountersDto'];
+        };
+      };
+      /** @description Falta la distribuidora: enviá el header X-Distributor (slug o id) (`MISSING_DISTRIBUTOR`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver los accesos de soporte (`soporte.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
       403: {
         headers: {
           [name: string]: unknown;

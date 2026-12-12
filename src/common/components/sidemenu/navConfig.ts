@@ -78,6 +78,7 @@ import {
   Route as RouteIcon,
 } from 'lucide-react';
 import type { ModuleKey } from '../../../services/api/modules';
+import type { NavCounter } from './NavCounterBadge';
 
 export interface NavItem {
   title: string;
@@ -108,6 +109,8 @@ export interface NavItem {
   module?: ModuleKey;
   /** Insignia con lo sin leer del chat con la plataforma: todo (empresa), los chats o los tickets (plataforma). */
   supportBadge?: 'all' | 'chats' | 'tickets';
+  /** Insignia con un contador de pendientes (`/v3/…/nav-counters`). */
+  counter?: NavCounter;
 }
 
 /** Con cualquiera de estos se ve el seguimiento en vivo (el mismo par que exige la API). */
@@ -150,7 +153,13 @@ export const NAV_SECTIONS: NavSection[] = [
     title: 'Plataforma',
     items: [
       { title: 'Tablero', path: '/home', icon: House, scope: 'platform' },
-      { title: 'Distribuidoras', path: '/distributors', icon: Building2, scope: 'platform' },
+      {
+        title: 'Distribuidoras',
+        path: '/distributors',
+        icon: Building2,
+        scope: 'platform',
+        counter: 'trialsEndingSoon',
+      },
       { title: 'Alta guiada', path: '/platform/onboarding', icon: Rocket, scope: 'platform' },
       {
         title: 'Leads',
@@ -171,8 +180,20 @@ export const NAV_SECTIONS: NavSection[] = [
       { title: 'Tickets', path: '/platform/tickets', icon: Ticket, scope: 'platform', supportBadge: 'tickets' },
       { title: 'Tablero de soporte', path: '/platform/support-metrics', icon: ChartLine, scope: 'platform' },
       { title: 'Módulos', path: '/platform/modules', icon: Blocks, scope: 'platform' },
-      { title: 'Sesiones de soporte', path: '/platform/support-sessions', icon: Headset, scope: 'platform' },
-      { title: 'Monitoreo', path: '/platform/monitoring', icon: Activity, scope: 'platform' },
+      {
+        title: 'Sesiones de soporte',
+        path: '/platform/support-sessions',
+        icon: Headset,
+        scope: 'platform',
+        counter: 'supportSessionsPending',
+      },
+      {
+        title: 'Monitoreo',
+        path: '/platform/monitoring',
+        icon: Activity,
+        scope: 'platform',
+        counter: 'failingProcesses',
+      },
       { title: 'Tareas programadas', path: '/platform/scheduled-tasks', icon: Timer, scope: 'platform' },
       { title: 'Uso y costo de servicios', path: '/platform/service-usage', icon: ScanText, scope: 'platform' },
       { title: 'Auditoría de plataforma', path: '/platform/activity', icon: FileClock, scope: 'platform' },
@@ -314,6 +335,7 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: LifeBuoy,
         permission: 'soporte.ver',
         companyAdminOnly: true,
+        counter: 'supportRequestsToApprove',
       },
     ],
   },

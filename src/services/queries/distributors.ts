@@ -70,6 +70,7 @@ export const useDeleteDistributor = () => {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.all }),
         queryClient.invalidateQueries({ queryKey: platformKeys.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.navCounters.all }),
       ]),
   });
 };

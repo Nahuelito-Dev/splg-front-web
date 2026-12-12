@@ -152,6 +152,7 @@ export const useChangeCompanyStatus = () => {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.distributors.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.navCounters.all }),
       ]),
   });
 };

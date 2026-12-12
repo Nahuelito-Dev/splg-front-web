@@ -63,11 +63,22 @@ export const useSupportModeSync = (enabled: boolean) => {
 };
 
 /** Pedir acceso a una empresa. Quien llama aplica la sesión (`supportMode.update`) con lo que devuelve. */
-export const useRequestSupportSession = () =>
-  useMutation({ mutationFn: (body: CreateSupportSessionBody) => requestSupportSession(body) });
+export const useRequestSupportSession = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateSupportSessionBody) => requestSupportSession(body),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: queryKeys.navCounters.all }),
+  });
+};
 
 /** Salir de la sesión activa o retirar el pedido pendiente. */
-export const useEndSupportSession = () => useMutation({ mutationFn: (id: string) => endSupportSession(id) });
+export const useEndSupportSession = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => endSupportSession(id),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: queryKeys.navCounters.all }),
+  });
+};
 
 // ── Plataforma: «Sesiones de soporte» ─────────────────────────────────────────
 
@@ -111,6 +122,7 @@ export const useCutSupportSession = () => {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: sessionKeys.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.platformConsole.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.navCounters.all }),
       ]),
   });
 };
@@ -171,6 +183,7 @@ const useInvalidateSupportAccess = () => {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: keys.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.adminNotifications.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.navCounters.all }),
     ]);
 };
 

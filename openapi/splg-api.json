@@ -51296,6 +51296,77 @@
                 "x-permission": "plataforma.alta.gestionar"
             }
         },
+        "/api/v3/platform/nav-counters": {
+            "get": {
+                "description": "Procesos automáticos con alertas (la misma regla de salud del monitor: atrasado, fallido o trabado; un proceso en pausa no cuenta), pedidos de soporte esperando la aprobación de la empresa y pruebas que vencen en 7 días o menos (las ya vencidas no cuentan). El panel lo consulta cada minuto.",
+                "operationId": "PlatformNavCountersController_obtener",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlatformNavCountersDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Contadores de pendientes del menú de la plataforma",
+                "tags": [
+                    "Platform"
+                ]
+            }
+        },
+        "/api/v3/company/nav-counters": {
+            "get": {
+                "description": "Pedidos de soporte a mi empresa, en plazo, esperando aprobación. La empresa sale del perfil: ningún parámetro acepta otra.",
+                "operationId": "CompanyNavCountersController_obtener",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CompanyNavCountersDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Falta la distribuidora: enviá el header X-Distributor (slug o id) (`MISSING_DISTRIBUTOR`)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver los accesos de soporte (`soporte.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Contadores de pendientes del menú de mi empresa",
+                "tags": [
+                    "Company"
+                ]
+            }
+        },
         "/api/v3/platform/leads": {
             "get": {
                 "description": "Ordenado por última actividad (el más reciente primero). Filtros: `status` y `source` (uno o varios, separados por coma), `assignedTo` (`me`, `none` o un id), `q` (nombre, empresa, correo, teléfono o ciudad) y `from`/`to` (día de alta). `total` cuenta los que cumplen todos los filtros; `counts` cuenta por estado con los demás filtros, sin el de estado (para las pestañas).",
@@ -97724,6 +97795,44 @@
                     "total",
                     "limit",
                     "offset"
+                ]
+            },
+            "PlatformNavCountersDto": {
+                "type": "object",
+                "properties": {
+                    "failingProcesses": {
+                        "type": "integer",
+                        "example": 2,
+                        "description": "Procesos automáticos con alguna alerta (atrasado, fallido o trabado) y sin pausa del proceso entero"
+                    },
+                    "supportSessionsPending": {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Pedidos de soporte en plazo que esperan la aprobación de la empresa"
+                    },
+                    "trialsEndingSoon": {
+                        "type": "integer",
+                        "example": 3,
+                        "description": "Suscripciones en prueba de empresas vigentes que vencen en los próximos 7 días"
+                    }
+                },
+                "required": [
+                    "failingProcesses",
+                    "supportSessionsPending",
+                    "trialsEndingSoon"
+                ]
+            },
+            "CompanyNavCountersDto": {
+                "type": "object",
+                "properties": {
+                    "supportRequestsToApprove": {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Pedidos de soporte a la empresa, en plazo, que esperan su aprobación"
+                    }
+                },
+                "required": [
+                    "supportRequestsToApprove"
                 ]
             },
             "LeadPersonDto": {

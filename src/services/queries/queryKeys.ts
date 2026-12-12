@@ -59,6 +59,7 @@ export const queryKeys = {
   chatAttachments: resource('chatAttachments'),
   chatMetrics: resource('chatMetrics'),
   dispatchMetrics: resource('dispatchMetrics'),
+  navCounters: resource('navCounters'),
   cashBoxes: resource('cashBoxes'),
   cashCategories: resource('cashCategories'),
   cashSettings: resource('cashSettings'),

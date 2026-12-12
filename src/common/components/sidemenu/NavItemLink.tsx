@@ -4,6 +4,8 @@ import { cx } from '../ui/cx';
 import { InboxNavBadge } from '../../../features/chat/components/InboxNavBadge';
 import { SupportNavBadge } from '../../../features/chat/components/SupportNavBadge';
 import { NAV_SECTIONS, type NavItem } from './navConfig';
+import { NavBadge } from './NavBadge';
+import { NavCounterBadge } from './NavCounterBadge';
 
 const linkClass = (mini: boolean) => {
   const base = cx(
@@ -64,17 +66,14 @@ export const NavItemLink = ({ item, mini, pendingCount, leadsCount = 0, onNaviga
               <item.icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" strokeWidth={1.7} />
               {!mini && <span className="truncate">{item.title}</span>}
               {showCount && (
-                <span
-                  className={cx(
-                    'rounded-full px-[7px] py-px text-[11px] font-semibold tabular-nums',
-                    mini ? 'absolute right-0.5 top-0.5 min-w-[16px] px-1 text-center text-[10px] leading-4' : 'ml-auto',
-                    isActive || mini ? 'bg-primary text-on-primary' : 'bg-white/[0.08] text-white',
-                  )}
-                  aria-label={item.leadsBadge ? `${count} leads nuevos` : `${count} pedidos esperando chofer`}
-                >
-                  {count}
-                </span>
+                <NavBadge
+                  count={count}
+                  label={item.leadsBadge ? `${count} leads nuevos` : `${count} pedidos esperando chofer`}
+                  mini={mini}
+                  active={isActive}
+                />
               )}
+              {item.counter && <NavCounterBadge counter={item.counter} mini={mini} active={isActive} />}
               {item.supportBadge && <SupportNavBadge which={item.supportBadge} mini={mini} active={isActive} />}
               {item.inboxBadge && <InboxNavBadge mini={mini} active={isActive} />}
             </>

@@ -21,6 +21,7 @@ vi.mock('../CompanyBrand', () => ({ CompanyBrand: () => null, PoweredByPlatform:
 vi.mock('./TenantCard', () => ({ TenantCard: () => null }));
 // La insignia del chat con la plataforma lee su contador con React Query: se prueba aparte.
 vi.mock('../../../features/chat/components/SupportNavBadge', () => ({ SupportNavBadge: () => null }));
+vi.mock('./NavCounterBadge', () => ({ NavCounterBadge: () => null }));
 
 import { SideMenuContent } from './SideMenuContent';
 
