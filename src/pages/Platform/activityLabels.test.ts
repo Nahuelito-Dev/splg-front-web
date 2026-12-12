@@ -51,6 +51,27 @@ describe('lo que miró el soporte, en castellano', () => {
     expect(text).not.toMatch(/GET|\/api|orders/);
   });
 
+  it('GraphQL y las fotos firmadas son POST que sólo leen: se muestran como consultas', () => {
+    expect(supportAccessAction({ httpMethod: 'POST', path: '/api/graphql', resource: 'salesSummary' })).toBe(
+      'Consultó · Reportes',
+    );
+    expect(supportAccessAction({ httpMethod: 'POST', path: '/api/v2/people/photos', resource: 'people' })).toBe(
+      'Consultó · Fotos de personas',
+    );
+    expect(supportAccessAction({ httpMethod: 'POST', path: '/api/v2/orders', resource: 'orders' })).not.toMatch(
+      /^Consultó/,
+    );
+  });
+
+  it('las pantallas que más mira el soporte tienen nombre', () => {
+    expect(supportAccessAction({ httpMethod: 'GET', path: '/api/v2/company/theme', resource: 'company' })).toBe(
+      'Consultó · Configuración de la empresa',
+    );
+    expect(supportAccessAction({ httpMethod: 'GET', path: '/api/v1/reports/collections', resource: 'reports' })).toBe(
+      'Consultó · Reportes',
+    );
+  });
+
   it('sin recurso informado sale de la ruta; lo desconocido no muestra la ruta', () => {
     expect(supportAccessAction({ httpMethod: 'GET', path: '/api/v1/customers', resource: null })).toBe(
       'Consultó · Clientes',

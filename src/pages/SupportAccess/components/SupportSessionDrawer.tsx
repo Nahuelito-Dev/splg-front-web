@@ -46,7 +46,9 @@ const Accesses = ({ id, useEntries }: { id: string; useEntries: UseSupportEntrie
             </span>
             <span className="text-xs text-muted">
               {entry.statusCode < 400 ? 'Vio los datos' : 'No pudo verlos'}
-              {entry.items !== null ? ` · ${formatNumber(entry.items)} registros` : ''}
+              {entry.items !== null
+                ? ` · ${formatNumber(entry.items)} ${entry.items === 1 ? 'registro' : 'registros'}`
+                : ''}
               {entry.masked ? ' · con datos ocultos' : ''}
             </span>
           </li>

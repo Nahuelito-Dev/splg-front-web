@@ -76,6 +76,11 @@ const RESOURCES: Record<string, string> = {
   people: 'Fotos de personas',
   imports: 'Importaciones',
   email: 'Correo',
+  company: 'Configuración de la empresa',
+  reports: 'Reportes',
+  graphql: 'Reportes',
+  'time-slot': 'Franjas horarias',
+  'process-runs': 'Procesos automáticos',
 };
 
 const VERBS: Record<string, string> = {
@@ -117,11 +122,18 @@ interface SupportAccessLike {
 }
 
 /**
+ * POST que sólo leen: GraphQL (reportes, sólo lectura) y las fotos firmadas de personas (`POST /people/photos` pide
+ * las URLs de varias fotos juntas). En el registro de soporte se muestran como consultas, no como acciones.
+ */
+const isReadOnlyPost = (path: string): boolean => /\/graphql$|\/people\/photos$/.test(routeOf(path));
+
+/**
  * Una consulta del soporte en castellano: «Consultó · Pedidos». Nunca el método ni la ruta de la API; lo que no es una
  * lectura (no debería pasar: el modo soporte es de sólo lectura) se lee como en la auditoría de plataforma.
  */
 export const supportAccessAction = (entry: SupportAccessLike): string => {
   const item = { kind: 'request' as const, path: entry.path, resource: entry.resource ?? '' };
-  if (entry.httpMethod === 'GET' || entry.httpMethod === 'HEAD') return `Consultó · ${activityArea(item)}`;
+  if (entry.httpMethod === 'GET' || entry.httpMethod === 'HEAD' || isReadOnlyPost(entry.path))
+    return `Consultó · ${activityArea(item)}`;
   return activityAction({ ...item, method: entry.httpMethod });
 };

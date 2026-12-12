@@ -340,6 +340,27 @@ describe('Sesiones de soporte', () => {
     expect(dialog.queryByText(/GET|\/api\//)).toBeNull();
   });
 
+  it('un solo registro se dice en singular', () => {
+    state.entries = [
+      {
+        id: '1',
+        at: '2026-11-14T15:10:00.000Z',
+        httpMethod: 'GET',
+        path: '/api/v2/orders',
+        resource: 'orders',
+        resourceId: null,
+        query: null,
+        statusCode: 200,
+        items: 1,
+        masked: false,
+      },
+    ];
+    renderPage(<SupportSessions />, { url: URL });
+    openFirst();
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText(/1 registro$/)).toBeInTheDocument();
+  });
+
   it('quien pidió la sesión, con su foto si la API la manda', () => {
     const PHOTO = 'https://fotos.test/ana.jpg';
     state.list = list([session({ requestedBy: { userId: 'u-ana', fullName: 'Ana Plataforma', photoUrl: PHOTO } })]);
