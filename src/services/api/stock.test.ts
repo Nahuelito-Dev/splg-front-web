@@ -6,7 +6,7 @@ const http = vi.hoisted(() => ({
   patch: vi.fn<unknown[], Promise<unknown>>(),
   delete: vi.fn<unknown[], Promise<unknown>>(),
 }));
-const V2 = { baseURL: expect.stringMatching(/\/v2$/) as unknown };
+const V2 = { baseURL: expect.stringMatching(/\/v3$/) as unknown };
 vi.mock('./httpClient', () => ({ http }));
 
 import { createWarehouse, deleteWarehouse, getWarehouse, listWarehouses, updateWarehouse } from './stock';
@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 describe('galpones (API v2, con ubicación)', () => {
-  it('la lista y la ficha se leen de /v2/warehouses', async () => {
+  it('la lista y la ficha se leen de /v3/warehouses', async () => {
     http.get.mockResolvedValue({ data: [] });
     await listWarehouses(true);
     expect(http.get).toHaveBeenCalledWith('/warehouses', { params: { includeInactive: true }, ...V2 });
@@ -24,7 +24,7 @@ describe('galpones (API v2, con ubicación)', () => {
     expect(http.get).toHaveBeenLastCalledWith('/warehouses/w-1', V2);
   });
 
-  it('el alta y la edición van a /v2/warehouses con las coordenadas', async () => {
+  it('el alta y la edición van a /v3/warehouses con las coordenadas', async () => {
     http.post.mockResolvedValue({ data: {} });
     http.patch.mockResolvedValue({ data: {} });
     const body = { name: 'Central', code: 'CEN', kind: 'depot' as const, latitude: -27.3671, longitude: -55.8961 };

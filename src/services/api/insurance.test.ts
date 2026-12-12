@@ -16,13 +16,13 @@ import {
   uploadInstallmentReceipt,
 } from './insurance';
 
-const v2 = { baseURL: env.apiUrlV2 };
+const v2 = { baseURL: env.apiUrlV3 };
 
 beforeEach(() => {
   Object.values(http).forEach((fn) => fn.mockReset());
 });
 
-describe('API de seguros (v2)', () => {
+describe('API de seguros (v3)', () => {
   it('lee el seguro del vehículo por la v2', async () => {
     http.get.mockResolvedValue({ data: { carId: 'c-1', current: null, history: [] } });
     await getCarInsurance('c-1');

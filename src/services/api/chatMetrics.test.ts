@@ -6,14 +6,14 @@ vi.mock('./httpClient', () => ({ http }));
 import { env } from '../../config/env';
 import { getChatMetrics, getPlatformChatMetrics } from './chatMetrics';
 
-const V2 = { baseURL: env.apiUrlV2 };
+const V2 = { baseURL: env.apiUrlV3 };
 
 beforeEach(() => {
   http.get.mockReset().mockResolvedValue({ data: { ok: true } });
 });
 
-describe('métricas del chat (v2)', () => {
-  it('las de la empresa en /v2/chat/metrics, con el período y el canal', async () => {
+describe('métricas del chat (v3)', () => {
+  it('las de la empresa en /v3/chat/metrics, con el período y el canal', async () => {
     await expect(getChatMetrics({ from: '2026-11-01', to: '2026-11-16', channel: 'staff_driver' })).resolves.toEqual({
       ok: true,
     });
@@ -28,7 +28,7 @@ describe('métricas del chat (v2)', () => {
     expect(http.get).toHaveBeenCalledWith('/chat/metrics', { ...V2, params: {} });
   });
 
-  it('las del soporte en /v2/platform/chat/metrics, con la empresa si se eligió', async () => {
+  it('las del soporte en /v3/platform/chat/metrics, con la empresa si se eligió', async () => {
     await getPlatformChatMetrics({ distributorId: 'd-1' });
     expect(http.get).toHaveBeenCalledWith('/platform/chat/metrics', { ...V2, params: { distributorId: 'd-1' } });
     await getPlatformChatMetrics({ distributorId: '' });

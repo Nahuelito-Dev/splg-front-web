@@ -20,7 +20,7 @@ export type PdfRequest =
 const fetchPdf = async (path: string, filename: string, params: Record<string, string> = {}): Promise<PdfFile> => {
   try {
     const response = await http.get<Blob>(path, {
-      baseURL: env.apiUrlV2,
+      baseURL: env.apiUrlV3,
       params: { ...params, disposicion: 'inline' },
       responseType: 'blob',
     });
@@ -33,31 +33,31 @@ const fetchPdf = async (path: string, filename: string, params: Record<string, s
 /** El mismo código corto que usa el back en el nombre (`Content-Disposition` no se puede leer por CORS). */
 const shortCode = (uuid: string) => uuid.replace(/-/g, '').slice(0, 8).toUpperCase();
 
-/** GET /v2/orders/:id/remito.pdf */
+/** GET /v3/orders/:id/remito.pdf */
 export const downloadOrderRemito = (orderId: string) =>
   fetchPdf(`/orders/${orderId}/remito.pdf`, `remito-${shortCode(orderId)}.pdf`);
 
-/** GET /v2/orders/:id/recibo.pdf: 409 si el pedido no está pagado o está cancelado. */
+/** GET /v3/orders/:id/recibo.pdf: 409 si el pedido no está pagado o está cancelado. */
 export const downloadOrderRecibo = (orderId: string) =>
   fetchPdf(`/orders/${orderId}/recibo.pdf`, `recibo-${shortCode(orderId)}.pdf`);
 
-/** GET /v2/driver-settlements/:id/pdf */
+/** GET /v3/driver-settlements/:id/pdf */
 export const downloadSettlementPdf = (settlementId: string) =>
   fetchPdf(`/driver-settlements/${settlementId}/pdf`, `rendicion-${shortCode(settlementId)}.pdf`);
 
-/** GET /v2/driver-liquidations/:id/pdf */
+/** GET /v3/driver-liquidations/:id/pdf */
 export const downloadLiquidationPdf = (liquidationId: string) =>
   fetchPdf(`/driver-liquidations/${liquidationId}/pdf`, `liquidacion-${shortCode(liquidationId)}.pdf`);
 
-/** GET /v2/cash-sessions/:id/pdf */
+/** GET /v3/cash-sessions/:id/pdf */
 export const downloadCashSessionPdf = (sessionId: string) =>
   fetchPdf(`/cash-sessions/${sessionId}/pdf`, `cierre-caja-${shortCode(sessionId)}.pdf`);
 
-/** GET /v2/reports/sales.pdf?desde&hasta (AAAA-MM-DD). */
+/** GET /v3/reports/sales.pdf?desde&hasta (AAAA-MM-DD). */
 export const downloadSalesPdf = (from: string, to: string) =>
   fetchPdf('/reports/sales.pdf', `ventas-${from}_${to}.pdf`, { desde: from, hasta: to });
 
-/** GET /v2/route-sheets/:id/pdf: el mismo nombre que arma el back (`hoja-de-ruta-<día>-<número|borrador-…>.pdf`). */
+/** GET /v3/route-sheets/:id/pdf: el mismo nombre que arma el back (`hoja-de-ruta-<día>-<número|borrador-…>.pdf`). */
 export const downloadRouteSheetPdf = (sheetId: string, planDate: string, number: number | null) =>
   fetchPdf(
     `/route-sheets/${sheetId}/pdf`,

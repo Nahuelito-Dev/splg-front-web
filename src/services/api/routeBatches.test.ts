@@ -15,9 +15,9 @@ vi.mock('./httpClient', async (importOriginal) => {
   return { ...original, http };
 });
 
-const V2 = expect.objectContaining({ baseURL: expect.stringContaining('/v2') as string }) as unknown;
+const V2 = expect.objectContaining({ baseURL: expect.stringContaining('/v3') as string }) as unknown;
 
-describe('API de recorridos (v2)', () => {
+describe('API de recorridos (v3)', () => {
   beforeEach(() => {
     http.get.mockReset().mockResolvedValue({ data: {} });
     http.post.mockReset().mockResolvedValue({ data: {} });

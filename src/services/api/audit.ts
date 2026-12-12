@@ -75,23 +75,23 @@ export const buildAuditEntriesQuery = (params: AuditEntriesParams): Record<strin
   limit: params.limit,
 });
 
-/** GET /v2/audit/entries: cada alta, cambio, baja, ingreso o salida de un registro, con sus campos y su origen. */
+/** GET /v3/audit/entries: cada alta, cambio, baja, ingreso o salida de un registro, con sus campos y su origen. */
 export const listAuditEntries = async (params: AuditEntriesParams): Promise<Page<AuditEntryV2>> => {
   const { data } = await http.get<AuditEntriesPageV2>('/audit/entries', {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
     params: buildAuditEntriesQuery(params),
   });
   return { rows: data.data, total: data.total };
 };
 
-/** GET /v2/audit/entries/:id */
+/** GET /v3/audit/entries/:id */
 export const getAuditEntry = async (id: string): Promise<AuditEntryV2> => {
-  const { data } = await http.get<AuditEntryV2>(`/audit/entries/${id}`, { baseURL: env.apiUrlV2 });
+  const { data } = await http.get<AuditEntryV2>(`/audit/entries/${id}`, { baseURL: env.apiUrlV3 });
   return data;
 };
 
-/** GET /v2/audit/action-types: el catálogo de acciones (alta, modificación, baja, ingreso, salida…). */
+/** GET /v3/audit/action-types: el catálogo de acciones (alta, modificación, baja, ingreso, salida…). */
 export const listAuditActionTypes = async (): Promise<AuditActionType[]> => {
-  const { data } = await http.get<AuditActionType[]>('/audit/action-types', { baseURL: env.apiUrlV2 });
+  const { data } = await http.get<AuditActionType[]>('/audit/action-types', { baseURL: env.apiUrlV3 });
   return data;
 };

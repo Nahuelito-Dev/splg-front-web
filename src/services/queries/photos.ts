@@ -11,7 +11,7 @@ function photoLinkKey(kind: PhotoKind, id?: string): readonly string[] {
 
 /**
  * El enlace firmado a la foto de un recurso cuya respuesta no trae `photoUrl` (proveedor, envase, carga: la foto es
- * de la v2 y su ficha, de la v1). Dura menos que la URL firmada; si igual vence, `useRenewablePhoto` la renueva.
+ * de una ruta y su ficha, de otra). Dura menos que la URL firmada; si igual vence, `useRenewablePhoto` la renueva.
  */
 export const usePhotoLink = (kind: PhotoKind, id: string) =>
   useQuery({

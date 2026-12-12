@@ -136,13 +136,13 @@ export interface CashMovementFilters {
 /** Los parámetros de GET /cash-movements sin paginar: los mismos que usa el exporte completo. */
 export const cashMovementQuery = (filters: CashMovementFilters) => ({ ...filters });
 
-/** GET /v2/cash-movements: lo mismo que la v1, y cada cobro de venta trae su `orderId` para llegar al pedido. */
+/** GET /v3/cash-movements: lo mismo que la v1, y cada cobro de venta trae su `orderId` para llegar al pedido. */
 export const listCashMovements = async (
   params: ListParams,
   filters: CashMovementFilters = {},
 ): Promise<CashMovementV2Page> => {
   const { data } = await http.get<CashMovementV2Page>('/cash-movements', {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
     params: { ...paging(params), ...cashMovementQuery(filters) },
   });
   return data;
@@ -234,10 +234,10 @@ export const listDriverSettlements = async (
   return data;
 };
 
-/** GET /v2/driver-settlements/unreported-cash: el efectivo cobrado y no rendido, por chofer y con su antigüedad. */
+/** GET /v3/driver-settlements/unreported-cash: el efectivo cobrado y no rendido, por chofer y con su antigüedad. */
 export const getUnreportedCash = async (): Promise<EfectivoSinRendir> => {
   const { data } = await http.get<EfectivoSinRendir>('/driver-settlements/unreported-cash', {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
   });
   return data;
 };
@@ -249,7 +249,7 @@ export const getDriverSettlement = async (id: string): Promise<DriverSettlementD
 };
 
 /**
- * POST /v2/cash-sessions/:id/close-preview: lo esperado y la diferencia que calcula el back para lo que se está
+ * POST /v3/cash-sessions/:id/close-preview: lo esperado y la diferencia que calcula el back para lo que se está
  * contando. No escribe nada.
  */
 export const previewCloseCashSession = async (
@@ -257,7 +257,7 @@ export const previewCloseCashSession = async (
   body: PreviewCloseCashSessionBody,
 ): Promise<CloseCashSessionPreview> => {
   const { data } = await http.post<CloseCashSessionPreview>(`/cash-sessions/${id}/close-preview`, body, {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
   });
   return data;
 };
@@ -272,7 +272,7 @@ export const openDriverSettlement = async (
 };
 
 /**
- * POST /v2/driver-settlements/:id/preview: lo esperado y la diferencia que calcula el back para el efectivo y los
+ * POST /v3/driver-settlements/:id/preview: lo esperado y la diferencia que calcula el back para el efectivo y los
  * gastos que se están escribiendo. No escribe nada.
  */
 export const previewDriverSettlement = async (
@@ -280,7 +280,7 @@ export const previewDriverSettlement = async (
   body: PreviewDriverSettlementBody,
 ): Promise<SettlementPreview> => {
   const { data } = await http.post<SettlementPreview>(`/driver-settlements/${id}/preview`, body, {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
   });
   return data;
 };
@@ -528,10 +528,10 @@ export interface IncomeStatementFilters {
   cashBoxId?: string;
 }
 
-/** GET /v2/finance/income-statement: ingresos y egresos de un período, por categoría, período y caja. */
+/** GET /v3/finance/income-statement: ingresos y egresos de un período, por categoría, período y caja. */
 export const getIncomeStatement = async (filters: IncomeStatementFilters): Promise<IncomeStatement> => {
   const { data } = await http.get<IncomeStatement>('/finance/income-statement', {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
     params: filters,
   });
   return data;

@@ -12,15 +12,8 @@ const required = (name: keyof ImportMetaEnv): string => {
 
 const apiBase = required('VITE_APP_API_URL').replace(/\/+$/, '');
 
-/** Versión de la API que consume el panel (ver «Versiones de la API» en el back). */
-const API_VERSION = 'v1';
-
 export const env = {
-  /** Base de la API REST versionada: `VITE_APP_API_URL` (con /api) + /v1. */
-  apiUrl: `${apiBase}/${API_VERSION}`,
-  /** Base de la v2 de la API: los endpoints nuevos (exportes, …) sólo existen ahí. */
-  apiUrlV2: `${apiBase}/v2`,
-  /** Base de la v3: el código de entrega al revés (lo ve el cliente, lo tipea el chofer). */
+  /** Base de la API REST: `VITE_APP_API_URL` (con /api) + /v3, la única versión que consume el panel. */
   apiUrlV3: `${apiBase}/v3`,
   /** API GraphQL (sólo lectura, informes): no tiene versión en la ruta. */
   graphqlUrl: `${apiBase}/graphql`,

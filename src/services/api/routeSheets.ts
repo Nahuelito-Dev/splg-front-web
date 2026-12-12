@@ -36,7 +36,7 @@ import type {
   UpdateRouteSheetBody,
 } from './types';
 
-const v2 = { baseURL: env.apiUrlV2 };
+const V3 = { baseURL: env.apiUrlV3 };
 const v3 = { baseURL: env.apiUrlV3 };
 
 /** Códigos del back que el panel trata aparte (ver HOJA-DE-RUTA.md, «Versión optimista»). */
@@ -108,55 +108,55 @@ const withShortages = (error: unknown): unknown => {
   return error;
 };
 
-/** GET /v2/route-plans/:date: el día con sus hojas vivas, lo que quedó sin hoja y los choferes y vehículos. 404 si no se abrió. */
+/** GET /v3/route-plans/:date: el día con sus hojas vivas, lo que quedó sin hoja y los choferes y vehículos. 404 si no se abrió. */
 export const getRoutePlanDay = async (date: string): Promise<RoutePlanDay> => {
-  const { data } = await http.get<RoutePlanDay>(`/route-plans/${encodeURIComponent(date)}`, v2);
+  const { data } = await http.get<RoutePlanDay>(`/route-plans/${encodeURIComponent(date)}`, V3);
   return data;
 };
 
-/** POST /v2/route-plans/:date/open: abre el día (idempotente). */
+/** POST /v3/route-plans/:date/open: abre el día (idempotente). */
 export const openRoutePlanDay = async (date: string): Promise<RoutePlanDay> => {
-  const { data } = await http.post<RoutePlanDay>(`/route-plans/${encodeURIComponent(date)}/open`, undefined, v2);
+  const { data } = await http.post<RoutePlanDay>(`/route-plans/${encodeURIComponent(date)}/open`, undefined, V3);
   return data;
 };
 
-/** POST /v2/route-plans/:date/propose: con `dryRun` sólo calcula; sin él crea los borradores. */
+/** POST /v3/route-plans/:date/propose: con `dryRun` sólo calcula; sin él crea los borradores. */
 export const proposeRoutePlan = async (date: string, dryRun: boolean): Promise<RoutePlanProposal> => {
   const { data } = await http.post<RoutePlanProposal>(
     `/route-plans/${encodeURIComponent(date)}/propose`,
     { dryRun },
-    v2,
+    V3,
   );
   return data;
 };
 
-/** POST /v2/route-plans/:date/close: cierra el día y descarta los borradores. */
+/** POST /v3/route-plans/:date/close: cierra el día y descarta los borradores. */
 export const closeRoutePlanDay = async (date: string): Promise<RoutePlanDay> => {
-  const { data } = await http.post<RoutePlanDay>(`/route-plans/${encodeURIComponent(date)}/close`, undefined, v2);
+  const { data } = await http.post<RoutePlanDay>(`/route-plans/${encodeURIComponent(date)}/close`, undefined, V3);
   return data;
 };
 
-/** POST /v2/route-plans/:date/confirm-all: confirma cada borrador; los que no se pueden vienen en `failed`. */
+/** POST /v3/route-plans/:date/confirm-all: confirma cada borrador; los que no se pueden vienen en `failed`. */
 export const confirmAllRouteSheets = async (date: string): Promise<ConfirmAll> => {
-  const { data } = await http.post<ConfirmAll>(`/route-plans/${encodeURIComponent(date)}/confirm-all`, undefined, v2);
+  const { data } = await http.post<ConfirmAll>(`/route-plans/${encodeURIComponent(date)}/confirm-all`, undefined, V3);
   return data;
 };
 
-/** GET /v2/route-plans/:date/late-orders: los pedidos que entraron después del cierre, con dónde conviene meterlos. */
+/** GET /v3/route-plans/:date/late-orders: los pedidos que entraron después del cierre, con dónde conviene meterlos. */
 export const getLateOrders = async (date: string): Promise<LateOrder[]> => {
-  const { data } = await http.get<LateOrder[]>(`/route-plans/${encodeURIComponent(date)}/late-orders`, v2);
+  const { data } = await http.get<LateOrder[]>(`/route-plans/${encodeURIComponent(date)}/late-orders`, V3);
   return data;
 };
 
-/** GET /v2/route-planning/settings */
+/** GET /v3/route-planning/settings */
 export const getRoutePlanningSettings = async (): Promise<ProcessConfig> => {
-  const { data } = await http.get<ProcessConfig>('/route-planning/settings', v2);
+  const { data } = await http.get<ProcessConfig>('/route-planning/settings', V3);
   return data;
 };
 
 /**
  * PATCH /v3/route-planning/settings: cambia sólo los parámetros que vienen. La v3 suma `serviceMinutesMode`
- * (`fixed` | `learned`) a los de la v2.
+ * (`fixed` | `learned`) a los de la V3.
  */
 export const patchRoutePlanningSettings = async (body: PatchRoutePlanningSettingsV3Body): Promise<ProcessConfig> => {
   const { data } = await http.patch<ProcessConfig>('/route-planning/settings', body, v3);
@@ -177,55 +177,55 @@ export interface RouteSheetFilters {
   offset?: number;
 }
 
-/** GET /v2/route-sheets: las hojas de un día, también las canceladas (el día sólo trae las vivas). */
+/** GET /v3/route-sheets: las hojas de un día, también las canceladas (el día sólo trae las vivas). */
 export const listRouteSheets = async (filters: RouteSheetFilters): Promise<RouteSheetPage> => {
-  const { data } = await http.get<RouteSheetPage>('/route-sheets', { ...v2, params: filters });
+  const { data } = await http.get<RouteSheetPage>('/route-sheets', { ...V3, params: filters });
   return data;
 };
 
-/** GET /v2/route-sheets/:id */
+/** GET /v3/route-sheets/:id */
 export const getRouteSheet = async (id: string): Promise<RouteSheet> => {
-  const { data } = await http.get<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}`, v2);
+  const { data } = await http.get<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}`, V3);
   return data;
 };
 
-/** POST /v2/route-sheets: un borrador a mano (abre el día si hace falta). */
+/** POST /v3/route-sheets: un borrador a mano (abre el día si hace falta). */
 export const createRouteSheet = async (body: CreateRouteSheetBody): Promise<RouteSheet> => {
-  const { data } = await http.post<RouteSheet>('/route-sheets', body, v2);
+  const { data } = await http.post<RouteSheet>('/route-sheets', body, V3);
   return data;
 };
 
 /**
- * GET /v2/route-sheets/:id/path: el recorrido por calles (galpón → paradas → galpón) con la polilínea codificada.
+ * GET /v3/route-sheets/:id/path: el recorrido por calles (galpón → paradas → galpón) con la polilínea codificada.
  * 429 `ROUTE_PATH_DAILY_LIMIT`, 502 `ROUTE_PROVIDER_FAILED`, 503 `ROUTE_PROVIDER_UNAVAILABLE`.
  */
 export const getRouteSheetPath = async (id: string): Promise<RouteSheetPath> => {
-  const { data } = await http.get<RouteSheetPath>(`/route-sheets/${encodeURIComponent(id)}/path`, v2);
+  const { data } = await http.get<RouteSheetPath>(`/route-sheets/${encodeURIComponent(id)}/path`, V3);
   return data;
 };
 
-/** PATCH /v2/route-sheets/:id: chofer, vehículo o salida. */
+/** PATCH /v3/route-sheets/:id: chofer, vehículo o salida. */
 export const updateRouteSheet = async (id: string, body: UpdateRouteSheetBody): Promise<RouteSheet> => {
-  const { data } = await http.patch<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}`, body, v2);
+  const { data } = await http.patch<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}`, body, V3);
   return data;
 };
 
-/** POST /v2/route-sheets/:id/stops: agrega un pedido donde conviene (o en `position`). */
+/** POST /v3/route-sheets/:id/stops: agrega un pedido donde conviene (o en `position`). */
 export const addRouteSheetStop = async (id: string, body: AddRouteSheetStopBody): Promise<RouteSheet> => {
-  const { data } = await http.post<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}/stops`, body, v2);
+  const { data } = await http.post<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}/stops`, body, V3);
   return data;
 };
 
-/** DELETE /v2/route-sheets/:id/stops/:orderId: el pedido vuelve a «Sin asignar». */
+/** DELETE /v3/route-sheets/:id/stops/:orderId: el pedido vuelve a «Sin asignar». */
 export const removeRouteSheetStop = async (id: string, orderId: string, version: number): Promise<RouteSheet> => {
   const { data } = await http.delete<RouteSheet>(
     `/route-sheets/${encodeURIComponent(id)}/stops/${encodeURIComponent(orderId)}`,
-    { ...v2, data: { version } },
+    { ...V3, data: { version } },
   );
   return data;
 };
 
-/** POST /v2/route-sheets/:id/stops/:orderId/move: pasa la parada a otra hoja del mismo día. */
+/** POST /v3/route-sheets/:id/stops/:orderId/move: pasa la parada a otra hoja del mismo día. */
 export const moveRouteSheetStop = async (
   id: string,
   orderId: string,
@@ -234,68 +234,68 @@ export const moveRouteSheetStop = async (
   const { data } = await http.post<RouteSheetMove>(
     `/route-sheets/${encodeURIComponent(id)}/stops/${encodeURIComponent(orderId)}/move`,
     body,
-    v2,
+    V3,
   );
   return data;
 };
 
-/** PUT /v2/route-sheets/:id/sequence: el orden a mano (todas las paradas) y cuáles quedan fijas. */
+/** PUT /v3/route-sheets/:id/sequence: el orden a mano (todas las paradas) y cuáles quedan fijas. */
 export const setRouteSheetSequence = async (id: string, body: SetRouteSheetSequenceBody): Promise<RouteSheet> => {
-  const { data } = await http.put<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}/sequence`, body, v2);
+  const { data } = await http.put<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}/sequence`, body, V3);
   return data;
 };
 
-/** POST /v2/route-sheets/:id/optimize: reordena respetando las fijas; devuelve el antes y el después. */
+/** POST /v3/route-sheets/:id/optimize: reordena respetando las fijas; devuelve el antes y el después. */
 export const optimizeRouteSheet = async (id: string, version: number): Promise<RouteSheetOptimize> => {
   const { data } = await http.post<RouteSheetOptimize>(
     `/route-sheets/${encodeURIComponent(id)}/optimize`,
     { version },
-    v2,
+    V3,
   );
   return data;
 };
 
-/** POST /v2/route-sheets/:id/confirm: 409 con `violations` si no se puede (ver `RouteSheetNotConfirmableError`). */
+/** POST /v3/route-sheets/:id/confirm: 409 con `violations` si no se puede (ver `RouteSheetNotConfirmableError`). */
 export const confirmRouteSheet = async (id: string, body: ConfirmRouteSheetBody): Promise<RouteSheet> => {
   try {
-    const { data } = await http.post<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}/confirm`, body, v2);
+    const { data } = await http.post<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}/confirm`, body, V3);
     return data;
   } catch (error) {
     throw withViolations(error);
   }
 };
 
-/** POST /v2/route-sheets/:id/reopen: una confirmada vuelve a borrador. */
+/** POST /v3/route-sheets/:id/reopen: una confirmada vuelve a borrador. */
 export const reopenRouteSheet = async (id: string, version: number): Promise<RouteSheet> => {
-  const { data } = await http.post<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}/reopen`, { version }, v2);
+  const { data } = await http.post<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}/reopen`, { version }, V3);
   return data;
 };
 
-/** POST /v2/route-sheets/:id/cancel: la hoja queda descartada y sus pedidos vuelven a «Sin asignar». */
+/** POST /v3/route-sheets/:id/cancel: la hoja queda descartada y sus pedidos vuelven a «Sin asignar». */
 export const cancelRouteSheet = async (id: string, version: number): Promise<RouteSheet> => {
-  const { data } = await http.post<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}/cancel`, { version }, v2);
+  const { data } = await http.post<RouteSheet>(`/route-sheets/${encodeURIComponent(id)}/cancel`, { version }, V3);
   return data;
 };
 
-/** GET /v2/route-sheets/:id/load-suggestion: qué garrafas cargar y cuántos envases vuelven. */
+/** GET /v3/route-sheets/:id/load-suggestion: qué garrafas cargar y cuántos envases vuelven. */
 export const getLoadSuggestion = async (id: string): Promise<LoadSuggestion> => {
-  const { data } = await http.get<LoadSuggestion>(`/route-sheets/${encodeURIComponent(id)}/load-suggestion`, v2);
+  const { data } = await http.get<LoadSuggestion>(`/route-sheets/${encodeURIComponent(id)}/load-suggestion`, V3);
   return data;
 };
 
-/** GET /v2/route-sheets/:id/execution: el seguimiento de la hoja (avance, horas vigentes y posición del chofer). Sólo lee. */
+/** GET /v3/route-sheets/:id/execution: el seguimiento de la hoja (avance, horas vigentes y posición del chofer). Sólo lee. */
 export const getRouteSheetExecution = async (id: string): Promise<RouteSheetExecution> => {
-  const { data } = await http.get<RouteSheetExecution>(`/route-sheets/${encodeURIComponent(id)}/execution`, v2);
+  const { data } = await http.get<RouteSheetExecution>(`/route-sheets/${encodeURIComponent(id)}/execution`, V3);
   return data;
 };
 
 /**
- * POST /v2/route-sheets/:id/start: el admin la inicia en nombre del chofer. Si al camión le faltan garrafas responde
+ * POST /v3/route-sheets/:id/start: el admin la inicia en nombre del chofer. Si al camión le faltan garrafas responde
  * 409 con `shortages` (ver `RouteSheetShortagesError`); con `acknowledgeShortages` sale igual.
  */
 export const startRouteSheet = async (id: string, body: StartRouteSheetBody): Promise<StartRouteSheet> => {
   try {
-    const { data } = await http.post<StartRouteSheet>(`/route-sheets/${encodeURIComponent(id)}/start`, body, v2);
+    const { data } = await http.post<StartRouteSheet>(`/route-sheets/${encodeURIComponent(id)}/start`, body, V3);
     return data;
   } catch (error) {
     throw withShortages(error);
@@ -318,25 +318,25 @@ export const reportFailedDelivery = async (
   return data;
 };
 
-/** POST /v2/route-sheets/:id/close: cierre a mano; lo pendiente sale y vuelve al despacho. */
+/** POST /v3/route-sheets/:id/close: cierre a mano; lo pendiente sale y vuelve al despacho. */
 export const closeRouteSheet = async (id: string, body: CloseRouteSheetBody): Promise<CloseRouteSheet> => {
-  const { data } = await http.post<CloseRouteSheet>(`/route-sheets/${encodeURIComponent(id)}/close`, body, v2);
+  const { data } = await http.post<CloseRouteSheet>(`/route-sheets/${encodeURIComponent(id)}/close`, body, V3);
   return data;
 };
 
-/** GET /v2/route-planning/holidays: los feriados vigentes desde `from` (por omisión, hoy). */
+/** GET /v3/route-planning/holidays: los feriados vigentes desde `from` (por omisión, hoy). */
 export const listRoutePlanningHolidays = async (params: { from?: string; to?: string } = {}) => {
-  const { data } = await http.get<RoutePlanningHoliday[]>('/route-planning/holidays', { ...v2, params });
+  const { data } = await http.get<RoutePlanningHoliday[]>('/route-planning/holidays', { ...V3, params });
   return data;
 };
 
-/** POST /v2/route-planning/holidays: ese día no se reparte. 409 si es pasado o ya está cargado. */
+/** POST /v3/route-planning/holidays: ese día no se reparte. 409 si es pasado o ya está cargado. */
 export const createRoutePlanningHoliday = async (body: CreateRoutePlanningHolidayBody) => {
-  const { data } = await http.post<RoutePlanningHoliday>('/route-planning/holidays', body, v2);
+  const { data } = await http.post<RoutePlanningHoliday>('/route-planning/holidays', body, V3);
   return data;
 };
 
-/** DELETE /v2/route-planning/holidays/:id: baja lógica, el día vuelve a ser hábil. */
+/** DELETE /v3/route-planning/holidays/:id: baja lógica, el día vuelve a ser hábil. */
 export const deleteRoutePlanningHoliday = async (id: string): Promise<void> => {
-  await http.delete(`/route-planning/holidays/${encodeURIComponent(id)}`, v2);
+  await http.delete(`/route-planning/holidays/${encodeURIComponent(id)}`, V3);
 };

@@ -33,12 +33,12 @@ export const getScheduledTasksConfig = async (): Promise<ScheduledTasksConfig> =
 };
 
 /**
- * PUT /v2/module-config/scheduled_tasks: la empresa cambia sólo la hora del aviso de flota y conserva las frecuencias
+ * PUT /v3/module-config/scheduled_tasks: la empresa cambia sólo la hora del aviso de flota y conserva las frecuencias
  * (una frecuencia en el cuerpo da 400 `SCHEDULED_TASKS_PLATFORM_ONLY`).
  */
 export const putScheduledTasksConfig = async (body: EmpresaScheduledTasksBody): Promise<ScheduledTasksConfig> => {
   const { data } = await http.put<ScheduledTasksConfig>('/module-config/scheduled_tasks', body, {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
   });
   return data;
 };

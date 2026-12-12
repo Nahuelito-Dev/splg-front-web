@@ -14,8 +14,8 @@ import type {
   VentasPorProductoV2,
 } from './types';
 
-/** Los informes con totales sólo existen en la v2 de la API. */
-const v2 = { baseURL: env.apiUrlV2 };
+/** Base de los informes con totales. */
+const V3 = { baseURL: env.apiUrlV3 };
 const v3 = { baseURL: env.apiUrlV3 };
 
 export interface ReportsDateRange {
@@ -35,42 +35,42 @@ export interface SalesEvolutionParams extends ReportsDateRange {
 
 const dateQuery = ({ from, to }: ReportsDateRange) => ({ from: from || undefined, to: to || undefined });
 
-/** GET /v2/reports/sales-by-driver: ventas por repartidor, de mayor a menor, con los totales que calcula el back. */
+/** GET /v3/reports/sales-by-driver: ventas por repartidor, de mayor a menor, con los totales que calcula el back. */
 export const getSalesByDriver = async (range: ReportsDateRange): Promise<VentasPorChoferV2> => {
-  const { data } = await http.get<VentasPorChoferV2>('/reports/sales-by-driver', { ...v2, params: dateQuery(range) });
+  const { data } = await http.get<VentasPorChoferV2>('/reports/sales-by-driver', { ...V3, params: dateQuery(range) });
   return data;
 };
 
-/** GET /v2/reports/sales-by-product: ventas por producto, de mayor a menor, con los totales que calcula el back. */
+/** GET /v3/reports/sales-by-product: ventas por producto, de mayor a menor, con los totales que calcula el back. */
 export const getSalesByProduct = async (range: ReportsDateRange): Promise<VentasPorProductoV2> => {
   const { data } = await http.get<VentasPorProductoV2>('/reports/sales-by-product', {
-    ...v2,
+    ...V3,
     params: dateQuery(range),
   });
   return data;
 };
 
-/** GET /v2/reports/sales-by-payment: ventas por método de pago, de mayor a menor, con los totales que calcula el back. */
+/** GET /v3/reports/sales-by-payment: ventas por método de pago, de mayor a menor, con los totales que calcula el back. */
 export const getSalesByPayment = async (range: ReportsDateRange): Promise<VentasPorMedioDePagoV2> => {
   const { data } = await http.get<VentasPorMedioDePagoV2>('/reports/sales-by-payment', {
-    ...v2,
+    ...V3,
     params: dateQuery(range),
   });
   return data;
 };
 
-/** GET /v2/reports/sales-summary: ventas, pedidos y ticket promedio del rango y del período anterior. */
+/** GET /v3/reports/sales-summary: ventas, pedidos y ticket promedio del rango y del período anterior. */
 export const getSalesSummary = async (range: SalesSummaryParams): Promise<ComparativoDeVentas> => {
   const { data } = await http.get<ComparativoDeVentas>('/reports/sales-summary', {
-    ...v2,
+    ...V3,
     params: { ...dateQuery(range), compare: range.compare === false ? false : undefined },
   });
   return data;
 };
 
-/** GET /v2/reports/unpaid-total: pedidos con el cobro impago y lo adeudado en total. */
+/** GET /v3/reports/unpaid-total: pedidos con el cobro impago y lo adeudado en total. */
 export const getUnpaidTotal = async (): Promise<Impagos> => {
-  const { data } = await http.get<Impagos>('/reports/unpaid-total', v2);
+  const { data } = await http.get<Impagos>('/reports/unpaid-total', V3);
   return data;
 };
 

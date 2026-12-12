@@ -22,7 +22,7 @@ interface PhotoSpec {
   maxBytes: number;
   /** Si el back tiene `DELETE .../photo` para este recurso; apagado, el botón «Quitar» no se dibuja. */
   removable: boolean;
-  /** Las fotos nuevas de la v2 (proveedor, envase, carga) van a `/api/v2`; el resto, a la base de siempre. */
+  /** Base propia del recurso; sin ella, la del cliente HTTP. */
   baseURL?: string;
 }
 
@@ -41,21 +41,21 @@ const SPECS: Record<PhotoKind, PhotoSpec> = {
     uploadMethod: 'put',
     maxBytes: 5 * MB,
     removable: true,
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
   },
   cylinder: {
     path: (id) => `/cylinders/${id}/photo`,
     uploadMethod: 'put',
     maxBytes: 5 * MB,
     removable: true,
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
   },
   truckLoad: {
     path: (id) => `/truck-loads/${id}/photo`,
     uploadMethod: 'put',
     maxBytes: 5 * MB,
     removable: true,
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
   },
 };
 

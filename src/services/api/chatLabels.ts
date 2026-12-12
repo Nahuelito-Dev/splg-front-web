@@ -6,7 +6,7 @@ import type { ChatLabel, ChatLabelList, CreateChatLabelBody, InboxConversation, 
  * Las etiquetas de la bandeja (7c): el catálogo de la empresa (`mensajes.configurar` para cambiarlo; lo lee cualquiera
  * que atienda, configure o supervise los mensajes) y las que tiene cada conversación (los permisos de su canal).
  */
-const V2 = { baseURL: env.apiUrlV2 } as const;
+const V3 = { baseURL: env.apiUrlV3 } as const;
 
 export type ChatLabelColor = ChatLabel['color'];
 
@@ -36,29 +36,29 @@ export const CHAT_LABEL_LIMIT_REACHED = 'CHAT_LABEL_LIMIT_REACHED';
 
 const id = (value: string) => encodeURIComponent(value);
 
-/** GET /v2/chat/labels: las vigentes de la empresa, por nombre. */
+/** GET /v3/chat/labels: las vigentes de la empresa, por nombre. */
 export const listChatLabels = async (): Promise<ChatLabelList> => {
-  const { data } = await http.get<ChatLabelList>('/chat/labels', V2);
+  const { data } = await http.get<ChatLabelList>('/chat/labels', V3);
   return data;
 };
 
 export const createChatLabel = async (body: CreateChatLabelBody): Promise<ChatLabel> => {
-  const { data } = await http.post<ChatLabel>('/chat/labels', body, V2);
+  const { data } = await http.post<ChatLabel>('/chat/labels', body, V3);
   return data;
 };
 
 export const updateChatLabel = async (labelId: string, body: UpdateChatLabelBody): Promise<ChatLabel> => {
-  const { data } = await http.patch<ChatLabel>(`/chat/labels/${id(labelId)}`, body, V2);
+  const { data } = await http.patch<ChatLabel>(`/chat/labels/${id(labelId)}`, body, V3);
   return data;
 };
 
 /** DELETE: baja lógica; sale de todas las conversaciones que la tenían y el nombre queda libre. */
 export const deleteChatLabel = async (labelId: string): Promise<void> => {
-  await http.delete(`/chat/labels/${id(labelId)}`, V2);
+  await http.delete(`/chat/labels/${id(labelId)}`, V3);
 };
 
-/** PUT /v2/conversations/:id/labels: deja exactamente esas (0 a 5); devuelve la conversación con sus etiquetas. */
+/** PUT /v3/conversations/:id/labels: deja exactamente esas (0 a 5); devuelve la conversación con sus etiquetas. */
 export const setConversationLabels = async (conversationId: string, labelIds: string[]): Promise<InboxConversation> => {
-  const { data } = await http.put<InboxConversation>(`/conversations/${id(conversationId)}/labels`, { labelIds }, V2);
+  const { data } = await http.put<InboxConversation>(`/conversations/${id(conversationId)}/labels`, { labelIds }, V3);
   return data;
 };

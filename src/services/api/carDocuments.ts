@@ -21,20 +21,20 @@ export type CarDocumentAttachment = Attachment;
 
 export type { CarDocumentScan, CarDocumentScanData, UploadedCarDocument, UploadedPatentPhoto };
 
-const v2 = { baseURL: env.apiUrlV2 };
+const V3 = { baseURL: env.apiUrlV3 };
 const base = (carId: string) => `/cars/${carId}/documents`;
 const multipart = (key: string) => ({
-  ...v2,
+  ...V3,
   headers: { 'Content-Type': 'multipart/form-data', ...idempotencyHeaders(key) },
 });
 
-/** GET /v2/cars/:carId/documents: los documentos y fotos de patente subidos al vehículo. */
+/** GET /v3/cars/:carId/documents: los documentos y fotos de patente subidos al vehículo. */
 export const listCarDocuments = async (carId: string): Promise<CarDocumentAttachment[]> => {
-  const { data } = await http.get<CarDocumentAttachment[]>(base(carId), v2);
+  const { data } = await http.get<CarDocumentAttachment[]>(base(carId), V3);
   return data;
 };
 
-/** POST /v2/cars/:carId/documents (multipart `file` + `documentType`): sube el documento y lo escanea en el mismo pedido. */
+/** POST /v3/cars/:carId/documents (multipart `file` + `documentType`): sube el documento y lo escanea en el mismo pedido. */
 export const uploadCarDocument = async (
   carId: string,
   documentType: CarDocumentType,
@@ -48,7 +48,7 @@ export const uploadCarDocument = async (
   return data;
 };
 
-/** POST /v2/cars/:carId/documents/patent-photo (multipart `file`): sube la foto y compara la patente leída. */
+/** POST /v3/cars/:carId/documents/patent-photo (multipart `file`): sube la foto y compara la patente leída. */
 export const uploadPatentPhoto = async (carId: string, file: File, key: string): Promise<UploadedPatentPhoto> => {
   const form = new FormData();
   form.append('file', file);
@@ -56,10 +56,10 @@ export const uploadPatentPhoto = async (carId: string, file: File, key: string):
   return data;
 };
 
-/** GET /v2/cars/:carId/documents/:attachmentId/download?modo=url: la URL firmada vigente. */
+/** GET /v3/cars/:carId/documents/:attachmentId/download?modo=url: la URL firmada vigente. */
 export const getCarDocumentLink = async (carId: string, attachmentId: string): Promise<DownloadLink> => {
   const { data } = await http.get<DownloadLink>(`${base(carId)}/${attachmentId}/download`, {
-    ...v2,
+    ...V3,
     params: { modo: 'url' },
   });
   return data;
@@ -75,7 +75,7 @@ export const getCarDocumentFile = async (carId: string, attachmentId: string): P
   return source;
 };
 
-/** DELETE /v2/cars/:carId/documents/:attachmentId: baja lógica del documento. */
+/** DELETE /v3/cars/:carId/documents/:attachmentId: baja lógica del documento. */
 export const deleteCarDocument = async (carId: string, attachmentId: string): Promise<void> => {
-  await http.delete(`${base(carId)}/${attachmentId}`, v2);
+  await http.delete(`${base(carId)}/${attachmentId}`, V3);
 };

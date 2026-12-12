@@ -38,7 +38,7 @@ export const usePlatformCompanies = (params: PlatformCompaniesParams, { enabled 
     enabled,
   });
 
-/** El tope de página de `GET /v2/platform/companies`. */
+/** El tope de página de `GET /v3/platform/companies`. */
 const COMPANIES_PAGE = 100;
 
 /**

@@ -14,9 +14,9 @@ vi.mock('./httpClient', async (importOriginal) => {
   return { ...original, http };
 });
 
-const V2 = { baseURL: expect.stringContaining('/api/v2') as string };
+const V2 = { baseURL: expect.stringContaining('/api/v3') as string };
 
-describe('API de recompra anticipada (v2)', () => {
+describe('API de recompra anticipada (v3)', () => {
   beforeEach(() => {
     http.get.mockReset().mockResolvedValue({ data: { ok: true } });
     http.post.mockReset().mockResolvedValue({ data: { ok: true } });
@@ -25,7 +25,7 @@ describe('API de recompra anticipada (v2)', () => {
   it('las próximas recompras se piden por ventana de días y página', async () => {
     await listRepurchaseForecast({ page: 2, pageSize: 10 }, 30);
     expect(http.get).toHaveBeenCalledWith('/repurchase/forecast', {
-      baseURL: expect.stringContaining('/api/v2') as string,
+      baseURL: expect.stringContaining('/api/v3') as string,
       params: { days: 30, limit: 10, offset: 20 },
     });
   });
@@ -38,12 +38,12 @@ describe('API de recompra anticipada (v2)', () => {
   it('las invitaciones se piden con el filtro y la página', async () => {
     await listRepurchaseInvitations({ page: 1, pageSize: 5 }, { status: 'accepted' });
     expect(http.get).toHaveBeenCalledWith('/repurchase/invitations', {
-      baseURL: expect.stringContaining('/api/v2') as string,
+      baseURL: expect.stringContaining('/api/v3') as string,
       params: { status: 'accepted', limit: 5, offset: 5 },
     });
     await listRepurchaseInvitations({ page: 0, pageSize: 10 });
     expect(http.get).toHaveBeenLastCalledWith('/repurchase/invitations', {
-      baseURL: expect.stringContaining('/api/v2') as string,
+      baseURL: expect.stringContaining('/api/v3') as string,
       params: { limit: 10, offset: 0 },
     });
   });

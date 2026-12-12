@@ -92,7 +92,7 @@ export const useSupportSessions = (params: SupportSessionsParams) =>
     placeholderData: keepPreviousData,
   });
 
-/** La ficha de una sesión (`GET /v2/support-sessions/:id`), siempre la versión de la API. */
+/** La ficha de una sesión (`GET /v3/support-sessions/:id`), siempre la versión de la API. */
 export const useSupportSessionDetail = (id: string | undefined) =>
   useQuery({
     queryKey: sessionKeys.detail(id ?? ''),
@@ -129,7 +129,7 @@ export const useCutSupportSession = () => {
 
 // ── Plataforma ────────────────────────────────────────────────────
 
-/** El nombre de la plataforma (`GET /v2/platform`): cambia sólo con un redeploy del back. */
+/** El nombre de la plataforma (`GET /v3/platform`): cambia sólo con un redeploy del back. */
 export const usePlatform = () =>
   useQuery({
     queryKey: queryKeys.platform.all,

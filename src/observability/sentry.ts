@@ -19,7 +19,7 @@ export interface SentryEnv {
   mode: string;
   production: boolean;
   /** `VITE_APP_API_URL` (con `/api`): la única URL a la que se propagan las trazas. */
-  apiUrl: string;
+  apiBaseUrl: string;
   /** La versión de `package.json`, inyectada en el build. */
   version?: string;
   /** Origen del panel (`location.origin`): sus recursos son los únicos, con los de la API, que quedan en Replay. */
@@ -37,7 +37,7 @@ export const readSentryEnv = (): SentryEnv => ({
   environment: import.meta.env.VITE_SENTRY_ENVIRONMENT,
   mode: import.meta.env.MODE,
   production: import.meta.env.PROD,
-  apiUrl: import.meta.env.VITE_APP_API_URL ?? '',
+  apiBaseUrl: import.meta.env.VITE_APP_API_URL ?? '',
   version: import.meta.env.VITE_APP_VERSION,
   pageOrigin: window.location.origin,
   replay: import.meta.env.VITE_SENTRY_REPLAY === 'true',
@@ -61,7 +61,7 @@ export const apiTraceTarget = (apiUrl: string): RegExp | null => {
 export const buildSentryOptions = (env: SentryEnv): Sentry.BrowserOptions | null => {
   const dsn = env.dsn?.trim();
   if (!dsn) return null;
-  const target = apiTraceTarget(env.apiUrl);
+  const target = apiTraceTarget(env.apiBaseUrl);
   return {
     dsn,
     environment: env.environment?.trim() || env.mode,
@@ -102,7 +102,7 @@ export const buildSentryOptions = (env: SentryEnv): Sentry.BrowserOptions | null
  */
 export const loadReplay = async (env: SentryEnv): Promise<void> => {
   const { addReplayIntegration } = await import('./sentryReplay');
-  addReplayIntegration(env.apiUrl, env.pageOrigin);
+  addReplayIntegration(env.apiBaseUrl, env.pageOrigin);
 };
 
 /** Inicializa Sentry si hay DSN. Devuelve si quedó activo. */

@@ -19,7 +19,7 @@ import {
   setCompanyOwnedByPlatform,
 } from './platformConsole';
 
-const v2 = { baseURL: env.apiUrlV2 };
+const v2 = { baseURL: env.apiUrlV3 };
 
 beforeEach(() => {
   http.get.mockReset().mockResolvedValue({ data: 'ok' });

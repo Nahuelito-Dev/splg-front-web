@@ -188,18 +188,18 @@ export const listPurchaseReceipts = async (
 
 /** GET /purchase-receipts/:id */
 export const getPurchaseReceipt = async (id: string): Promise<PurchaseReceiptV2> => {
-  const { data } = await http.get<PurchaseReceiptV2>(`/purchase-receipts/${id}`, { baseURL: env.apiUrlV2 });
+  const { data } = await http.get<PurchaseReceiptV2>(`/purchase-receipts/${id}`, { baseURL: env.apiUrlV3 });
   return data;
 };
 
-/** POST /v2/purchase-receipts/:id/pay: el total sale de una caja de efectivo, banco o billetera. */
+/** POST /v3/purchase-receipts/:id/pay: el total sale de una caja de efectivo, banco o billetera. */
 export const payPurchaseReceipt = async (
   id: string,
   body: PayFromCashBoxBody,
   key: string,
 ): Promise<PurchaseReceiptV2> => {
   const { data } = await http.post<PurchaseReceiptV2>(`/purchase-receipts/${id}/pay`, body, {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
     headers: idempotencyHeaders(key),
   });
   return data;
@@ -239,12 +239,12 @@ export const listAverageCosts = async (): Promise<AverageCost[]> => {
 };
 
 /**
- * POST /v2/purchase-orders/preview-total: el total de una orden o remito según el back (Σ cantidad × costo
+ * POST /v3/purchase-orders/preview-total: el total de una orden o remito según el back (Σ cantidad × costo
  * unitario a 2 decimales), para mostrarlo mientras se completa el formulario. No guarda nada.
  */
 export const previewPurchaseTotal = async (body: PreviewPurchaseTotalBody): Promise<PurchaseTotalPreview> => {
   const { data } = await http.post<PurchaseTotalPreview>('/purchase-orders/preview-total', body, {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
   });
   return data;
 };
