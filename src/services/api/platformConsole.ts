@@ -12,8 +12,6 @@ import type {
   PlatformCompany,
   PlatformOverview,
   PlatformProcessesV3,
-  PlatformScheduledTasksBody,
-  ScheduledTasksConfig,
 } from './types';
 
 /**
@@ -79,25 +77,6 @@ export const setCompanyOwnedByPlatform = async (id: string, ownedByPlatform: boo
     { ownedByPlatform },
     { baseURL: env.apiUrlV3 },
   );
-  return data;
-};
-
-/** GET /v3/platform/companies/:id/scheduled-tasks: las frecuencias de la empresa (y su hora de aviso, sólo lectura). */
-export const getCompanyScheduledTasks = async (id: string): Promise<ScheduledTasksConfig> => {
-  const { data } = await http.get<ScheduledTasksConfig>(`/platform/companies/${id}/scheduled-tasks`, {
-    baseURL: env.apiUrlV3,
-  });
-  return data;
-};
-
-/** PUT /v3/platform/companies/:id/scheduled-tasks: cambia por merge las frecuencias que vienen; la hora no se acepta. */
-export const putCompanyScheduledTasks = async (
-  id: string,
-  body: PlatformScheduledTasksBody,
-): Promise<ScheduledTasksConfig> => {
-  const { data } = await http.put<ScheduledTasksConfig>(`/platform/companies/${id}/scheduled-tasks`, body, {
-    baseURL: env.apiUrlV3,
-  });
   return data;
 };
 

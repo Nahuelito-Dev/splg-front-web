@@ -25125,50 +25125,10 @@
                 ]
             }
         },
-        "/api/v1/module-config/processes": {
-            "get": {
-                "description": "Los procesos de CU-172 (planificador de flota, recompra, agrupación por recorrido y recuperación de envases), cada uno con su esquema (rango y valor por omisión de cada parámetro) y los valores vigentes. El despacho, las tareas programadas y el despacho express tienen su propia ruta.",
-                "operationId": "ModuleConfigController_getProcesses",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/ProcessConfigResponseDto"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Super admin sin X-Distributor (\"Falta la distribuidora: enviá el header X-Distributor (slug o id)\") o cuerpo fuera de los límites (detalle por campo)"
-                    },
-                    "401": {
-                        "description": "Sin token o token inválido"
-                    },
-                    "403": {
-                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver la configuración (`configuracion.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
-                    }
-                },
-                "security": [
-                    {
-                        "bearer": []
-                    }
-                ],
-                "summary": "Los procesos automáticos configurables con sus parámetros vigentes",
-                "tags": [
-                    "Configuración · Parámetros por distribuidora"
-                ]
-            }
-        },
         "/api/v3/module-config/processes": {
             "get": {
-                "description": "Los procesos de CU-172 (planificador de flota, recompra, agrupación por recorrido y recuperación de envases), cada uno con su esquema (rango y valor por omisión de cada parámetro) y los valores vigentes. El despacho, las tareas programadas y el despacho express tienen su propia ruta.",
-                "operationId": "ModuleConfigController_getProcesses",
+                "description": "Cada proceso con el esquema (rango y valor por omisión) y los valores vigentes de los parámetros que fija la empresa. Los técnicos (cada cuánto corre, cuánto toma por vez) son de la plataforma y no aparecen. El despacho, las tareas programadas y el despacho express tienen su propia ruta.",
+                "operationId": "ModuleConfigController_getProcessesV3",
                 "parameters": [],
                 "responses": {
                     "200": {
@@ -25199,16 +25159,16 @@
                         "bearer": []
                     }
                 ],
-                "summary": "Los procesos automáticos configurables con sus parámetros vigentes",
+                "summary": "Los procesos automáticos con los parámetros de la empresa",
                 "tags": [
                     "Configuración · Parámetros por distribuidora"
                 ]
             }
         },
-        "/api/v1/module-config/{process}": {
+        "/api/v3/module-config/{process}": {
             "get": {
-                "description": "Los parámetros de la distribuidora o, si no configuró ninguno, los de omisión (`isDefault: true`).",
-                "operationId": "ModuleConfigController_getProcess",
+                "description": "Los que fijó la distribuidora o, si no configuró ninguno, los de omisión (`isDefault: true`). Sin los técnicos, que son de la plataforma.",
+                "operationId": "ModuleConfigController_getProcessV3",
                 "parameters": [
                     {
                         "name": "process",
@@ -25249,7 +25209,7 @@
                         "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver la configuración (`configuracion.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`). El proceso es de un módulo que la plataforma no le habilitó a la distribuidora (`MODULE_DISABLED`)"
                     },
                     "404": {
-                        "description": "El proceso no es uno de los cinco configurables"
+                        "description": "El proceso no es configurable"
                     }
                 },
                 "security": [
@@ -25257,14 +25217,14 @@
                         "bearer": []
                     }
                 ],
-                "summary": "Parámetros vigentes de un proceso automático",
+                "summary": "Parámetros de la empresa en un proceso automático",
                 "tags": [
                     "Configuración · Parámetros por distribuidora"
                 ]
             },
             "put": {
-                "description": "Reemplaza la configuración: se guarda sólo lo que viene y lo demás toma su valor por omisión (`{}` restablece los valores por omisión, igual que en el despacho y las tareas programadas). Cada proceso valida con su propio esquema (`GET /module-config/processes`): un parámetro desconocido, de otro tipo o fuera de rango responde 400 con el campo. Los leen los procesos automáticos de cada módulo (M2 planificador de flota, M3 recompra, M4 recorridos, M5 recupero de envases): un cambio rige desde la siguiente ejecución y las que están en curso no se interrumpen. M3, M4 y M5 vienen apagados por omisión (`enabled` = 0) hasta que el administrador los enciende.",
-                "operationId": "ModuleConfigController_putProcess",
+                "description": "Reemplaza la configuración de la empresa: se guarda lo que viene y lo demás toma su valor por omisión (`{}` restablece todo). Rige desde la siguiente ejecución. Un parámetro técnico responde 400 `PROCESS_PARAMS_PLATFORM_OWNED`: lo fija la plataforma y este cambio no lo toca.",
+                "operationId": "ModuleConfigController_putProcessV3",
                 "parameters": [
                     {
                         "name": "process",
@@ -25313,7 +25273,7 @@
                         }
                     },
                     "400": {
-                        "description": "Super admin sin X-Distributor (\"Falta la distribuidora: enviá el header X-Distributor (slug o id)\") o cuerpo fuera de los límites (detalle por campo)"
+                        "description": "Super admin sin X-Distributor (\"Falta la distribuidora: enviá el header X-Distributor (slug o id)\") o cuerpo fuera de los límites (detalle por campo), o un parámetro técnico (`PROCESS_PARAMS_PLATFORM_OWNED`)"
                     },
                     "401": {
                         "description": "Sin token o token inválido"
@@ -25322,7 +25282,7 @@
                         "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para gestionar la configuración (`configuracion.gestionar`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`). El proceso es de un módulo que la plataforma no le habilitó a la distribuidora (`MODULE_DISABLED`)"
                     },
                     "404": {
-                        "description": "El proceso no es uno de los cinco configurables"
+                        "description": "El proceso no es configurable"
                     }
                 },
                 "security": [
@@ -25330,13 +25290,53 @@
                         "bearer": []
                     }
                 ],
-                "summary": "Cambiar los parámetros de un proceso automático",
+                "summary": "Cambiar los parámetros de la empresa en un proceso automático",
                 "tags": [
                     "Configuración · Parámetros por distribuidora"
                 ]
             }
         },
-        "/api/v3/module-config/{process}": {
+        "/api/v1/module-config/processes": {
+            "get": {
+                "description": "Los procesos de CU-172 (planificador de flota, recompra, agrupación por recorrido y recuperación de envases), cada uno con su esquema (rango y valor por omisión de cada parámetro) y los valores vigentes. El despacho, las tareas programadas y el despacho express tienen su propia ruta.",
+                "operationId": "ModuleConfigController_getProcesses",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ProcessConfigResponseDto"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Super admin sin X-Distributor (\"Falta la distribuidora: enviá el header X-Distributor (slug o id)\") o cuerpo fuera de los límites (detalle por campo)"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver la configuración (`configuracion.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Los procesos automáticos configurables con sus parámetros vigentes",
+                "tags": [
+                    "Configuración · Parámetros por distribuidora"
+                ]
+            }
+        },
+        "/api/v1/module-config/{process}": {
             "get": {
                 "description": "Los parámetros de la distribuidora o, si no configuró ninguno, los de omisión (`isDefault: true`).",
                 "operationId": "ModuleConfigController_getProcess",
@@ -91467,6 +91467,190 @@
                 ]
             }
         },
+        "/api/v3/platform/technical-settings": {
+            "get": {
+                "description": "Cada ajuste con su rango, su valor de fábrica, el general que fijó la plataforma y las empresas con uno propio. En cada empresa rige su excepción; si no tiene, el general; y si no hay, el de fábrica.",
+                "operationId": "PlatformTechnicalSettingsController_list",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TechnicalSettingsResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Ajustes técnicos de los procesos",
+                "tags": [
+                    "Platform"
+                ]
+            }
+        },
+        "/api/v3/platform/technical-settings/{key}": {
+            "put": {
+                "description": "Alcanza a todas las empresas sin valor propio y rige desde el ciclo siguiente de cada proceso. `value: null` vuelve al de fábrica.",
+                "operationId": "PlatformTechnicalSettingsController_setGlobal",
+                "parameters": [
+                    {
+                        "name": "key",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "enum": [
+                                "scheduled_tasks.dispatchRetrySeconds",
+                                "scheduled_tasks.reservationActivationSeconds",
+                                "scheduled_tasks.unpaidReservationExpirySeconds",
+                                "scheduled_tasks.unpaidMercadoPagoExpirySeconds",
+                                "route_batching.evaluationFrequencyMinutes",
+                                "route_planning.etaRecalcMinSeconds",
+                                "route_planning.etaRecalcMinMeters",
+                                "document_reading.frequencyMinutes",
+                                "document_reading.batchSize",
+                                "document_reading.maxAttempts"
+                            ],
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SetTechnicalSettingDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TechnicalSettingDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Falta `value`, no es un entero ni `null`, está fuera del rango del ajuste o no es múltiplo de su paso; o `reason` con menos de 5 o más de 500 caracteres"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "El ajuste no existe (`TECHNICAL_SETTING_UNKNOWN`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Cambiar el valor general de un ajuste técnico",
+                "tags": [
+                    "Platform"
+                ]
+            }
+        },
+        "/api/v3/platform/technical-settings/{key}/companies/{distributorId}": {
+            "put": {
+                "description": "Le pone un valor propio a esa empresa, sin tocar a las demás. `value: null` se lo quita y vuelve a seguir el general.",
+                "operationId": "PlatformTechnicalSettingsController_setForCompany",
+                "parameters": [
+                    {
+                        "name": "key",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "enum": [
+                                "scheduled_tasks.dispatchRetrySeconds",
+                                "scheduled_tasks.reservationActivationSeconds",
+                                "scheduled_tasks.unpaidReservationExpirySeconds",
+                                "scheduled_tasks.unpaidMercadoPagoExpirySeconds",
+                                "route_batching.evaluationFrequencyMinutes",
+                                "route_planning.etaRecalcMinSeconds",
+                                "route_planning.etaRecalcMinMeters",
+                                "document_reading.frequencyMinutes",
+                                "document_reading.batchSize",
+                                "document_reading.maxAttempts"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "distributorId",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SetTechnicalSettingDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TechnicalSettingDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Falta `value`, no es un entero ni `null`, está fuera del rango del ajuste o no es múltiplo de su paso; o `reason` con menos de 5 o más de 500 caracteres; o el identificador de la empresa no es un UUID"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "El ajuste no existe (`TECHNICAL_SETTING_UNKNOWN`), o la empresa no existe o está dada de baja"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Cambiar un ajuste técnico en una empresa",
+                "tags": [
+                    "Platform"
+                ]
+            }
+        },
         "/api/v3/company/nav-counters": {
             "get": {
                 "description": "Pedidos de soporte a mi empresa, en plazo, esperando aprobación. La empresa sale del perfil: ningún parámetro acepta otra.",
@@ -139325,6 +139509,183 @@
                     "failingProcesses",
                     "supportSessionsPending",
                     "trialsEndingSoon"
+                ]
+            },
+            "TechnicalSettingChangeDto": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "description": "Motivo del último cambio"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedByName": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Nombre de quien lo cambió (null si fue la migración)"
+                    }
+                },
+                "required": [
+                    "reason",
+                    "updatedAt",
+                    "updatedByName"
+                ]
+            },
+            "TechnicalSettingExceptionDto": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "description": "Motivo del último cambio"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedByName": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Nombre de quien lo cambió (null si fue la migración)"
+                    },
+                    "distributorId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "distributorName": {
+                        "type": "string",
+                        "example": "Distribuidora Demo"
+                    },
+                    "value": {
+                        "type": "integer",
+                        "example": 30
+                    }
+                },
+                "required": [
+                    "reason",
+                    "updatedAt",
+                    "updatedByName",
+                    "distributorId",
+                    "distributorName",
+                    "value"
+                ]
+            },
+            "TechnicalSettingDto": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "example": "scheduled_tasks.dispatchRetrySeconds"
+                    },
+                    "process": {
+                        "type": "string",
+                        "example": "scheduled_tasks"
+                    },
+                    "processTitle": {
+                        "type": "string",
+                        "example": "Tareas programadas"
+                    },
+                    "label": {
+                        "type": "string",
+                        "example": "Cada cuánto se reintenta el despacho"
+                    },
+                    "unit": {
+                        "type": "string",
+                        "description": "`s`, `min`, `m` o vacío si es una cantidad",
+                        "example": "s"
+                    },
+                    "min": {
+                        "type": "integer",
+                        "example": 15
+                    },
+                    "max": {
+                        "type": "integer",
+                        "example": 300
+                    },
+                    "step": {
+                        "type": "integer",
+                        "description": "El valor es múltiplo de este paso",
+                        "example": 15
+                    },
+                    "defaultValue": {
+                        "type": "integer",
+                        "description": "Valor de fábrica: rige si no se fijó uno general",
+                        "example": 60
+                    },
+                    "globalValue": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Valor general fijado por la plataforma (null: ninguno)",
+                        "example": 30
+                    },
+                    "globalChange": {
+                        "nullable": true,
+                        "description": "Último cambio del valor general, incluso si fue volver al de fábrica",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TechnicalSettingChangeDto"
+                            }
+                        ]
+                    },
+                    "exceptions": {
+                        "description": "Empresas con un valor propio, por nombre",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TechnicalSettingExceptionDto"
+                        }
+                    }
+                },
+                "required": [
+                    "key",
+                    "process",
+                    "processTitle",
+                    "label",
+                    "unit",
+                    "min",
+                    "max",
+                    "step",
+                    "defaultValue",
+                    "globalValue",
+                    "globalChange",
+                    "exceptions"
+                ]
+            },
+            "TechnicalSettingsResponseDto": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TechnicalSettingDto"
+                        }
+                    }
+                },
+                "required": [
+                    "items"
+                ]
+            },
+            "SetTechnicalSettingDto": {
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "El valor nuevo, dentro del rango y múltiplo del paso del ajuste. `null` lo quita: en una empresa vuelve a regir el valor general; en el general, el de fábrica. El campo es obligatorio",
+                        "example": 30
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 500,
+                        "description": "Por qué se cambia (sin contar espacios de las puntas)",
+                        "example": "Los pedidos esperaban demasiado en la hora pico"
+                    }
+                },
+                "required": [
+                    "value",
+                    "reason"
                 ]
             },
             "CompanyNavCountersDto": {

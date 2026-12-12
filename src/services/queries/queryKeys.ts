@@ -102,6 +102,7 @@ export const queryKeys = {
   platformAssistantFaqs: resource('platformAssistantFaqs'),
   platformAssistantLab: resource('platformAssistantLab'),
   platformAssistantTemplates: resource('platformAssistantTemplates'),
+  technicalSettings: resource('technicalSettings'),
   timeSlots: resource('timeSlots'),
   tires: resource('tires'),
   trafficFines: resource('trafficFines'),

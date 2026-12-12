@@ -10,6 +10,8 @@ import type { ActivityItem } from '../../services/api/types';
 const ACTIONS: Record<string, string> = {
   'PUT /platform/companies/:id/owned-by-platform': 'Marcó o desmarcó la empresa propia',
   'PUT /platform/companies/:id/scheduled-tasks': 'Cambió las frecuencias de las tareas programadas',
+  'PUT /platform/technical-settings/:key': 'Cambió un ajuste técnico para todas las empresas',
+  'PUT /platform/technical-settings/:key/companies/:distributorId': 'Cambió un ajuste técnico de una empresa',
   'PUT /module-config/scheduled_tasks': 'Cambió la hora del aviso de vencimientos de flota',
   'POST /support-sessions': 'Pidió acceso de soporte',
   'DELETE /support-sessions/:id': 'Salió del modo soporte o retiró el pedido',

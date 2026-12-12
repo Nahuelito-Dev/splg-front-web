@@ -2,7 +2,6 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { useEffect } from 'react';
 import {
   changeCompanyStatus,
-  getCompanyScheduledTasks,
   getCompanyStatusHistory,
   getDocumentReadingUsage,
   getPlatformCompany,
@@ -10,13 +9,12 @@ import {
   getPlatformProcesses,
   listPlatformActivity,
   listPlatformCompanies,
-  putCompanyScheduledTasks,
   setCompanyOwnedByPlatform,
   type PlatformActivityParams,
   type PlatformCompaniesParams,
   type PlatformRangeParams,
 } from '../api/platformConsole';
-import type { ChangeCompanyStatusBody, PlatformScheduledTasksBody } from '../api/types';
+import type { ChangeCompanyStatusBody } from '../api/types';
 import { queryKeys } from './queryKeys';
 
 const keys = queryKeys.platformConsole;
@@ -84,23 +82,6 @@ export const useSetCompanyOwnedByPlatform = () => {
     mutationFn: ({ id, ownedByPlatform }: { id: string; ownedByPlatform: boolean }) =>
       setCompanyOwnedByPlatform(id, ownedByPlatform),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
-  });
-};
-
-export const useCompanyScheduledTasks = (id: string | undefined) =>
-  useQuery({
-    queryKey: [...keys.detail(id ?? ''), 'scheduled-tasks'] as const,
-    queryFn: () => getCompanyScheduledTasks(id ?? ''),
-    enabled: Boolean(id),
-  });
-
-export const useUpdateCompanyScheduledTasks = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: PlatformScheduledTasksBody }) => putCompanyScheduledTasks(id, body),
-    onSuccess: (saved, { id }) => {
-      queryClient.setQueryData([...keys.detail(id), 'scheduled-tasks'], saved);
-    },
   });
 };
 

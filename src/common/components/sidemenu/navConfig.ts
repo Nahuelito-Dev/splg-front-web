@@ -194,7 +194,7 @@ export const NAV_SECTIONS: NavSection[] = [
         scope: 'platform',
         counter: 'failingProcesses',
       },
-      { title: 'Tareas programadas', path: '/platform/scheduled-tasks', icon: Timer, scope: 'platform' },
+      { title: 'Ajustes técnicos', path: '/platform/technical-settings', icon: Timer, scope: 'platform' },
       { title: 'Uso y costo de servicios', path: '/platform/service-usage', icon: ScanText, scope: 'platform' },
       { title: 'Auditoría de plataforma', path: '/platform/activity', icon: FileClock, scope: 'platform' },
       { title: 'Sistema', path: '/system', icon: ServerCog, scope: 'platform' },

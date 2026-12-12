@@ -39,7 +39,7 @@ describe('menú por alcance', () => {
         '/platform/modules',
         '/platform/monitoring',
         '/platform/onboarding',
-        '/platform/scheduled-tasks',
+        '/platform/technical-settings',
         '/platform/service-usage',
         '/platform/support-metrics',
         '/platform/support-sessions',
@@ -75,7 +75,7 @@ describe('menú por alcance', () => {
       '/platform/modules',
       '/platform/support-sessions',
       '/platform/monitoring',
-      '/platform/scheduled-tasks',
+      '/platform/technical-settings',
       '/platform/service-usage',
       '/platform/activity',
     ]);

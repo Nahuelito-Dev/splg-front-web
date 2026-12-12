@@ -5879,6 +5879,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/module-config/processes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Los procesos automáticos con los parámetros de la empresa
+     * @description Cada proceso con el esquema (rango y valor por omisión) y los valores vigentes de los parámetros que fija la empresa. Los técnicos (cada cuánto corre, cuánto toma por vez) son de la plataforma y no aparecen. El despacho, las tareas programadas y el despacho express tienen su propia ruta.
+     */
+    get: operations['ModuleConfigController_getProcessesV3'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/module-config/{process}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Parámetros de la empresa en un proceso automático
+     * @description Los que fijó la distribuidora o, si no configuró ninguno, los de omisión (`isDefault: true`). Sin los técnicos, que son de la plataforma.
+     */
+    get: operations['ModuleConfigController_getProcessV3'];
+    /**
+     * Cambiar los parámetros de la empresa en un proceso automático
+     * @description Reemplaza la configuración de la empresa: se guarda lo que viene y lo demás toma su valor por omisión (`{}` restablece todo). Rige desde la siguiente ejecución. Un parámetro técnico responde 400 `PROCESS_PARAMS_PLATFORM_OWNED`: lo fija la plataforma y este cambio no lo toca.
+     */
+    put: operations['ModuleConfigController_putProcessV3'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/module-config/processes': {
     parameters: {
       query?: never;
@@ -5899,51 +5943,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v3/module-config/processes': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Los procesos automáticos configurables con sus parámetros vigentes
-     * @description Los procesos de CU-172 (planificador de flota, recompra, agrupación por recorrido y recuperación de envases), cada uno con su esquema (rango y valor por omisión de cada parámetro) y los valores vigentes. El despacho, las tareas programadas y el despacho express tienen su propia ruta.
-     */
-    get: operations['ModuleConfigController_getProcesses'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/v1/module-config/{process}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Parámetros vigentes de un proceso automático
-     * @description Los parámetros de la distribuidora o, si no configuró ninguno, los de omisión (`isDefault: true`).
-     */
-    get: operations['ModuleConfigController_getProcess'];
-    /**
-     * Cambiar los parámetros de un proceso automático
-     * @description Reemplaza la configuración: se guarda sólo lo que viene y lo demás toma su valor por omisión (`{}` restablece los valores por omisión, igual que en el despacho y las tareas programadas). Cada proceso valida con su propio esquema (`GET /module-config/processes`): un parámetro desconocido, de otro tipo o fuera de rango responde 400 con el campo. Los leen los procesos automáticos de cada módulo (M2 planificador de flota, M3 recompra, M4 recorridos, M5 recupero de envases): un cambio rige desde la siguiente ejecución y las que están en curso no se interrumpen. M3, M4 y M5 vienen apagados por omisión (`enabled` = 0) hasta que el administrador los enciende.
-     */
-    put: operations['ModuleConfigController_putProcess'];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v3/module-config/{process}': {
     parameters: {
       query?: never;
       header?: never;
@@ -23383,6 +23383,66 @@ export interface paths {
      */
     get: operations['PlatformNavCountersController_obtener'];
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/technical-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ajustes técnicos de los procesos
+     * @description Cada ajuste con su rango, su valor de fábrica, el general que fijó la plataforma y las empresas con uno propio. En cada empresa rige su excepción; si no tiene, el general; y si no hay, el de fábrica.
+     */
+    get: operations['PlatformTechnicalSettingsController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/technical-settings/{key}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Cambiar el valor general de un ajuste técnico
+     * @description Alcanza a todas las empresas sin valor propio y rige desde el ciclo siguiente de cada proceso. `value: null` vuelve al de fábrica.
+     */
+    put: operations['PlatformTechnicalSettingsController_setGlobal'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/technical-settings/{key}/companies/{distributorId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Cambiar un ajuste técnico en una empresa
+     * @description Le pone un valor propio a esa empresa, sin tocar a las demás. `value: null` se lo quita y vuelve a seguir el general.
+     */
+    put: operations['PlatformTechnicalSettingsController_setForCompany'];
     post?: never;
     delete?: never;
     options?: never;
@@ -42815,6 +42875,81 @@ export interface components {
        * @example 3
        */
       trialsEndingSoon: number;
+    };
+    TechnicalSettingChangeDto: {
+      /** @description Motivo del último cambio */
+      reason: string;
+      /** Format: date-time */
+      updatedAt: string;
+      /** @description Nombre de quien lo cambió (null si fue la migración) */
+      updatedByName: string | null;
+    };
+    TechnicalSettingExceptionDto: {
+      /** @description Motivo del último cambio */
+      reason: string;
+      /** Format: date-time */
+      updatedAt: string;
+      /** @description Nombre de quien lo cambió (null si fue la migración) */
+      updatedByName: string | null;
+      /** Format: uuid */
+      distributorId: string;
+      /** @example Distribuidora Demo */
+      distributorName: string;
+      /** @example 30 */
+      value: number;
+    };
+    TechnicalSettingDto: {
+      /** @example scheduled_tasks.dispatchRetrySeconds */
+      key: string;
+      /** @example scheduled_tasks */
+      process: string;
+      /** @example Tareas programadas */
+      processTitle: string;
+      /** @example Cada cuánto se reintenta el despacho */
+      label: string;
+      /**
+       * @description `s`, `min`, `m` o vacío si es una cantidad
+       * @example s
+       */
+      unit: string;
+      /** @example 15 */
+      min: number;
+      /** @example 300 */
+      max: number;
+      /**
+       * @description El valor es múltiplo de este paso
+       * @example 15
+       */
+      step: number;
+      /**
+       * @description Valor de fábrica: rige si no se fijó uno general
+       * @example 60
+       */
+      defaultValue: number;
+      /**
+       * @description Valor general fijado por la plataforma (null: ninguno)
+       * @example 30
+       */
+      globalValue: number | null;
+      /** @description Último cambio del valor general, incluso si fue volver al de fábrica */
+      globalChange: components['schemas']['TechnicalSettingChangeDto'] | null;
+      /** @description Empresas con un valor propio, por nombre */
+      exceptions: components['schemas']['TechnicalSettingExceptionDto'][];
+    };
+    TechnicalSettingsResponseDto: {
+      items: components['schemas']['TechnicalSettingDto'][];
+    };
+    SetTechnicalSettingDto: {
+      /**
+       * @description El valor nuevo, dentro del rango y múltiplo del paso del ajuste. `null` lo quita: en una empresa vuelve a regir el valor general; en el general, el de fábrica. El campo es obligatorio
+       * @example 30
+       */
+      value: number | null;
+      /**
+       * @description Por qué se cambia (sin contar espacios de las puntas)
+       * @example Los pedidos esperaban demasiado en la hora pico
+       */
+      reason: string;
     };
     CompanyNavCountersDto: {
       /**
@@ -65886,7 +66021,7 @@ export interface operations {
       };
     };
   };
-  ModuleConfigController_getProcesses: {
+  ModuleConfigController_getProcessesV3: {
     parameters: {
       query?: never;
       header?: never;
@@ -65926,47 +66061,7 @@ export interface operations {
       };
     };
   };
-  ModuleConfigController_getProcesses: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ProcessConfigResponseDto'][];
-        };
-      };
-      /** @description Super admin sin X-Distributor ("Falta la distribuidora: enviá el header X-Distributor (slug o id)") o cuerpo fuera de los límites (detalle por campo) */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Sin token o token inválido */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver la configuración (`configuracion.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
-  ModuleConfigController_getProcess: {
+  ModuleConfigController_getProcessV3: {
     parameters: {
       query?: never;
       header?: never;
@@ -66013,7 +66108,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description El proceso no es uno de los cinco configurables */
+      /** @description El proceso no es configurable */
       404: {
         headers: {
           [name: string]: unknown;
@@ -66022,7 +66117,7 @@ export interface operations {
       };
     };
   };
-  ModuleConfigController_putProcess: {
+  ModuleConfigController_putProcessV3: {
     parameters: {
       query?: never;
       header?: never;
@@ -66054,7 +66149,7 @@ export interface operations {
           'application/json': components['schemas']['ProcessConfigResponseDto'];
         };
       };
-      /** @description Super admin sin X-Distributor ("Falta la distribuidora: enviá el header X-Distributor (slug o id)") o cuerpo fuera de los límites (detalle por campo) */
+      /** @description Super admin sin X-Distributor ("Falta la distribuidora: enviá el header X-Distributor (slug o id)") o cuerpo fuera de los límites (detalle por campo), o un parámetro técnico (`PROCESS_PARAMS_PLATFORM_OWNED`) */
       400: {
         headers: {
           [name: string]: unknown;
@@ -66075,8 +66170,48 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description El proceso no es uno de los cinco configurables */
+      /** @description El proceso no es configurable */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ModuleConfigController_getProcesses: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProcessConfigResponseDto'][];
+        };
+      };
+      /** @description Super admin sin X-Distributor ("Falta la distribuidora: enviá el header X-Distributor (slug o id)") o cuerpo fuera de los límites (detalle por campo) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta no tiene el rol que pide el endpoint, o es un administrador cuyo rol de personal no tiene permiso para ver la configuración (`configuracion.ver`). Super admin: los del modo soporte (`SUPPORT_SESSION_REQUIRED`, `SUPPORT_READ_ONLY`, `SUPPORT_SESSION_ENDED`, `SUPPORT_SCOPE_REQUIRED`) */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -123444,6 +123579,166 @@ export interface operations {
       };
       /** @description Requiere rol: super_admin */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformTechnicalSettingsController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TechnicalSettingsResponseDto'];
+        };
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformTechnicalSettingsController_setGlobal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key:
+          | 'scheduled_tasks.dispatchRetrySeconds'
+          | 'scheduled_tasks.reservationActivationSeconds'
+          | 'scheduled_tasks.unpaidReservationExpirySeconds'
+          | 'scheduled_tasks.unpaidMercadoPagoExpirySeconds'
+          | 'route_batching.evaluationFrequencyMinutes'
+          | 'route_planning.etaRecalcMinSeconds'
+          | 'route_planning.etaRecalcMinMeters'
+          | 'document_reading.frequencyMinutes'
+          | 'document_reading.batchSize'
+          | 'document_reading.maxAttempts';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetTechnicalSettingDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TechnicalSettingDto'];
+        };
+      };
+      /** @description Falta `value`, no es un entero ni `null`, está fuera del rango del ajuste o no es múltiplo de su paso; o `reason` con menos de 5 o más de 500 caracteres */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El ajuste no existe (`TECHNICAL_SETTING_UNKNOWN`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformTechnicalSettingsController_setForCompany: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key:
+          | 'scheduled_tasks.dispatchRetrySeconds'
+          | 'scheduled_tasks.reservationActivationSeconds'
+          | 'scheduled_tasks.unpaidReservationExpirySeconds'
+          | 'scheduled_tasks.unpaidMercadoPagoExpirySeconds'
+          | 'route_batching.evaluationFrequencyMinutes'
+          | 'route_planning.etaRecalcMinSeconds'
+          | 'route_planning.etaRecalcMinMeters'
+          | 'document_reading.frequencyMinutes'
+          | 'document_reading.batchSize'
+          | 'document_reading.maxAttempts';
+        distributorId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetTechnicalSettingDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TechnicalSettingDto'];
+        };
+      };
+      /** @description Falta `value`, no es un entero ni `null`, está fuera del rango del ajuste o no es múltiplo de su paso; o `reason` con menos de 5 o más de 500 caracteres; o el identificador de la empresa no es un UUID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El ajuste no existe (`TECHNICAL_SETTING_UNKNOWN`), o la empresa no existe o está dada de baja */
+      404: {
         headers: {
           [name: string]: unknown;
         };
