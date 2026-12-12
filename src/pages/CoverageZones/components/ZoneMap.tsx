@@ -83,6 +83,7 @@ export const ZoneMap = ({
   return (
     <MapCanvas
       label="Mapa de zonas de cobertura"
+      exact
       className="h-[560px] w-full"
       defaultCenter={DEFAULT_MAP_CENTER}
       defaultZoom={DEFAULT_MAP_ZOOM}

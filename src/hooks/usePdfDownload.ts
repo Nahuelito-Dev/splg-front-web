@@ -10,11 +10,11 @@ import { useSupportScopeHint } from './useSupportSession';
  */
 export const usePdfDownload = () => {
   const { mutate, isPending } = useDownloadPdf();
-  const exportHint = useSupportScopeHint('exports');
+  const fileHint = useSupportScopeHint('files');
   const download = (request: PdfRequest) => {
-    // En modo soporte sin el alcance «exportes» la API responde 403 SUPPORT_SCOPE_REQUIRED: ni se pide.
-    if (exportHint) {
-      notify.warn(exportHint);
+    // En modo soporte sin el alcance «archivos» la API responde 403 SUPPORT_SCOPE_REQUIRED: ni se pide.
+    if (fileHint) {
+      notify.warn(fileHint);
       return;
     }
     if (isPending) {
@@ -29,5 +29,5 @@ export const usePdfDownload = () => {
       onError: (error) => notify.error(error),
     });
   };
-  return { download, pending: isPending, blockedReason: exportHint };
+  return { download, pending: isPending, blockedReason: fileHint };
 };

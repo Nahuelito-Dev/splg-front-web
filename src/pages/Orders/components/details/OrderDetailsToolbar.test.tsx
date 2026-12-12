@@ -347,17 +347,17 @@ describe('OrderDetailsToolbar: PDF en modo soporte', () => {
   };
   afterEach(() => supportMode.reset());
 
-  it('sin el alcance «exportes» el remito queda apagado con el motivo del alcance', () => {
-    support([]);
+  it('sin el alcance «archivos» el remito queda apagado, aunque tenga «exportes» con el motivo del alcance', () => {
+    support(['exports']);
     renderToolbar('delivered', 'unpaid');
     fireEvent.click(screen.getByRole('button', { name: 'Más acciones' }));
     const item = screen.getByRole('menuitem', { name: /Remito \(PDF\)/ });
     expect(item).toHaveAttribute('aria-disabled', 'true');
-    expect(item).toHaveAttribute('title', expect.stringContaining('no incluye exportes'));
+    expect(item).toHaveAttribute('title', expect.stringContaining('no incluye archivos ni PDF'));
   });
 
-  it('con el alcance «exportes» el remito se baja aunque sea sólo lectura', async () => {
-    support(['exports']);
+  it('con el alcance «archivos» el remito se baja aunque sea sólo lectura', async () => {
+    support(['files']);
     renderToolbar('delivered', 'unpaid');
     clickMenu(/Remito \(PDF\)/);
     await waitFor(() =>

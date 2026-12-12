@@ -130,6 +130,7 @@ export const CashSessionsCard = ({ cashBoxId }: Props) => {
               {
                 label: 'Cierre (PDF)',
                 icon: FileText,
+                blockedReason: pdf.blockedReason,
                 onClick: () => pdf.download({ kind: 'cash-session', sessionId: row.sessionId }),
               },
             ]}

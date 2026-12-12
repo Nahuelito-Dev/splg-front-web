@@ -116,6 +116,9 @@ export const activityAction = (item: Pick<ActivityItem, 'kind' | 'method' | 'pat
   return `${verb} · ${activityArea(item)}`;
 };
 
+/** El recurso con que la API marca los archivos entregados en modo soporte. */
+export const SUPPORT_FILE_RESOURCE = 'file';
+
 /** Lo que miró el soporte (`SupportAccessEntry`): una consulta por registro, con el método y la ruta que dio la API. */
 interface SupportAccessLike {
   httpMethod: string;
@@ -135,6 +138,8 @@ const isReadOnlyPost = (path: string): boolean => /\/graphql$|\/people\/photos$/
  */
 export const supportAccessAction = (entry: SupportAccessLike): string => {
   const item = { kind: 'request' as const, path: entry.path, resource: entry.resource ?? '' };
+  // La API asienta aparte los archivos que entregó junto con la respuesta (fotos, adjuntos).
+  if (entry.resource === SUPPORT_FILE_RESOURCE) return `Recibió archivos · ${activityArea(item)}`;
   if (entry.httpMethod === 'GET' || entry.httpMethod === 'HEAD' || isReadOnlyPost(entry.path))
     return `Consultó · ${activityArea(item)}`;
   return activityAction({ ...item, method: entry.httpMethod });

@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   documents: null as unknown,
   cargoPhoto: null as string | null,
   asked: [] as string[],
+  phoneHint: undefined as string | undefined,
   carCalls: 0,
 }));
 
@@ -31,6 +32,10 @@ vi.mock('../../hooks', async (importOriginal) => ({
     state.asked.push(code);
     return state.fleet;
   },
+}));
+vi.mock('../../hooks/useSupportSession', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useSupportScopeHint: (scope: string) => (scope === 'personal_data' ? state.phoneHint : undefined),
 }));
 vi.mock('../../services/queries/cars', () => ({
   useCar: () => {
@@ -77,6 +82,7 @@ afterEach(() => {
     documents: null,
     cargoPhoto: null,
     asked: [],
+    phoneHint: undefined,
     carCalls: 0,
   });
 });
@@ -109,6 +115,14 @@ describe('VehicleDetailPanel: encabezado', () => {
     expect(screen.queryByRole('link', { name: /Llamar/ })).not.toBeInTheDocument();
     const button = screen.getByRole('button', { name: /Llamar al chofer/ });
     expect(button).toHaveAttribute('title', 'El chofer no tiene un teléfono cargado');
+  });
+
+  it('en modo soporte sin datos personales no ofrece llamar a un teléfono tapado', () => {
+    state.phoneHint = 'Este acceso de soporte no incluye datos personales';
+    const vehicle = liveVehicle();
+    renderPanel({ ...vehicle, driver: { ...vehicle.driver, phone: '****56' } });
+    expect(screen.queryByRole('link', { name: /Llamar/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Llamar al chofer/ })).toHaveAttribute('title', state.phoneHint);
   });
 
   it('«Chat con el chofer» abre la conversación con el usuario del chofer', () => {

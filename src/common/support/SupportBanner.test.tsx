@@ -36,6 +36,7 @@ const session = (over: Partial<SupportSession> = {}) =>
     id: 's-1',
     status: 'active',
     distributorName: 'Gas Norte',
+    scope: [],
     reason: 'El tablero de despacho no muestra los pedidos de hoy',
     expiresAt: new Date(NOW + 42 * 60_000 + 13_000).toISOString(),
     ...over,
@@ -71,6 +72,17 @@ describe('SupportBanner', () => {
       vi.advanceTimersByTime(3000);
     });
     expect(band).toHaveTextContent('Vence en 42:10');
+  });
+
+  it('avisa que los datos personales salen ocultos, salvo que la empresa los haya habilitado', () => {
+    state.active = session();
+    const { rerender } = render(<SupportBanner />);
+    expect(screen.getByRole('region', { name: 'Modo soporte' })).toHaveTextContent(
+      /Datos personales ocultos.*salen tapados, y las ubicaciones, aproximadas/,
+    );
+    state.active = session({ scope: ['personal_data'] });
+    rerender(<SupportBanner key="con-datos" />);
+    expect(screen.getByRole('region', { name: 'Modo soporte' })).not.toHaveTextContent('Datos personales ocultos');
   });
 
   it('«Salir del modo soporte» cierra la sesión en la API, vuelve al inicio y sale del modo', () => {

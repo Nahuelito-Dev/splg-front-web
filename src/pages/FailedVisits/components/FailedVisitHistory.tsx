@@ -1,3 +1,4 @@
+import { ApproximateLocationText } from '../../../common/components/map/ApproximateLocation';
 import { ExternalLink, ShieldAlert } from 'lucide-react';
 import { Badge } from '../../../common/components/ui';
 import type { FailedVisit } from '../../../services/api/types';
@@ -47,6 +48,7 @@ export const FailedVisitHistory = ({ visits }: { visits: FailedVisit[] }) => (
                 Ver en Google Maps
                 <ExternalLink aria-hidden className="h-3 w-3" />
               </a>
+              <ApproximateLocationText />
             </p>
           ) : (
             <p className="mt-2 text-xs text-muted">Se informó sin ubicación.</p>

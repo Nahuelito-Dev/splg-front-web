@@ -148,6 +148,7 @@ export const SheetActions = ({ sheet, canWrite, onOptimized }: Props) => {
         size="sm"
         icon={<FileDown className="h-3.5 w-3.5" />}
         loading={pdf.pending}
+        blockedReason={pdf.blockedReason}
         onClick={() =>
           pdf.download({ kind: 'route-sheet', sheetId: sheet.id, planDate: sheet.planDate, number: sheet.number })
         }

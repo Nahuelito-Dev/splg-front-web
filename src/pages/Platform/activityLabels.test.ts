@@ -52,6 +52,9 @@ describe('lo que miró el soporte, en castellano', () => {
   });
 
   it('GraphQL y las fotos firmadas son POST que sólo leen: se muestran como consultas', () => {
+    expect(supportAccessAction({ httpMethod: 'GET', path: '/api/v3/car', resource: 'file' })).toBe(
+      'Recibió archivos · Vehículos',
+    );
     expect(supportAccessAction({ httpMethod: 'POST', path: '/api/graphql', resource: 'salesSummary' })).toBe(
       'Consultó · Reportes',
     );

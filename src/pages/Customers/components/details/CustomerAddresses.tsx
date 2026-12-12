@@ -1,3 +1,4 @@
+import { ApproximateLocationText } from '../../../../common/components/map/ApproximateLocation';
 import { useState } from 'react';
 import { History, MapPin, Pencil, Plus, Star, Trash2, type LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -154,6 +155,7 @@ export const CustomerAddresses = ({ userId }: { userId: string }) => {
                     <MapPin aria-hidden="true" className="h-3.5 w-3.5" />
                     Ver en el mapa
                     <span className="sr-only">(se abre en otra pestaña)</span>
+                    <ApproximateLocationText />
                   </a>
                 )}
                 <span className="text-xs text-muted">{GEOCODE_PRECISION_LABEL[address.geocodePrecision]}</span>

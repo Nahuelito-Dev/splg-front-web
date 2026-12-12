@@ -58,7 +58,7 @@ export const OrderDetailsToolbar = ({ order }: { order: Order }) => {
   const editBlocked = orderEditBlockedReason(order);
   const targets = manualStatusTargets(order.status);
   const pdf = usePdfDownload();
-  // Un PDF no escribe: en modo soporte depende del alcance «exportes», no del sólo lectura.
+  // Un PDF no escribe: en modo soporte depende del alcance «archivos», no del sólo lectura.
   const pdfBlockedReason = readOnly ? pdf.blockedReason : operateHint;
 
   // La primaria es la que avanza el pedido según su estado: confirmar la entrega o, antes, asignar el chofer.
