@@ -40,6 +40,9 @@ vi.mock('../../services/queries/platformConsole', () => ({
     return state.detail;
   },
   useSetCompanyOwnedByPlatform: () => state.setOwned,
+  useCreateCompanyAdmin: () => ({ mutate: vi.fn(), isPending: false }),
+  useSendCompanyAdminAccessLink: () => ({ mutate: vi.fn(), isPending: false }),
+  useBlockCompanyAdmin: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock('../Platform/Modules/CompanyModulesList', () => ({
   CompanyModulesList: ({ companyId, companyName }: { companyId: string; companyName: string }) => (

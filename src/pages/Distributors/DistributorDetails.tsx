@@ -190,7 +190,11 @@ export const DistributorDetails = () => {
             ) : tab === 'usage' ? (
               <CompanyUsageTab detail={detail} range={range} onRangeChange={setRange} />
             ) : tab === 'admins' ? (
-              <CompanyAdminsTab admins={detail.admins} />
+              <CompanyAdminsTab
+                companyId={detail.company.id}
+                companyName={detail.company.name}
+                admins={detail.admins}
+              />
             ) : tab === 'support' ? (
               <CompanySupportTab distributorId={detail.company.id} sessions={detail.supportSessions} />
             ) : (

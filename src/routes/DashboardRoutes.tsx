@@ -9,6 +9,7 @@ import { RequireCompanyAdmin, RequireCompanyScope } from '../common/components/R
 import { RequireModule } from '../common/components/RequireModule';
 import { RequirePermiso } from '../common/components/RequirePermiso';
 import { RequireSuperAdmin } from '../common/components/RequireSuperAdmin';
+import { LeadLink } from '../pages/Platform/Leads/LeadLink';
 import { lazyPage } from './lazyPage';
 import { CheckingAuth } from '../common/components/Spinner';
 import { useAppSelector, useSupportSession } from '../hooks';
@@ -249,6 +250,8 @@ export const DashboardRoutes = () => {
             <Route path="platform/modules" element={<PlatformModules />} />
             <Route path="platform/onboarding" element={<OnboardingWizard />} />
             <Route path="platform/leads" element={<PlatformLeads />} />
+            {/* El enlace de los correos de leads. */}
+            <Route path="platform/leads/:id" element={<LeadLink />} />
             <Route path="platform/templates" element={<PlatformTemplates />} />
             <Route path="platform/support-sessions" element={<SupportSessions />} />
             <Route path="platform/chats" element={<PlatformChats />} />

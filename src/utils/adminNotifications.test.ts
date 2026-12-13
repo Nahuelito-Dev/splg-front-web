@@ -19,6 +19,13 @@ describe('notificationTarget', () => {
     expect(notificationVisuals('chat_mention').tone).toBe('info');
   });
 
+  it('los avisos de la plataforma abren el lead, el ticket y la empresa', () => {
+    expect(notificationTarget({ entity: 'lead', id: 'l-1' })).toBe('/platform/leads?lead=l-1');
+    expect(notificationTarget({ entity: 'support-ticket', id: 't-1' })).toBe('/platform/tickets/t-1');
+    expect(notificationTarget({ entity: 'company', id: 'd-1' })).toBe('/distributors/d-1');
+    expect(notificationTarget({ entity: 'company-admins', id: 'd-1' })).toBe('/distributors/d-1?tab=admins');
+  });
+
   it('lleva cada entidad a su pantalla', () => {
     expect(notificationTarget({ entity: 'order', id: 'o-1' })).toBe('/orders/o-1');
     expect(notificationTarget({ entity: 'claim', id: 'c-1' })).toBe('/claims?claim=c-1');

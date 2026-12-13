@@ -14109,26 +14109,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v3/admin-notifications': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Bandeja de avisos
-     * @description Los más nuevos primero. `readAt` es la lectura de quien consulta. Con `unread=true` sólo los que no leyó; con `unread=false`, sólo los leídos.
-     */
-    get: operations['AdminNotificationsController_listar'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/v2/admin-notifications/unread-count': {
     parameters: {
       query?: never;
@@ -14146,44 +14126,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v3/admin-notifications/unread-count': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Cuántos avisos no leí */
-    get: operations['AdminNotificationsController_contarSinLeer'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/v2/admin-notifications/read-all': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /**
-     * Marcar todos como leídos
-     * @description Sólo los avisos de la distribuidora en contexto y sólo para quien pide.
-     */
-    patch: operations['AdminNotificationsController_marcarTodosLeidos'];
-    trace?: never;
-  };
-  '/api/v3/admin-notifications/read-all': {
     parameters: {
       query?: never;
       header?: never;
@@ -14223,6 +14166,66 @@ export interface paths {
     patch: operations['AdminNotificationsController_marcarLeido'];
     trace?: never;
   };
+  '/api/v3/admin-notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Bandeja de avisos, con su tema
+     * @description Los más nuevos primero. `readAt` es la lectura de quien consulta; `category` es el tema del aviso. Con `unread=true` sólo los que no leyó; con `unread=false`, sólo los leídos. `category` filtra por tema y se combina con `unread` y la paginación.
+     */
+    get: operations['AdminNotificationsV3Controller_listar'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/admin-notifications/unread-count': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Cuántos avisos no leí, en total y por tema
+     * @description `byCategory` trae los seis temas, en 0 si no hay; `count` es la suma.
+     */
+    get: operations['AdminNotificationsV3Controller_contarSinLeer'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/admin-notifications/read-all': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Marcar como leídos los avisos, todos o los de un tema
+     * @description Sólo los avisos del alcance de quien pide y sólo para quien pide. Con `category`, únicamente los de ese tema.
+     */
+    patch: operations['AdminNotificationsV3Controller_marcarTodosLeidos'];
+    trace?: never;
+  };
   '/api/v3/admin-notifications/{id}/read': {
     parameters: {
       query?: never;
@@ -14240,7 +14243,7 @@ export interface paths {
      * Marcar un aviso como leído
      * @description Idempotente: si ya estaba leído devuelve la lectura original.
      */
-    patch: operations['AdminNotificationsController_marcarLeido'];
+    patch: operations['AdminNotificationsV3Controller_marcarLeido'];
     trace?: never;
   };
   '/api/v2/process-runs/summary': {
@@ -22778,9 +22781,9 @@ export interface paths {
     };
     /**
      * Ficha consolidada de una empresa
-     * @description Datos de la empresa como cliente (sin teléfono, datos bancarios ni credenciales), métricas del período, uso del lector del mes con su tope, salud de sus procesos, sus administradores (nombre, correo, rol de personal, último ingreso: son cuentas del panel) y sus últimas 10 sesiones de soporte.
+     * @description Datos de la empresa como cliente (sin teléfono, datos bancarios ni credenciales), métricas del período, uso del lector del mes con su tope, salud de sus procesos, sus administradores y sus últimas 10 sesiones de soporte. De cada administrador, además de nombre, correo, rol de personal y último ingreso, si todavía no ingresó nunca (`pendingAccess`) y si es el último que puede entrar (`lastActive`).
      */
-    get: operations['PlatformConsoleController_detail'];
+    get: operations['PlatformConsoleController_detailV3'];
     put?: never;
     post?: never;
     delete?: never;
@@ -23175,6 +23178,66 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/companies/{id}/admins': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Dar de alta a un administrador de una empresa
+     * @description Crea la cuenta sin contraseña y su perfil de administrador en la empresa, y encola un correo con el enlace para que cree la suya (el enlace no viaja en la respuesta ni queda en logs). Respeta el tope de administradores del plan. Sirve también con la empresa suspendida. Queda en la auditoría con el motivo y la empresa lo ve en su bandeja.
+     */
+    post: operations['CompanyAdminsController_crear'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/companies/{id}/admins/{userId}/access-link': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Volver a enviar el acceso a un administrador
+     * @description Encola otro correo con el enlace para crear la contraseña. Responde 202: el enlace no viaja en la respuesta. Una vez cada 5 minutos por cuenta (429 con `Retry-After` en segundos).
+     */
+    post: operations['CompanyAdminsController_reenviarAcceso'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/companies/{id}/admins/{userId}/block': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Bloquear o desbloquear a un administrador
+     * @description Con las mismas reglas y efectos que el bloqueo desde la empresa: cierra sus sesiones, revoca sus tokens y corta sus conexiones en tiempo real; no deja a la empresa sin un administrador activo. Pedir el estado que ya tiene responde 200 con `changed: false`, sin efecto, sin auditoría de datos y sin aviso a la empresa.
+     */
+    patch: operations['CompanyAdminsController_bloquear'];
     trace?: never;
   };
   '/api/v3/platform/processes': {
@@ -35468,6 +35531,62 @@ export interface components {
        */
       updated: number;
     };
+    AdminNotificationV3ResponseDto: {
+      /** @example 9d8e7f60-1b2c-4d3e-8f4a-5b6c7d8e9f01 */
+      id: string;
+      /**
+       * @description Tipo de aviso
+       * @example claim_created
+       */
+      kind: string;
+      /** @example Nuevo reclamo */
+      title: string;
+      /** @example Pedido #ABC123: Garrafa con pérdida de gas */
+      body: string;
+      /** @description A dónde lleva el aviso; `null` si no apunta a nada */
+      link: components['schemas']['AdminNotificationLinkDto'] | null;
+      /** Format: date-time */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description Cuándo lo leyó quien consulta; `null` si todavía no
+       */
+      readAt: string | null;
+      /**
+       * @description Tema del aviso: `processes`, `leads`, `support`, `companies`, `integrations` u `operations` (lo de negocio de una empresa y todo tipo desconocido)
+       * @example processes
+       * @enum {string}
+       */
+      category: 'processes' | 'leads' | 'support' | 'companies' | 'integrations' | 'operations';
+    };
+    AdminNotificationListV3ResponseDto: {
+      items: components['schemas']['AdminNotificationV3ResponseDto'][];
+      /**
+       * @description Total con el filtro aplicado
+       * @example 42
+       */
+      total: number;
+    };
+    UnreadByCategoryDto: {
+      /** @example 2 */
+      processes: number;
+      /** @example 0 */
+      leads: number;
+      /** @example 1 */
+      support: number;
+      /** @example 0 */
+      companies: number;
+      /** @example 0 */
+      integrations: number;
+      /** @example 4 */
+      operations: number;
+    };
+    UnreadCountV3ResponseDto: {
+      /** @example 3 */
+      count: number;
+      /** @description Cuántos avisos sin leer hay en cada tema; `count` es la suma */
+      byCategory: components['schemas']['UnreadByCategoryDto'];
+    };
     ProcessRunResponseDto: {
       /** @example 9d8e7f60-1b2c-4d3e-8f4a-5b6c7d8e9f01 */
       id: string;
@@ -35521,7 +35640,8 @@ export interface components {
         | 'user_session_expiry'
         | 'email_outbox_process'
         | 'onboarding_cleanup'
-        | 'lead_reminder';
+        | 'lead_reminder'
+        | 'company_trial_watch';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -35605,7 +35725,8 @@ export interface components {
         | 'user_session_expiry'
         | 'email_outbox_process'
         | 'onboarding_cleanup'
-        | 'lead_reminder';
+        | 'lead_reminder'
+        | 'company_trial_watch';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -35718,7 +35839,8 @@ export interface components {
         | 'user_session_expiry'
         | 'email_outbox_process'
         | 'onboarding_cleanup'
-        | 'lead_reminder';
+        | 'lead_reminder'
+        | 'company_trial_watch';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -35857,7 +35979,8 @@ export interface components {
         | 'user_session_expiry'
         | 'email_outbox_process'
         | 'onboarding_cleanup'
-        | 'lead_reminder';
+        | 'lead_reminder'
+        | 'company_trial_watch';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -35985,7 +36108,8 @@ export interface components {
         | 'user_session_expiry'
         | 'email_outbox_process'
         | 'onboarding_cleanup'
-        | 'lead_reminder';
+        | 'lead_reminder'
+        | 'company_trial_watch';
       /**
        * Format: uuid
        * @description `null`: la pausa es del proceso entero
@@ -36117,7 +36241,8 @@ export interface components {
         | 'user_session_expiry'
         | 'email_outbox_process'
         | 'onboarding_cleanup'
-        | 'lead_reminder';
+        | 'lead_reminder'
+        | 'company_trial_watch';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -41698,7 +41823,8 @@ export interface components {
         | 'user_session_expiry'
         | 'email_outbox_process'
         | 'onboarding_cleanup'
-        | 'lead_reminder';
+        | 'lead_reminder'
+        | 'company_trial_watch';
       /** @example Recupero de envases */
       title: string;
       /** @enum {string} */
@@ -41768,6 +41894,41 @@ export interface components {
       admins: components['schemas']['CompanyAdminDto'][];
       /** @description Las últimas 10 */
       supportSessions: components['schemas']['CompanySupportSessionDto'][];
+    };
+    CompanyAdminV3Dto: {
+      /** Format: uuid */
+      userId: string;
+      /** @example Lucía Pérez */
+      name: string | null;
+      /** @example lucia@gasdelnorte.com.ar */
+      email: string | null;
+      /**
+       * @description Rol de personal (F37); `null` si no tiene uno asignado
+       * @example Administrador
+       */
+      staffRole: string | null;
+      /** @description Si la cuenta está bloqueada */
+      blocked: boolean;
+      /** Format: date-time */
+      lastLoginAt: string | null;
+      /** @description Nunca ingresó: todavía tiene que crear su contraseña con el enlace del correo */
+      pendingAccess: boolean;
+      /** @description Es el único administrador de la empresa que puede entrar: no se lo puede bloquear */
+      lastActive: boolean;
+    };
+    CompanyDetailV3ResponseDto: {
+      range: components['schemas']['PlatformRangeDto'];
+      company: components['schemas']['CompanyProfileDto'];
+      metrics: components['schemas']['CompanyMetricsDto'];
+      /** Format: date-time */
+      lastActivityAt: string | null;
+      /** @description Del mes en curso */
+      documentReading: components['schemas']['CompanyDocumentReadingDto'];
+      /** @description Sólo los procesos de la empresa (sin los globales) */
+      processes: components['schemas']['CompanyProcessDto'][];
+      /** @description Las últimas 10 */
+      supportSessions: components['schemas']['CompanySupportSessionDto'][];
+      admins: components['schemas']['CompanyAdminV3Dto'][];
     };
     PlatformScheduledTasksDto: {
       /**
@@ -41842,7 +42003,8 @@ export interface components {
         | 'user_session_expiry'
         | 'email_outbox_process'
         | 'onboarding_cleanup'
-        | 'lead_reminder';
+        | 'lead_reminder'
+        | 'company_trial_watch';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -42173,6 +42335,65 @@ export interface components {
       limit: number;
       offset: number;
     };
+    CreateCompanyAdminDto: {
+      /** @example Ana Pérez */
+      fullName: string;
+      /**
+       * @description Correo de su cuenta: ahí recibe el enlace para crear la contraseña. No puede tener ya una cuenta
+       * @example ana@gasdelsur.com
+       */
+      email: string;
+      /**
+       * @description Formato E.164. No puede tener ya una cuenta
+       * @example +5493764000000
+       */
+      phoneNumber?: string;
+      /**
+       * @description Por qué (queda en la auditoría y en el aviso a la empresa); sin contar espacios de las puntas
+       * @example La empresa pidió sumar a su contadora
+       */
+      reason: string;
+    };
+    CompanyAdminCreatedDto: {
+      /** Format: uuid */
+      userId: string;
+      /** @example Ana Pérez */
+      name: string;
+      /** @example ana@gasdelsur.com */
+      email: string;
+      /** @description Siempre `true` al crearla: todavía no ingresó. El enlace para crear la contraseña va por correo, nunca en la respuesta */
+      pendingAccess: boolean;
+    };
+    CompanyAdminReasonDto: {
+      /**
+       * @description Por qué (queda en la auditoría y en el aviso a la empresa); sin contar espacios de las puntas
+       * @example La empresa pidió sumar a su contadora
+       */
+      reason: string;
+    };
+    CompanyAdminAccessLinkDto: {
+      /** Format: uuid */
+      userId: string;
+      /** @description El correo quedó en la cola de envío (no se garantiza la entrega) */
+      queued: boolean;
+    };
+    BlockCompanyAdminDto: {
+      /**
+       * @description Por qué (queda en la auditoría y en el aviso a la empresa); sin contar espacios de las puntas
+       * @example La empresa pidió sumar a su contadora
+       */
+      reason: string;
+      /** @description `true` bloquea la cuenta; `false` la desbloquea */
+      blocked: boolean;
+    };
+    CompanyAdminBlockDto: {
+      /** Format: uuid */
+      userId: string;
+      /** @description Cómo quedó la cuenta */
+      blocked: boolean;
+      /** @description `false` si la cuenta ya estaba en ese estado: no se cambió nada ni se avisó a la empresa */
+      changed: boolean;
+    };
     ProcessSloDto: {
       /**
        * @description Éxito de 7 días: (ok + partial) / corridas terminadas sin contar las salteadas. `null` sin corridas
@@ -42256,7 +42477,8 @@ export interface components {
         | 'user_session_expiry'
         | 'email_outbox_process'
         | 'onboarding_cleanup'
-        | 'lead_reminder';
+        | 'lead_reminder'
+        | 'company_trial_watch';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -42394,7 +42616,8 @@ export interface components {
         | 'user_session_expiry'
         | 'email_outbox_process'
         | 'onboarding_cleanup'
-        | 'lead_reminder';
+        | 'lead_reminder'
+        | 'company_trial_watch';
       /** @enum {string} */
       health: 'ok' | 'partial' | 'failed' | 'paused' | 'circuit_open' | 'never';
     };
@@ -95001,51 +95224,6 @@ export interface operations {
       };
     };
   };
-  AdminNotificationsController_listar: {
-    parameters: {
-      query?: {
-        /** @description `true` sólo los no leídos por mí; `false` sólo los leídos */
-        unread?: boolean;
-        limit?: number;
-        offset?: number;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['AdminNotificationListResponseDto'];
-        };
-      };
-      /** @description Filtro o paginación inválidos */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Sin token o token inválido */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
   AdminNotificationsController_contarSinLeer: {
     parameters: {
       query?: never;
@@ -95061,72 +95239,6 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['UnreadCountResponseDto'];
-        };
-      };
-      /** @description Sin token o token inválido */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
-  AdminNotificationsController_contarSinLeer: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['UnreadCountResponseDto'];
-        };
-      };
-      /** @description Sin token o token inválido */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
-  AdminNotificationsController_marcarTodosLeidos: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ReadAllResponseDto'];
         };
       };
       /** @description Sin token o token inválido */
@@ -95227,7 +95339,130 @@ export interface operations {
       };
     };
   };
-  AdminNotificationsController_marcarLeido: {
+  AdminNotificationsV3Controller_listar: {
+    parameters: {
+      query?: {
+        /** @description `true` sólo los no leídos por mí; `false` sólo los leídos */
+        unread?: boolean;
+        limit?: number;
+        offset?: number;
+        /** @description Sólo los avisos de ese tema: `processes`, `leads`, `support`, `companies`, `integrations` u `operations`. Se combina con `unread` y la paginación */
+        category?: 'processes' | 'leads' | 'support' | 'companies' | 'integrations' | 'operations';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminNotificationListV3ResponseDto'];
+        };
+      };
+      /** @description Filtro, tema o paginación inválidos */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AdminNotificationsV3Controller_contarSinLeer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnreadCountV3ResponseDto'];
+        };
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AdminNotificationsV3Controller_marcarTodosLeidos: {
+    parameters: {
+      query?: {
+        /** @description Sólo los avisos de ese tema: `processes`, `leads`, `support`, `companies`, `integrations` u `operations`. Sin el parámetro se marcan todos */
+        category?: 'processes' | 'leads' | 'support' | 'companies' | 'integrations' | 'operations';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReadAllResponseDto'];
+        };
+      };
+      /** @description El tema no es del vocabulario */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AdminNotificationsV3Controller_marcarLeido: {
     parameters: {
       query?: never;
       header?: never;
@@ -95243,7 +95478,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['AdminNotificationResponseDto'];
+          'application/json': components['schemas']['AdminNotificationV3ResponseDto'];
         };
       };
       /** @description El id no es un UUID */
@@ -95417,7 +95652,8 @@ export interface operations {
           | 'user_session_expiry'
           | 'email_outbox_process'
           | 'onboarding_cleanup'
-          | 'lead_reminder';
+          | 'lead_reminder'
+          | 'company_trial_watch';
         status?: 'running' | 'ok' | 'partial' | 'failed' | 'skipped';
         /** @description Corridas que arrancaron desde este instante (ISO 8601; un día suelto es 00:00 UTC) */
         from?: string;
@@ -95518,7 +95754,8 @@ export interface operations {
           | 'user_session_expiry'
           | 'email_outbox_process'
           | 'onboarding_cleanup'
-          | 'lead_reminder';
+          | 'lead_reminder'
+          | 'company_trial_watch';
         status?: 'running' | 'ok' | 'partial' | 'failed' | 'skipped';
         /** @description Corridas que arrancaron desde este instante (ISO 8601; un día suelto es 00:00 UTC) */
         from?: string;
@@ -95716,7 +95953,8 @@ export interface operations {
           | 'user_session_expiry'
           | 'email_outbox_process'
           | 'onboarding_cleanup'
-          | 'lead_reminder';
+          | 'lead_reminder'
+          | 'company_trial_watch';
       };
       cookie?: never;
     };
@@ -95811,7 +96049,8 @@ export interface operations {
           | 'user_session_expiry'
           | 'email_outbox_process'
           | 'onboarding_cleanup'
-          | 'lead_reminder';
+          | 'lead_reminder'
+          | 'company_trial_watch';
       };
       cookie?: never;
     };
@@ -95902,7 +96141,8 @@ export interface operations {
           | 'user_session_expiry'
           | 'email_outbox_process'
           | 'onboarding_cleanup'
-          | 'lead_reminder';
+          | 'lead_reminder'
+          | 'company_trial_watch';
       };
       cookie?: never;
     };
@@ -96018,7 +96258,8 @@ export interface operations {
           | 'user_session_expiry'
           | 'email_outbox_process'
           | 'onboarding_cleanup'
-          | 'lead_reminder';
+          | 'lead_reminder'
+          | 'company_trial_watch';
       };
       cookie?: never;
     };
@@ -96123,7 +96364,8 @@ export interface operations {
           | 'user_session_expiry'
           | 'email_outbox_process'
           | 'onboarding_cleanup'
-          | 'lead_reminder';
+          | 'lead_reminder'
+          | 'company_trial_watch';
       };
       cookie?: never;
     };
@@ -96220,7 +96462,8 @@ export interface operations {
           | 'user_session_expiry'
           | 'email_outbox_process'
           | 'onboarding_cleanup'
-          | 'lead_reminder';
+          | 'lead_reminder'
+          | 'company_trial_watch';
         /** @description Distributor UUID */
         distributorId: string;
       };
@@ -121821,7 +122064,7 @@ export interface operations {
       };
     };
   };
-  PlatformConsoleController_detail: {
+  PlatformConsoleController_detailV3: {
     parameters: {
       query?: {
         /** @description Desde (día en hora argentina, AAAA-MM-DD). Sin `from`: el primero del mes de `to` (o del mes en curso). */
@@ -121842,7 +122085,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['CompanyDetailResponseDto'];
+          'application/json': components['schemas']['CompanyDetailV3ResponseDto'];
         };
       };
       /** @description El identificador de la empresa no es un UUID o Período inválido: fecha que no es AAAA-MM-DD, «desde» posterior a «hasta» o más de 366 días */
@@ -122926,6 +123169,207 @@ export interface operations {
       };
       /** @description La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`) */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CompanyAdminsController_crear: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Distributor UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateCompanyAdminDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CompanyAdminCreatedDto'];
+        };
+      };
+      /** @description El identificador de la empresa o de la cuenta no es un UUID; `fullName` de 2 a 120 caracteres sin < ni >; `email` que no es un correo; `phoneNumber` que no es E.164; `reason` que falta, no es texto o tiene menos de 5 o más de 500 caracteres (sin los espacios de las puntas); un campo que no corresponde */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El correo (`EMAIL_ALREADY_REGISTERED`) o el teléfono (`PHONE_ALREADY_REGISTERED`) ya tienen una cuenta; la empresa llegó al tope de administradores de su plan (`PLAN_LIMIT_REACHED`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description El servicio de cuentas (Firebase) no respondió: no se creó nada (`FIREBASE_UNAVAILABLE`) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CompanyAdminsController_reenviarAcceso: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Distributor UUID */
+        id: string;
+        /** @description User UUID del administrador */
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CompanyAdminReasonDto'];
+      };
+    };
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CompanyAdminAccessLinkDto'];
+        };
+      };
+      /** @description El identificador de la empresa o de la cuenta no es un UUID; `reason` que falta, no es texto o tiene menos de 5 o más de 500 caracteres (sin los espacios de las puntas); un campo que no corresponde */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`); La cuenta no es un administrador de esa empresa: un super administrador, un cliente, un chofer o el administrador de otra empresa también dan 404 (`COMPANY_ADMIN_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La cuenta está bloqueada (`COMPANY_ADMIN_BLOCKED`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Se pidió otro acceso para esa cuenta hace menos de 5 minutos (`COMPANY_ADMIN_ACCESS_LINK_COOLDOWN`); el encabezado `Retry-After` dice cuántos segundos faltan */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CompanyAdminsController_bloquear: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Distributor UUID */
+        id: string;
+        /** @description User UUID del administrador */
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BlockCompanyAdminDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CompanyAdminBlockDto'];
+        };
+      };
+      /** @description El identificador de la empresa o de la cuenta no es un UUID; `blocked` que no es verdadero o falso; `reason` que falta, no es texto o tiene menos de 5 o más de 500 caracteres (sin los espacios de las puntas); un campo que no corresponde */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`); La cuenta no es un administrador de esa empresa: un super administrador, un cliente, un chofer o el administrador de otra empresa también dan 404 (`COMPANY_ADMIN_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Es el último administrador activo de la empresa o el último que puede gestionar roles y permisos */
+      409: {
         headers: {
           [name: string]: unknown;
         };

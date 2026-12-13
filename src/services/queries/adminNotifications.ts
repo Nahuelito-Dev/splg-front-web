@@ -5,6 +5,7 @@ import {
   markAdminNotificationRead,
   markAllAdminNotificationsRead,
   type AdminNotificationsParams,
+  type NotificationCategory,
 } from '../api/adminNotifications';
 import { notify } from '../../utils/notifications';
 import { queryKeys } from './queryKeys';
@@ -35,7 +36,7 @@ export const useMarkAdminNotificationRead = () => {
 export const useMarkAllAdminNotificationsRead = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: markAllAdminNotificationsRead,
+    mutationFn: (category: NotificationCategory | void) => markAllAdminNotificationsRead(category ?? undefined),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
     // Sin esto, marcar fallaba en silencio y el aviso seguía sin leer sin explicación.
     onError: (error: Error) => notify.error(error),

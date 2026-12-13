@@ -58777,74 +58777,6 @@
                 ]
             }
         },
-        "/api/v3/admin-notifications": {
-            "get": {
-                "description": "Los más nuevos primero. `readAt` es la lectura de quien consulta. Con `unread=true` sólo los que no leyó; con `unread=false`, sólo los leídos.",
-                "operationId": "AdminNotificationsController_listar",
-                "parameters": [
-                    {
-                        "name": "unread",
-                        "required": false,
-                        "in": "query",
-                        "description": "`true` sólo los no leídos por mí; `false` sólo los leídos",
-                        "schema": {
-                            "type": "boolean"
-                        }
-                    },
-                    {
-                        "name": "limit",
-                        "required": false,
-                        "in": "query",
-                        "schema": {
-                            "minimum": 1,
-                            "maximum": 100,
-                            "default": 20,
-                            "type": "number"
-                        }
-                    },
-                    {
-                        "name": "offset",
-                        "required": false,
-                        "in": "query",
-                        "schema": {
-                            "minimum": 0,
-                            "default": 0,
-                            "type": "number"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/AdminNotificationListResponseDto"
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Filtro o paginación inválidos"
-                    },
-                    "401": {
-                        "description": "Sin token o token inválido"
-                    },
-                    "403": {
-                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
-                    }
-                },
-                "security": [
-                    {
-                        "bearer": []
-                    }
-                ],
-                "summary": "Bandeja de avisos",
-                "tags": [
-                    "Admin notifications"
-                ]
-            }
-        },
         "/api/v2/admin-notifications/unread-count": {
             "get": {
                 "operationId": "AdminNotificationsController_contarSinLeer",
@@ -58878,74 +58810,7 @@
                 ]
             }
         },
-        "/api/v3/admin-notifications/unread-count": {
-            "get": {
-                "operationId": "AdminNotificationsController_contarSinLeer",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/UnreadCountResponseDto"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Sin token o token inválido"
-                    },
-                    "403": {
-                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
-                    }
-                },
-                "security": [
-                    {
-                        "bearer": []
-                    }
-                ],
-                "summary": "Cuántos avisos no leí",
-                "tags": [
-                    "Admin notifications"
-                ]
-            }
-        },
         "/api/v2/admin-notifications/read-all": {
-            "patch": {
-                "description": "Sólo los avisos de la distribuidora en contexto y sólo para quien pide.",
-                "operationId": "AdminNotificationsController_marcarTodosLeidos",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ReadAllResponseDto"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Sin token o token inválido"
-                    },
-                    "403": {
-                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
-                    }
-                },
-                "security": [
-                    {
-                        "bearer": []
-                    }
-                ],
-                "summary": "Marcar todos como leídos",
-                "tags": [
-                    "Admin notifications"
-                ]
-            }
-        },
-        "/api/v3/admin-notifications/read-all": {
             "patch": {
                 "description": "Sólo los avisos de la distribuidora en contexto y sólo para quien pide.",
                 "operationId": "AdminNotificationsController_marcarTodosLeidos",
@@ -59028,10 +58893,184 @@
                 ]
             }
         },
+        "/api/v3/admin-notifications": {
+            "get": {
+                "description": "Los más nuevos primero. `readAt` es la lectura de quien consulta; `category` es el tema del aviso. Con `unread=true` sólo los que no leyó; con `unread=false`, sólo los leídos. `category` filtra por tema y se combina con `unread` y la paginación.",
+                "operationId": "AdminNotificationsV3Controller_listar",
+                "parameters": [
+                    {
+                        "name": "unread",
+                        "required": false,
+                        "in": "query",
+                        "description": "`true` sólo los no leídos por mí; `false` sólo los leídos",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 20,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 0,
+                            "default": 0,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "category",
+                        "required": false,
+                        "in": "query",
+                        "description": "Sólo los avisos de ese tema: `processes`, `leads`, `support`, `companies`, `integrations` u `operations`. Se combina con `unread` y la paginación",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "processes",
+                                "leads",
+                                "support",
+                                "companies",
+                                "integrations",
+                                "operations"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdminNotificationListV3ResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Filtro, tema o paginación inválidos"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Bandeja de avisos, con su tema",
+                "tags": [
+                    "Admin notifications"
+                ]
+            }
+        },
+        "/api/v3/admin-notifications/unread-count": {
+            "get": {
+                "description": "`byCategory` trae los seis temas, en 0 si no hay; `count` es la suma.",
+                "operationId": "AdminNotificationsV3Controller_contarSinLeer",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnreadCountV3ResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Cuántos avisos no leí, en total y por tema",
+                "tags": [
+                    "Admin notifications"
+                ]
+            }
+        },
+        "/api/v3/admin-notifications/read-all": {
+            "patch": {
+                "description": "Sólo los avisos del alcance de quien pide y sólo para quien pide. Con `category`, únicamente los de ese tema.",
+                "operationId": "AdminNotificationsV3Controller_marcarTodosLeidos",
+                "parameters": [
+                    {
+                        "name": "category",
+                        "required": false,
+                        "in": "query",
+                        "description": "Sólo los avisos de ese tema: `processes`, `leads`, `support`, `companies`, `integrations` u `operations`. Sin el parámetro se marcan todos",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "processes",
+                                "leads",
+                                "support",
+                                "companies",
+                                "integrations",
+                                "operations"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReadAllResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El tema no es del vocabulario"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: admin, super_admin. La distribuidora está suspendida por la plataforma (`COMPANY_SUSPENDED`). Super admin: sin sesión de soporte en lo de una empresa (`SUPPORT_SESSION_REQUIRED`), escribiendo en modo soporte (`SUPPORT_READ_ONLY`) o con una sesión pendiente, vencida o revocada en `X-Support-Session` (`SUPPORT_SESSION_ENDED`), o un archivo o exporte sin ese alcance en la sesión (`SUPPORT_SCOPE_REQUIRED`). En una empresa propia de la plataforma (`X-Distributor`) opera sin sesión, como un admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Marcar como leídos los avisos, todos o los de un tema",
+                "tags": [
+                    "Admin notifications"
+                ]
+            }
+        },
         "/api/v3/admin-notifications/{id}/read": {
             "patch": {
                 "description": "Idempotente: si ya estaba leído devuelve la lectura original.",
-                "operationId": "AdminNotificationsController_marcarLeido",
+                "operationId": "AdminNotificationsV3Controller_marcarLeido",
                 "parameters": [
                     {
                         "name": "id",
@@ -59048,7 +59087,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/AdminNotificationResponseDto"
+                                    "$ref": "#/components/schemas/AdminNotificationV3ResponseDto"
                                 }
                             }
                         }
@@ -59244,7 +59283,8 @@
                                 "user_session_expiry",
                                 "email_outbox_process",
                                 "onboarding_cleanup",
-                                "lead_reminder"
+                                "lead_reminder",
+                                "company_trial_watch"
                             ]
                         }
                     },
@@ -59408,7 +59448,8 @@
                                 "user_session_expiry",
                                 "email_outbox_process",
                                 "onboarding_cleanup",
-                                "lead_reminder"
+                                "lead_reminder",
+                                "company_trial_watch"
                             ]
                         }
                     },
@@ -59658,7 +59699,8 @@
                                 "user_session_expiry",
                                 "email_outbox_process",
                                 "onboarding_cleanup",
-                                "lead_reminder"
+                                "lead_reminder",
+                                "company_trial_watch"
                             ],
                             "type": "string"
                         }
@@ -59755,7 +59797,8 @@
                                 "user_session_expiry",
                                 "email_outbox_process",
                                 "onboarding_cleanup",
-                                "lead_reminder"
+                                "lead_reminder",
+                                "company_trial_watch"
                             ],
                             "type": "string"
                         }
@@ -59890,7 +59933,8 @@
                                 "user_session_expiry",
                                 "email_outbox_process",
                                 "onboarding_cleanup",
-                                "lead_reminder"
+                                "lead_reminder",
+                                "company_trial_watch"
                             ],
                             "type": "string"
                         }
@@ -60006,7 +60050,8 @@
                                 "user_session_expiry",
                                 "email_outbox_process",
                                 "onboarding_cleanup",
-                                "lead_reminder"
+                                "lead_reminder",
+                                "company_trial_watch"
                             ],
                             "type": "string"
                         }
@@ -60114,7 +60159,8 @@
                                 "user_session_expiry",
                                 "email_outbox_process",
                                 "onboarding_cleanup",
-                                "lead_reminder"
+                                "lead_reminder",
+                                "company_trial_watch"
                             ],
                             "type": "string"
                         }
@@ -60217,7 +60263,8 @@
                                 "user_session_expiry",
                                 "email_outbox_process",
                                 "onboarding_cleanup",
-                                "lead_reminder"
+                                "lead_reminder",
+                                "company_trial_watch"
                             ],
                             "type": "string"
                         }
@@ -89456,8 +89503,8 @@
         },
         "/api/v3/platform/companies/{id}": {
             "get": {
-                "description": "Datos de la empresa como cliente (sin teléfono, datos bancarios ni credenciales), métricas del período, uso del lector del mes con su tope, salud de sus procesos, sus administradores (nombre, correo, rol de personal, último ingreso: son cuentas del panel) y sus últimas 10 sesiones de soporte.",
-                "operationId": "PlatformConsoleController_detail",
+                "description": "Datos de la empresa como cliente (sin teléfono, datos bancarios ni credenciales), métricas del período, uso del lector del mes con su tope, salud de sus procesos, sus administradores y sus últimas 10 sesiones de soporte. De cada administrador, además de nombre, correo, rol de personal y último ingreso, si todavía no ingresó nunca (`pendingAccess`) y si es el último que puede entrar (`lastActive`).",
+                "operationId": "PlatformConsoleController_detailV3",
                 "parameters": [
                     {
                         "name": "id",
@@ -89494,7 +89541,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/CompanyDetailResponseDto"
+                                    "$ref": "#/components/schemas/CompanyDetailV3ResponseDto"
                                 }
                             }
                         }
@@ -90749,6 +90796,219 @@
                     }
                 ],
                 "summary": "Historial de estados de una empresa",
+                "tags": [
+                    "Platform"
+                ]
+            }
+        },
+        "/api/v3/platform/companies/{id}/admins": {
+            "post": {
+                "description": "Crea la cuenta sin contraseña y su perfil de administrador en la empresa, y encola un correo con el enlace para que cree la suya (el enlace no viaja en la respuesta ni queda en logs). Respeta el tope de administradores del plan. Sirve también con la empresa suspendida. Queda en la auditoría con el motivo y la empresa lo ve en su bandeja.",
+                "operationId": "CompanyAdminsController_crear",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Distributor UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCompanyAdminDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CompanyAdminCreatedDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El identificador de la empresa o de la cuenta no es un UUID; `fullName` de 2 a 120 caracteres sin < ni >; `email` que no es un correo; `phoneNumber` que no es E.164; `reason` que falta, no es texto o tiene menos de 5 o más de 500 caracteres (sin los espacios de las puntas); un campo que no corresponde"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`)"
+                    },
+                    "409": {
+                        "description": "El correo (`EMAIL_ALREADY_REGISTERED`) o el teléfono (`PHONE_ALREADY_REGISTERED`) ya tienen una cuenta; la empresa llegó al tope de administradores de su plan (`PLAN_LIMIT_REACHED`)"
+                    },
+                    "503": {
+                        "description": "El servicio de cuentas (Firebase) no respondió: no se creó nada (`FIREBASE_UNAVAILABLE`)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Dar de alta a un administrador de una empresa",
+                "tags": [
+                    "Platform"
+                ]
+            }
+        },
+        "/api/v3/platform/companies/{id}/admins/{userId}/access-link": {
+            "post": {
+                "description": "Encola otro correo con el enlace para crear la contraseña. Responde 202: el enlace no viaja en la respuesta. Una vez cada 5 minutos por cuenta (429 con `Retry-After` en segundos).",
+                "operationId": "CompanyAdminsController_reenviarAcceso",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Distributor UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "userId",
+                        "required": true,
+                        "in": "path",
+                        "description": "User UUID del administrador",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CompanyAdminReasonDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CompanyAdminAccessLinkDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El identificador de la empresa o de la cuenta no es un UUID; `reason` que falta, no es texto o tiene menos de 5 o más de 500 caracteres (sin los espacios de las puntas); un campo que no corresponde"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`); La cuenta no es un administrador de esa empresa: un super administrador, un cliente, un chofer o el administrador de otra empresa también dan 404 (`COMPANY_ADMIN_NOT_FOUND`)"
+                    },
+                    "409": {
+                        "description": "La cuenta está bloqueada (`COMPANY_ADMIN_BLOCKED`)"
+                    },
+                    "429": {
+                        "description": "Se pidió otro acceso para esa cuenta hace menos de 5 minutos (`COMPANY_ADMIN_ACCESS_LINK_COOLDOWN`); el encabezado `Retry-After` dice cuántos segundos faltan"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Volver a enviar el acceso a un administrador",
+                "tags": [
+                    "Platform"
+                ]
+            }
+        },
+        "/api/v3/platform/companies/{id}/admins/{userId}/block": {
+            "patch": {
+                "description": "Con las mismas reglas y efectos que el bloqueo desde la empresa: cierra sus sesiones, revoca sus tokens y corta sus conexiones en tiempo real; no deja a la empresa sin un administrador activo. Pedir el estado que ya tiene responde 200 con `changed: false`, sin efecto, sin auditoría de datos y sin aviso a la empresa.",
+                "operationId": "CompanyAdminsController_bloquear",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "description": "Distributor UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "userId",
+                        "required": true,
+                        "in": "path",
+                        "description": "User UUID del administrador",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BlockCompanyAdminDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CompanyAdminBlockDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "El identificador de la empresa o de la cuenta no es un UUID; `blocked` que no es verdadero o falso; `reason` que falta, no es texto o tiene menos de 5 o más de 500 caracteres (sin los espacios de las puntas); un campo que no corresponde"
+                    },
+                    "401": {
+                        "description": "Sin token o token inválido"
+                    },
+                    "403": {
+                        "description": "Requiere rol: super_admin"
+                    },
+                    "404": {
+                        "description": "La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`); La cuenta no es un administrador de esa empresa: un super administrador, un cliente, un chofer o el administrador de otra empresa también dan 404 (`COMPANY_ADMIN_NOT_FOUND`)"
+                    },
+                    "409": {
+                        "description": "Es el último administrador activo de la empresa o el último que puede gestionar roles y permisos"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Bloquear o desbloquear a un administrador",
                 "tags": [
                     "Platform"
                 ]
@@ -121175,6 +121435,148 @@
                     "updated"
                 ]
             },
+            "AdminNotificationV3ResponseDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "example": "9d8e7f60-1b2c-4d3e-8f4a-5b6c7d8e9f01"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "example": "claim_created",
+                        "description": "Tipo de aviso"
+                    },
+                    "title": {
+                        "type": "string",
+                        "example": "Nuevo reclamo"
+                    },
+                    "body": {
+                        "type": "string",
+                        "example": "Pedido #ABC123: Garrafa con pérdida de gas"
+                    },
+                    "link": {
+                        "nullable": true,
+                        "description": "A dónde lleva el aviso; `null` si no apunta a nada",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AdminNotificationLinkDto"
+                            }
+                        ]
+                    },
+                    "createdAt": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "readAt": {
+                        "format": "date-time",
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Cuándo lo leyó quien consulta; `null` si todavía no"
+                    },
+                    "category": {
+                        "type": "string",
+                        "enum": [
+                            "processes",
+                            "leads",
+                            "support",
+                            "companies",
+                            "integrations",
+                            "operations"
+                        ],
+                        "example": "processes",
+                        "description": "Tema del aviso: `processes`, `leads`, `support`, `companies`, `integrations` u `operations` (lo de negocio de una empresa y todo tipo desconocido)"
+                    }
+                },
+                "required": [
+                    "id",
+                    "kind",
+                    "title",
+                    "body",
+                    "link",
+                    "createdAt",
+                    "readAt",
+                    "category"
+                ]
+            },
+            "AdminNotificationListV3ResponseDto": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AdminNotificationV3ResponseDto"
+                        }
+                    },
+                    "total": {
+                        "type": "number",
+                        "example": 42,
+                        "description": "Total con el filtro aplicado"
+                    }
+                },
+                "required": [
+                    "items",
+                    "total"
+                ]
+            },
+            "UnreadByCategoryDto": {
+                "type": "object",
+                "properties": {
+                    "processes": {
+                        "type": "number",
+                        "example": 2
+                    },
+                    "leads": {
+                        "type": "number",
+                        "example": 0
+                    },
+                    "support": {
+                        "type": "number",
+                        "example": 1
+                    },
+                    "companies": {
+                        "type": "number",
+                        "example": 0
+                    },
+                    "integrations": {
+                        "type": "number",
+                        "example": 0
+                    },
+                    "operations": {
+                        "type": "number",
+                        "example": 4
+                    }
+                },
+                "required": [
+                    "processes",
+                    "leads",
+                    "support",
+                    "companies",
+                    "integrations",
+                    "operations"
+                ]
+            },
+            "UnreadCountV3ResponseDto": {
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "number",
+                        "example": 3
+                    },
+                    "byCategory": {
+                        "description": "Cuántos avisos sin leer hay en cada tema; `count` es la suma",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/UnreadByCategoryDto"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "count",
+                    "byCategory"
+                ]
+            },
             "ProcessRunResponseDto": {
                 "type": "object",
                 "properties": {
@@ -121233,7 +121635,8 @@
                             "user_session_expiry",
                             "email_outbox_process",
                             "onboarding_cleanup",
-                            "lead_reminder"
+                            "lead_reminder",
+                            "company_trial_watch"
                         ]
                     },
                     "title": {
@@ -121363,7 +121766,8 @@
                             "user_session_expiry",
                             "email_outbox_process",
                             "onboarding_cleanup",
-                            "lead_reminder"
+                            "lead_reminder",
+                            "company_trial_watch"
                         ]
                     },
                     "title": {
@@ -121569,7 +121973,8 @@
                             "user_session_expiry",
                             "email_outbox_process",
                             "onboarding_cleanup",
-                            "lead_reminder"
+                            "lead_reminder",
+                            "company_trial_watch"
                         ]
                     },
                     "title": {
@@ -121795,7 +122200,8 @@
                             "user_session_expiry",
                             "email_outbox_process",
                             "onboarding_cleanup",
-                            "lead_reminder"
+                            "lead_reminder",
+                            "company_trial_watch"
                         ]
                     },
                     "title": {
@@ -122002,7 +122408,8 @@
                             "user_session_expiry",
                             "email_outbox_process",
                             "onboarding_cleanup",
-                            "lead_reminder"
+                            "lead_reminder",
+                            "company_trial_watch"
                         ]
                     },
                     "distributorId": {
@@ -122217,7 +122624,8 @@
                             "user_session_expiry",
                             "email_outbox_process",
                             "onboarding_cleanup",
-                            "lead_reminder"
+                            "lead_reminder",
+                            "company_trial_watch"
                         ]
                     },
                     "title": {
@@ -137023,7 +137431,8 @@
                             "user_session_expiry",
                             "email_outbox_process",
                             "onboarding_cleanup",
-                            "lead_reminder"
+                            "lead_reminder",
+                            "company_trial_watch"
                         ]
                     },
                     "title": {
@@ -137245,6 +137654,115 @@
                     "supportSessions"
                 ]
             },
+            "CompanyAdminV3Dto": {
+                "type": "object",
+                "properties": {
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Lucía Pérez"
+                    },
+                    "email": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "lucia@gasdelnorte.com.ar"
+                    },
+                    "staffRole": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Administrador",
+                        "description": "Rol de personal (F37); `null` si no tiene uno asignado"
+                    },
+                    "blocked": {
+                        "type": "boolean",
+                        "description": "Si la cuenta está bloqueada"
+                    },
+                    "lastLoginAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "pendingAccess": {
+                        "type": "boolean",
+                        "description": "Nunca ingresó: todavía tiene que crear su contraseña con el enlace del correo"
+                    },
+                    "lastActive": {
+                        "type": "boolean",
+                        "description": "Es el único administrador de la empresa que puede entrar: no se lo puede bloquear"
+                    }
+                },
+                "required": [
+                    "userId",
+                    "name",
+                    "email",
+                    "staffRole",
+                    "blocked",
+                    "lastLoginAt",
+                    "pendingAccess",
+                    "lastActive"
+                ]
+            },
+            "CompanyDetailV3ResponseDto": {
+                "type": "object",
+                "properties": {
+                    "range": {
+                        "$ref": "#/components/schemas/PlatformRangeDto"
+                    },
+                    "company": {
+                        "$ref": "#/components/schemas/CompanyProfileDto"
+                    },
+                    "metrics": {
+                        "$ref": "#/components/schemas/CompanyMetricsDto"
+                    },
+                    "lastActivityAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "documentReading": {
+                        "description": "Del mes en curso",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CompanyDocumentReadingDto"
+                            }
+                        ]
+                    },
+                    "processes": {
+                        "description": "Sólo los procesos de la empresa (sin los globales)",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CompanyProcessDto"
+                        }
+                    },
+                    "supportSessions": {
+                        "description": "Las últimas 10",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CompanySupportSessionDto"
+                        }
+                    },
+                    "admins": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CompanyAdminV3Dto"
+                        }
+                    }
+                },
+                "required": [
+                    "range",
+                    "company",
+                    "metrics",
+                    "lastActivityAt",
+                    "documentReading",
+                    "processes",
+                    "supportSessions",
+                    "admins"
+                ]
+            },
             "PlatformScheduledTasksDto": {
                 "type": "object",
                 "properties": {
@@ -137324,7 +137842,8 @@
                             "user_session_expiry",
                             "email_outbox_process",
                             "onboarding_cleanup",
-                            "lead_reminder"
+                            "lead_reminder",
+                            "company_trial_watch"
                         ]
                     },
                     "title": {
@@ -138065,6 +138584,140 @@
                     "offset"
                 ]
             },
+            "CreateCompanyAdminDto": {
+                "type": "object",
+                "properties": {
+                    "fullName": {
+                        "type": "string",
+                        "example": "Ana Pérez",
+                        "minLength": 2,
+                        "maxLength": 120
+                    },
+                    "email": {
+                        "type": "string",
+                        "example": "ana@gasdelsur.com",
+                        "description": "Correo de su cuenta: ahí recibe el enlace para crear la contraseña. No puede tener ya una cuenta"
+                    },
+                    "phoneNumber": {
+                        "type": "string",
+                        "example": "+5493764000000",
+                        "description": "Formato E.164. No puede tener ya una cuenta"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 500,
+                        "description": "Por qué (queda en la auditoría y en el aviso a la empresa); sin contar espacios de las puntas",
+                        "example": "La empresa pidió sumar a su contadora"
+                    }
+                },
+                "required": [
+                    "fullName",
+                    "email",
+                    "reason"
+                ]
+            },
+            "CompanyAdminCreatedDto": {
+                "type": "object",
+                "properties": {
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Ana Pérez"
+                    },
+                    "email": {
+                        "type": "string",
+                        "example": "ana@gasdelsur.com"
+                    },
+                    "pendingAccess": {
+                        "type": "boolean",
+                        "description": "Siempre `true` al crearla: todavía no ingresó. El enlace para crear la contraseña va por correo, nunca en la respuesta"
+                    }
+                },
+                "required": [
+                    "userId",
+                    "name",
+                    "email",
+                    "pendingAccess"
+                ]
+            },
+            "CompanyAdminReasonDto": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 500,
+                        "description": "Por qué (queda en la auditoría y en el aviso a la empresa); sin contar espacios de las puntas",
+                        "example": "La empresa pidió sumar a su contadora"
+                    }
+                },
+                "required": [
+                    "reason"
+                ]
+            },
+            "CompanyAdminAccessLinkDto": {
+                "type": "object",
+                "properties": {
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "queued": {
+                        "type": "boolean",
+                        "description": "El correo quedó en la cola de envío (no se garantiza la entrega)"
+                    }
+                },
+                "required": [
+                    "userId",
+                    "queued"
+                ]
+            },
+            "BlockCompanyAdminDto": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 500,
+                        "description": "Por qué (queda en la auditoría y en el aviso a la empresa); sin contar espacios de las puntas",
+                        "example": "La empresa pidió sumar a su contadora"
+                    },
+                    "blocked": {
+                        "type": "boolean",
+                        "description": "`true` bloquea la cuenta; `false` la desbloquea"
+                    }
+                },
+                "required": [
+                    "reason",
+                    "blocked"
+                ]
+            },
+            "CompanyAdminBlockDto": {
+                "type": "object",
+                "properties": {
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "blocked": {
+                        "type": "boolean",
+                        "description": "Cómo quedó la cuenta"
+                    },
+                    "changed": {
+                        "type": "boolean",
+                        "description": "`false` si la cuenta ya estaba en ese estado: no se cambió nada ni se avisó a la empresa"
+                    }
+                },
+                "required": [
+                    "userId",
+                    "blocked",
+                    "changed"
+                ]
+            },
             "ProcessSloDto": {
                 "type": "object",
                 "properties": {
@@ -138175,7 +138828,8 @@
                             "user_session_expiry",
                             "email_outbox_process",
                             "onboarding_cleanup",
-                            "lead_reminder"
+                            "lead_reminder",
+                            "company_trial_watch"
                         ]
                     },
                     "title": {
@@ -138378,7 +139032,8 @@
                             "user_session_expiry",
                             "email_outbox_process",
                             "onboarding_cleanup",
-                            "lead_reminder"
+                            "lead_reminder",
+                            "company_trial_watch"
                         ]
                     },
                     "health": {

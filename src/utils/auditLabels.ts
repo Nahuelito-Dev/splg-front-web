@@ -42,6 +42,7 @@ export const AUDIT_ENTITY = {
   UserAddress: 'Dirección',
   VehicleAssignment: 'Asignación de vehículo',
   AdminNotification: 'Notificación del panel',
+  CompanyAdmin: 'Administrador de una empresa',
   AdminNotificationRead: 'Lectura de notificación',
   CashBox: 'Caja',
   CashCategory: 'Categoría de caja',

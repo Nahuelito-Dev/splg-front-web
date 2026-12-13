@@ -2,12 +2,15 @@ import { env } from '../../config/env';
 import { http } from './httpClient';
 import type {
   ActivityList,
+  BlockCompanyAdminBody,
   ChangeCompanyStatusBody,
-  CompanyDetail,
+  CompanyAdminCreated,
+  CompanyDetailV3,
   CompanyList,
   CompanyListItem,
   CompanyStatusChange,
   CompanyStatusHistory,
+  CreateCompanyAdminBody,
   DocumentReadingUsage,
   PlatformCompany,
   PlatformOverview,
@@ -59,8 +62,8 @@ export const listPlatformCompanies = async ({
 };
 
 /** GET /v3/platform/companies/:id: la ficha (empresa, métricas del período, lector, procesos, admins y soporte). */
-export const getPlatformCompany = async (id: string, params: PlatformRangeParams = {}): Promise<CompanyDetail> => {
-  const { data } = await http.get<CompanyDetail>(`/platform/companies/${id}`, {
+export const getPlatformCompany = async (id: string, params: PlatformRangeParams = {}): Promise<CompanyDetailV3> => {
+  const { data } = await http.get<CompanyDetailV3>(`/platform/companies/${id}`, {
     baseURL: env.apiUrlV3,
     params: range(params),
   });
@@ -161,4 +164,36 @@ export const getCompanyStatusHistory = async (
     params: { limit, offset },
   });
   return data;
+};
+
+/**
+ * POST /v3/platform/companies/:id/admins: da de alta a un administrador sin contraseña; le llega un correo con el enlace
+ * para crearla. 409 si el correo o el teléfono ya tienen cuenta, o `PLAN_LIMIT_REACHED`.
+ */
+export const createCompanyAdmin = async (
+  companyId: string,
+  body: CreateCompanyAdminBody,
+): Promise<CompanyAdminCreated> => {
+  const { data } = await http.post<CompanyAdminCreated>(`/platform/companies/${companyId}/admins`, body, {
+    baseURL: env.apiUrlV3,
+  });
+  return data;
+};
+
+/** POST /v3/platform/companies/:id/admins/:userId/access-link: otro correo con el enlace de acceso (uno cada 5 minutos). */
+export const sendCompanyAdminAccessLink = async (companyId: string, userId: string, reason: string): Promise<void> => {
+  await http.post(
+    `/platform/companies/${companyId}/admins/${userId}/access-link`,
+    { reason },
+    { baseURL: env.apiUrlV3 },
+  );
+};
+
+/** PATCH /v3/platform/companies/:id/admins/:userId/block: bloquea o desbloquea; 409 si es el último que puede entrar. */
+export const blockCompanyAdmin = async (
+  companyId: string,
+  userId: string,
+  body: BlockCompanyAdminBody,
+): Promise<void> => {
+  await http.patch(`/platform/companies/${companyId}/admins/${userId}/block`, body, { baseURL: env.apiUrlV3 });
 };

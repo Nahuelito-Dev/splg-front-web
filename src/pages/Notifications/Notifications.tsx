@@ -7,6 +7,7 @@ import {
   ErrorState,
   PageContainer,
   PageHeader,
+  Select,
   Skeleton,
   Tabs,
   cx,
@@ -15,8 +16,8 @@ import {
 } from '../../common/components/ui';
 import { ApproveInstallmentButton } from '../../common/components/ApproveInstallmentButton';
 import { TONE_CLASSES } from '../../common/components/ui/toneClasses';
-import { useClampPage, useUrlPagedParams } from '../../hooks';
-import type { AdminNotification } from '../../services/api/types';
+import { useClampPage, usePermissions, useUrlPagedParams } from '../../hooks';
+import type { AdminNotificationV3 } from '../../services/api/types';
 import {
   useAdminNotifications,
   useAdminUnreadCount,
@@ -24,7 +25,13 @@ import {
   useMarkAllAdminNotificationsRead,
 } from '../../services/queries/adminNotifications';
 import { useInstallmentTarget } from '../../services/queries/insurance';
-import { approvalInstallmentId, notificationTarget, notificationVisuals } from '../../utils/adminNotifications';
+import {
+  approvalInstallmentId,
+  CATEGORY_LABEL,
+  isNotificationCategory,
+  notificationTarget,
+  notificationVisuals,
+} from '../../utils/adminNotifications';
 import { notify } from '../../utils/notifications';
 import { formatDateTime } from '../../utils/format';
 
@@ -33,13 +40,22 @@ const PAGE_SIZE = 25;
 
 type TabId = 'all' | 'unread';
 
-/** La bandeja completa de avisos del admin: todos o sólo los sin leer, paginada contra la API. */
+/**
+ * La bandeja completa de avisos: todos o sólo los sin leer, paginada contra la API. La de la plataforma además se filtra
+ * por tema (procesos, empresas, leads…); la de una empresa es casi toda de su operación y no lo necesita.
+ */
 export const Notifications = () => {
   const navigate = useNavigate();
-  const [{ tab: tabParam }, setFilters, pagination, setPagination] = useUrlPagedParams({ tab: 'all' }, PAGE_SIZE);
+  const { needsDistributor: isPlatform } = usePermissions();
+  const [{ tab: tabParam, category: categoryParam }, setFilters, pagination, setPagination] = useUrlPagedParams(
+    { tab: 'all', category: '' },
+    PAGE_SIZE,
+  );
+  const category = isPlatform && isNotificationCategory(categoryParam) ? categoryParam : undefined;
   const tab: TabId = tabParam === 'unread' ? 'unread' : 'all';
   const { data, isPending, error, refetch } = useAdminNotifications({
     unread: tab === 'unread',
+    category,
     limit: pagination.pageSize,
     offset: pagination.page * pagination.pageSize,
   });
@@ -52,14 +68,22 @@ export const Notifications = () => {
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const lastPage = Math.max(0, Math.ceil(total / pagination.pageSize) - 1);
-  const unreadTotal = unread?.count ?? 0;
+  const unreadTotal = (category ? unread?.byCategory[category] : unread?.count) ?? 0;
 
   const tabs: TabItem[] = [
     { id: 'all', label: 'Todas' },
     { id: 'unread', label: 'Sin leer', count: unread ? unreadTotal : null, tone: 'primary' },
   ];
 
-  const open = (notification: AdminNotification) => {
+  const categoryOptions = [
+    { value: '', label: 'Todos los temas' },
+    ...Object.entries(CATEGORY_LABEL).map(([value, label]) => {
+      const pending = isNotificationCategory(value) ? (unread?.byCategory[value] ?? 0) : 0;
+      return { value, label: pending > 0 ? `${label} (${pending} sin leer)` : label };
+    }),
+  ];
+
+  const open = (notification: AdminNotificationV3) => {
     if (notification.readAt === null) markRead.mutate(notification.id);
     const installmentId = approvalInstallmentId(notification);
     if (installmentId) {
@@ -74,16 +98,20 @@ export const Notifications = () => {
     <PageContainer>
       <PageHeader
         title="Notificaciones"
-        description="Los avisos que el sistema guarda para vos: reclamos, incidencias, reintegros y más."
+        description={
+          isPlatform
+            ? 'Lo que la plataforma tiene que saber: procesos, empresas, leads y soporte.'
+            : 'Los avisos que el sistema guarda para vos: reclamos, incidencias, reintegros y más.'
+        }
         actions={
           <Button
             variant="secondary"
             icon={<CheckCheck />}
             loading={markAllRead.isPending}
             disabled={unreadTotal === 0}
-            onClick={() => markAllRead.mutate()}
+            onClick={() => markAllRead.mutate(category)}
           >
-            Marcar todas como leídas
+            {category ? `Marcar leídas: ${CATEGORY_LABEL[category]}` : 'Marcar todas como leídas'}
           </Button>
         }
       />
@@ -96,6 +124,18 @@ export const Notifications = () => {
           onChange={(id) => setFilters({ tab: id })}
           items={tabs}
         />
+        {isPlatform && (
+          <div className="border-b border-outline px-5 py-3">
+            <div className="sm:max-w-xs">
+              <Select
+                label="Tema"
+                value={category ?? ''}
+                onChange={(event) => setFilters({ category: event.target.value })}
+                options={categoryOptions}
+              />
+            </div>
+          </div>
+        )}
         <div {...tabPanelProps(TABS_ID, tab)}>
           {error ? (
             <ErrorState error={error} onRetry={() => void refetch()} />
@@ -114,7 +154,13 @@ export const Notifications = () => {
           ) : items.length === 0 ? (
             <EmptyState
               icon={BellRing}
-              title={tab === 'unread' ? 'Estás al día' : 'Todavía no hay notificaciones'}
+              title={
+                tab === 'unread'
+                  ? 'Estás al día'
+                  : category
+                    ? 'Sin notificaciones de este tema'
+                    : 'Todavía no hay notificaciones'
+              }
               description={
                 tab === 'unread'
                   ? 'No tenés notificaciones sin leer.'

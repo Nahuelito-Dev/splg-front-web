@@ -1,5 +1,5 @@
 import type {
-  CompanyDetail,
+  CompanyDetailV3,
   CompanyListItem,
   CompanyMetrics,
   PlatformOverview,
@@ -44,7 +44,7 @@ export const overview = (over: Partial<PlatformOverview> = {}): PlatformOverview
   ...over,
 });
 
-export const companyDetail = (over: Partial<CompanyDetail['company']> = {}): CompanyDetail => ({
+export const companyDetail = (over: Partial<CompanyDetailV3['company']> = {}): CompanyDetailV3 => ({
   range: { from: '2026-11-01', to: '2026-11-14' },
   company: {
     id: 'c-gas',
@@ -81,6 +81,8 @@ export const companyDetail = (over: Partial<CompanyDetail['company']> = {}): Com
       staffRole: 'Dueño',
       blocked: false,
       lastLoginAt: null,
+      pendingAccess: true,
+      lastActive: true,
     },
   ],
   supportSessions: [
