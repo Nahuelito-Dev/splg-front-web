@@ -19,6 +19,15 @@ describe('notificationTarget', () => {
     expect(notificationVisuals('chat_mention').tone).toBe('info');
   });
 
+  it('un aviso de integración abre la ficha de ese servicio; caída en peligro y recuperada en éxito', () => {
+    expect(notificationTarget({ entity: 'integration', id: 'osrm' })).toBe('/platform/monitoring/integrations/osrm');
+    expect(notificationTarget({ entity: 'integration', id: 'firebase auth' })).toBe(
+      '/platform/monitoring/integrations/firebase%20auth',
+    );
+    expect(notificationVisuals('integration_down').tone).toBe('danger');
+    expect(notificationVisuals('integration_recovered').tone).toBe('success');
+  });
+
   it('los avisos de la plataforma abren el lead, el ticket y la empresa', () => {
     expect(notificationTarget({ entity: 'lead', id: 'l-1' })).toBe('/platform/leads?lead=l-1');
     expect(notificationTarget({ entity: 'support-ticket', id: 't-1' })).toBe('/platform/tickets/t-1');

@@ -14,6 +14,7 @@ import {
   FileWarning,
   MessageSquareWarning,
   PackageSearch,
+  PlugZap,
   PowerOff,
   Receipt,
   Scale,
@@ -71,6 +72,8 @@ const KIND_VISUALS: Record<string, { icon: LucideIcon; tone: Tone }> = {
   vehicle_grounded_expired: { icon: ShieldX, tone: 'danger' },
   process_run_alert: { icon: Activity, tone: 'danger' },
   server_gap: { icon: PowerOff, tone: 'warn' },
+  integration_down: { icon: Unplug, tone: 'danger' },
+  integration_recovered: { icon: PlugZap, tone: 'success' },
   company_trial_ending: { icon: Hourglass, tone: 'warn' },
   company_trial_ended: { icon: Hourglass, tone: 'danger' },
   company_without_admin: { icon: UserRoundX, tone: 'danger' },
@@ -142,6 +145,8 @@ export const notificationTarget = (link: AdminNotification['link'] | undefined):
       return `/cars/details/${id}`;
     case 'process-run':
       return '/platform/monitoring';
+    case 'integration':
+      return `/platform/monitoring/integrations/${id}`;
     case 'company':
       return `/distributors/${id}`;
     case 'company-admins':

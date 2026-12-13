@@ -23765,6 +23765,106 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v3/platform/system/integrations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Estado de los servicios externos
+     * @description Una fila por servicio (Mercado Pago, Firebase, notificaciones push, S3, OSRM, Resend, lector de documentos, Redis y Postgres) con su `state` (`ok`, `degraded`, `down`, `unknown` o `not_configured`), última llamada buena, última falla, llamadas, tasa de error, p95 y fallbacks de los últimos 15 minutos y cuántas empresas tuvieron errores. Una credencial de Mercado Pago rechazada a UNA empresa no cambia el estado global.
+     */
+    get: operations['PlatformIntegrationsController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/system/integrations/{integration}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Serie de un servicio externo
+     * @description Llamadas, errores, plazos vencidos, fallbacks y credenciales rechazadas por operación, con demora media y p95 aproximado. Por hora, o por día si el rango pasa de 7 días (24 horas por omisión, hasta 31 días). Con `distributorId` sólo lo de esa empresa. En Mercado Pago y el lector de documentos trae también el desglose por empresa.
+     */
+    get: operations['PlatformIntegrationsController_detail'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/system/integrations/{integration}/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Bitácora de un servicio externo
+     * @description Fallas, credenciales rechazadas, fallbacks, sondeos y, en Mercado Pago, los webhooks recibidos (con firma inválida, duplicados, ignorados y los que no se pudieron vincular a ninguna empresa). De lo más nuevo a lo más viejo. Cada texto sale saneado y recortado.
+     */
+    get: operations['PlatformIntegrationsController_events'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/system/integrations/{integration}/probe': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sondear un servicio externo ahora
+     * @description Sólo S3 (`HeadBucket`), OSRM (una tabla de dos puntos), Resend (listar dominios), Redis y Postgres. Responde con el resultado del sondeo y el estado resultante; el sondeo cuenta para la racha que dispara los avisos. Si falta la configuración no se llama a nadie (`configured: false`). Un sondeo por minuto y por servicio.
+     */
+    post: operations['PlatformIntegrationsController_probe'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v3/platform/companies/{id}/integrations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Servicios externos de una empresa
+     * @description Si tiene cuenta propia de Mercado Pago, si Mercado Pago le rechazó la credencial en la última hora (`credentialStatus: rejected`, sin afectar al resto), cuándo se verificó, su último webhook, sus últimas fallas y cuánto usó cada servicio en 24 horas. Nunca devuelve tokens ni claves.
+     */
+    get: operations['PlatformCompanyIntegrationsController_company'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v2/company/assistant/faqs': {
     parameters: {
       query?: never;
@@ -35641,7 +35741,9 @@ export interface components {
         | 'email_outbox_process'
         | 'onboarding_cleanup'
         | 'lead_reminder'
-        | 'company_trial_watch';
+        | 'company_trial_watch'
+        | 'integration_probe'
+        | 'integration_purge';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -35726,7 +35828,9 @@ export interface components {
         | 'email_outbox_process'
         | 'onboarding_cleanup'
         | 'lead_reminder'
-        | 'company_trial_watch';
+        | 'company_trial_watch'
+        | 'integration_probe'
+        | 'integration_purge';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -35840,7 +35944,9 @@ export interface components {
         | 'email_outbox_process'
         | 'onboarding_cleanup'
         | 'lead_reminder'
-        | 'company_trial_watch';
+        | 'company_trial_watch'
+        | 'integration_probe'
+        | 'integration_purge';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -35980,7 +36086,9 @@ export interface components {
         | 'email_outbox_process'
         | 'onboarding_cleanup'
         | 'lead_reminder'
-        | 'company_trial_watch';
+        | 'company_trial_watch'
+        | 'integration_probe'
+        | 'integration_purge';
       /** @example Recompra: invitaciones anticipadas */
       title: string;
       /**
@@ -36109,7 +36217,9 @@ export interface components {
         | 'email_outbox_process'
         | 'onboarding_cleanup'
         | 'lead_reminder'
-        | 'company_trial_watch';
+        | 'company_trial_watch'
+        | 'integration_probe'
+        | 'integration_purge';
       /**
        * Format: uuid
        * @description `null`: la pausa es del proceso entero
@@ -36242,7 +36352,9 @@ export interface components {
         | 'email_outbox_process'
         | 'onboarding_cleanup'
         | 'lead_reminder'
-        | 'company_trial_watch';
+        | 'company_trial_watch'
+        | 'integration_probe'
+        | 'integration_purge';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -41824,7 +41936,9 @@ export interface components {
         | 'email_outbox_process'
         | 'onboarding_cleanup'
         | 'lead_reminder'
-        | 'company_trial_watch';
+        | 'company_trial_watch'
+        | 'integration_probe'
+        | 'integration_purge';
       /** @example Recupero de envases */
       title: string;
       /** @enum {string} */
@@ -42004,7 +42118,9 @@ export interface components {
         | 'email_outbox_process'
         | 'onboarding_cleanup'
         | 'lead_reminder'
-        | 'company_trial_watch';
+        | 'company_trial_watch'
+        | 'integration_probe'
+        | 'integration_purge';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -42478,7 +42594,9 @@ export interface components {
         | 'email_outbox_process'
         | 'onboarding_cleanup'
         | 'lead_reminder'
-        | 'company_trial_watch';
+        | 'company_trial_watch'
+        | 'integration_probe'
+        | 'integration_purge';
       /** @example Recupero de envases */
       title: string;
       /** @example M5 */
@@ -42617,7 +42735,9 @@ export interface components {
         | 'email_outbox_process'
         | 'onboarding_cleanup'
         | 'lead_reminder'
-        | 'company_trial_watch';
+        | 'company_trial_watch'
+        | 'integration_probe'
+        | 'integration_purge';
       /** @enum {string} */
       health: 'ok' | 'partial' | 'failed' | 'paused' | 'circuit_open' | 'never';
     };
@@ -43458,6 +43578,203 @@ export interface components {
       traceId: string;
       /** @description Línea de tiempo, lo más viejo primero */
       items: components['schemas']['TraceItemDto'][];
+    };
+    IntegrationSummaryDto: {
+      /**
+       * @example osrm
+       * @enum {string}
+       */
+      integration:
+        'mercadopago' | 'firebase_auth' | 'fcm' | 's3' | 'osrm' | 'resend' | 'document_reader' | 'redis' | 'postgres';
+      /** @example Cálculo de rutas (OSRM) */
+      label: string;
+      /**
+       * @description `not_configured` si falta la configuración; `unknown` sin llamadas ni sondeo; `down` si el último sondeo falló o la tasa de error llega al 50 % con al menos 5 llamadas; `degraded` con 10 % de error, un p95 sobre el umbral o algún fallback; si no, `ok`. Se mide sobre los últimos 15 minutos. La credencial rechazada de UNA empresa no cambia el estado global.
+       * @enum {string}
+       */
+      state: 'ok' | 'degraded' | 'down' | 'unknown' | 'not_configured';
+      /** @description Si tiene sondeo propio (`POST …/{integration}/probe`) */
+      probeable: boolean;
+      /** Format: date-time */
+      lastOkAt: string | null;
+      /** Format: date-time */
+      lastErrorAt: string | null;
+      /** @description Qué falló por última vez, saneado (sin claves ni datos personales) */
+      lastError: string | null;
+      /**
+       * @description Llamadas de los últimos 15 minutos
+       * @example 120
+       */
+      calls15m: number;
+      /**
+       * @description Fallas / llamadas de los últimos 15 minutos (de 0 a 1)
+       * @example 0.02
+       */
+      errorRate15m: number;
+      /**
+       * @description p95 aproximado con el histograma de demora, en ms; `null` sin llamadas
+       * @example 420
+       */
+      p95Ms15m: number | null;
+      /**
+       * @description Veces que el adaptador cayó a su plan B (OSRM → línea recta)
+       * @example 0
+       */
+      fallbacks15m: number;
+      /**
+       * @description Empresas con errores en la ventana
+       * @example 0
+       */
+      companiesWithErrors: number;
+    };
+    IntegrationsResponseDto: {
+      items: components['schemas']['IntegrationSummaryDto'][];
+    };
+    IntegrationSeriesPointDto: {
+      /**
+       * Format: date-time
+       * @description Inicio de la hora o del día (UTC)
+       */
+      bucket: string;
+      /** @example table */
+      operation: string;
+      calls: number;
+      errors: number;
+      timeouts: number;
+      fallbacks: number;
+      /** @description Credenciales rechazadas */
+      rejected: number;
+      avgMs: number | null;
+      p95Ms: number | null;
+    };
+    IntegrationCompanyDto: {
+      /** Format: uuid */
+      distributorId: string;
+      name: string | null;
+      calls: number;
+      errors: number;
+      timeouts: number;
+      fallbacks: number;
+      /** @description Credenciales rechazadas de esa empresa */
+      rejected: number;
+      p95Ms: number | null;
+    };
+    IntegrationDetailDto: {
+      /** @enum {string} */
+      integration:
+        'mercadopago' | 'firebase_auth' | 'fcm' | 's3' | 'osrm' | 'resend' | 'document_reader' | 'redis' | 'postgres';
+      label: string;
+      /** Format: date-time */
+      from: string;
+      /** Format: date-time */
+      to: string;
+      /**
+       * @description Por hora; por día si el rango pasa de 7 días
+       * @enum {string}
+       */
+      granularity: 'hour' | 'day';
+      series: components['schemas']['IntegrationSeriesPointDto'][];
+      /** @description Por empresa. Sólo en Mercado Pago y en el lector de documentos; vacío en las demás */
+      byCompany: components['schemas']['IntegrationCompanyDto'][];
+    };
+    IntegrationEventDto: {
+      /** Format: uuid */
+      eventId: string;
+      /** @enum {string} */
+      integration:
+        'mercadopago' | 'firebase_auth' | 'fcm' | 's3' | 'osrm' | 'resend' | 'document_reader' | 'redis' | 'postgres';
+      /** @example payment_get */
+      operation: string;
+      /** @enum {string} */
+      kind:
+        | 'webhook_received'
+        | 'call_failed'
+        | 'fallback'
+        | 'credential_rejected'
+        | 'probe_failed'
+        | 'probe_recovered'
+        | 'reprocessed';
+      /** @enum {string} */
+      outcome: 'ok' | 'invalid_signature' | 'duplicate' | 'ignored' | 'error' | 'timeout';
+      /** Format: uuid */
+      distributorId: string | null;
+      distributorName: string | null;
+      /** @description `false`: no se pudo vincular a ninguna empresa */
+      linked: boolean;
+      httpStatus: number | null;
+      durationMs: number | null;
+      /** @example payment */
+      refType: string | null;
+      refId: string | null;
+      /** @description Saneado, hasta 300 caracteres */
+      error: string | null;
+      /** @description Lo que contestó el proveedor, saneado, hasta 1000 caracteres; sólo en las fallas */
+      responseExcerpt: string | null;
+      traceId: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    IntegrationEventsResponseDto: {
+      items: components['schemas']['IntegrationEventDto'][];
+      /** @description Eventos que cumplen el filtro */
+      total: number;
+      limit: number;
+      offset: number;
+    };
+    IntegrationProbeResultDto: {
+      /** @enum {string} */
+      integration:
+        'mercadopago' | 'firebase_auth' | 'fcm' | 's3' | 'osrm' | 'resend' | 'document_reader' | 'redis' | 'postgres';
+      /** Format: date-time */
+      probedAt: string;
+      /** @description `false` si el sondeo falló o si la integración no está configurada (mirá `configured`) */
+      ok: boolean;
+      /** @description `false`: falta la configuración y no se llamó a nadie */
+      configured: boolean;
+      durationMs: number | null;
+      /** @description Qué falló, saneado */
+      error: string | null;
+      /** @enum {string} */
+      state: 'ok' | 'degraded' | 'down' | 'unknown' | 'not_configured';
+    };
+    CompanyMercadoPagoDto: {
+      /** @description Si la empresa cargó su cuenta propia de Mercado Pago */
+      configured: boolean;
+      /**
+       * @description `rejected`: Mercado Pago rechazó la credencial de esta empresa en la última hora. No afecta el estado global ni el de otras empresas
+       * @enum {string}
+       */
+      credentialStatus: 'ok' | 'rejected' | 'not_configured';
+      /**
+       * Format: date-time
+       * @description Cuándo Mercado Pago aceptó por última vez la credencial
+       */
+      verifiedAt: string | null;
+      /** Format: date-time */
+      lastWebhookAt: string | null;
+      /** @enum {string|null} */
+      lastWebhookOutcome: 'ok' | 'invalid_signature' | 'duplicate' | 'ignored' | 'error' | 'timeout' | null;
+      /** @description Hasta 10 fallas recientes de ESTA empresa */
+      recentErrors: components['schemas']['IntegrationEventDto'][];
+    };
+    CompanyIntegrationUsageDto: {
+      /** @enum {string} */
+      integration:
+        'mercadopago' | 'firebase_auth' | 'fcm' | 's3' | 'osrm' | 'resend' | 'document_reader' | 'redis' | 'postgres';
+      label: string;
+      /** @description Llamadas de las últimas 24 horas */
+      calls24h: number;
+      /** @description Errores y plazos vencidos de las últimas 24 horas */
+      errors24h: number;
+      /** @description Credenciales rechazadas de las últimas 24 horas */
+      rejected24h: number;
+    };
+    CompanyIntegrationsDto: {
+      /** Format: uuid */
+      distributorId: string;
+      mercadopago: components['schemas']['CompanyMercadoPagoDto'];
+      /** @description Cuánto usó esta empresa cada servicio en las últimas 24 horas (sólo los que usó) */
+      usage: components['schemas']['CompanyIntegrationUsageDto'][];
     };
     AssistantFaqResponseDto: {
       /** Format: uuid */
@@ -95653,7 +95970,9 @@ export interface operations {
           | 'email_outbox_process'
           | 'onboarding_cleanup'
           | 'lead_reminder'
-          | 'company_trial_watch';
+          | 'company_trial_watch'
+          | 'integration_probe'
+          | 'integration_purge';
         status?: 'running' | 'ok' | 'partial' | 'failed' | 'skipped';
         /** @description Corridas que arrancaron desde este instante (ISO 8601; un día suelto es 00:00 UTC) */
         from?: string;
@@ -95755,7 +96074,9 @@ export interface operations {
           | 'email_outbox_process'
           | 'onboarding_cleanup'
           | 'lead_reminder'
-          | 'company_trial_watch';
+          | 'company_trial_watch'
+          | 'integration_probe'
+          | 'integration_purge';
         status?: 'running' | 'ok' | 'partial' | 'failed' | 'skipped';
         /** @description Corridas que arrancaron desde este instante (ISO 8601; un día suelto es 00:00 UTC) */
         from?: string;
@@ -95954,7 +96275,9 @@ export interface operations {
           | 'email_outbox_process'
           | 'onboarding_cleanup'
           | 'lead_reminder'
-          | 'company_trial_watch';
+          | 'company_trial_watch'
+          | 'integration_probe'
+          | 'integration_purge';
       };
       cookie?: never;
     };
@@ -96050,7 +96373,9 @@ export interface operations {
           | 'email_outbox_process'
           | 'onboarding_cleanup'
           | 'lead_reminder'
-          | 'company_trial_watch';
+          | 'company_trial_watch'
+          | 'integration_probe'
+          | 'integration_purge';
       };
       cookie?: never;
     };
@@ -96142,7 +96467,9 @@ export interface operations {
           | 'email_outbox_process'
           | 'onboarding_cleanup'
           | 'lead_reminder'
-          | 'company_trial_watch';
+          | 'company_trial_watch'
+          | 'integration_probe'
+          | 'integration_purge';
       };
       cookie?: never;
     };
@@ -96259,7 +96586,9 @@ export interface operations {
           | 'email_outbox_process'
           | 'onboarding_cleanup'
           | 'lead_reminder'
-          | 'company_trial_watch';
+          | 'company_trial_watch'
+          | 'integration_probe'
+          | 'integration_purge';
       };
       cookie?: never;
     };
@@ -96365,7 +96694,9 @@ export interface operations {
           | 'email_outbox_process'
           | 'onboarding_cleanup'
           | 'lead_reminder'
-          | 'company_trial_watch';
+          | 'company_trial_watch'
+          | 'integration_probe'
+          | 'integration_purge';
       };
       cookie?: never;
     };
@@ -96463,7 +96794,9 @@ export interface operations {
           | 'email_outbox_process'
           | 'onboarding_cleanup'
           | 'lead_reminder'
-          | 'company_trial_watch';
+          | 'company_trial_watch'
+          | 'integration_probe'
+          | 'integration_purge';
         /** @description Distributor UUID */
         distributorId: string;
       };
@@ -124078,7 +124411,8 @@ export interface operations {
           | 'route_planning.etaRecalcMinMeters'
           | 'document_reading.frequencyMinutes'
           | 'document_reading.batchSize'
-          | 'document_reading.maxAttempts';
+          | 'document_reading.maxAttempts'
+          | 'integration_probe.frequencyMinutes';
       };
       cookie?: never;
     };
@@ -124141,7 +124475,8 @@ export interface operations {
           | 'route_planning.etaRecalcMinMeters'
           | 'document_reading.frequencyMinutes'
           | 'document_reading.batchSize'
-          | 'document_reading.maxAttempts';
+          | 'document_reading.maxAttempts'
+          | 'integration_probe.frequencyMinutes';
         distributorId: string;
       };
       cookie?: never;
@@ -124979,6 +125314,244 @@ export interface operations {
         content?: never;
       };
       /** @description No hay nada registrado con esa traza o ya se depuró (`TRACE_NOT_FOUND`) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformIntegrationsController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IntegrationsResponseDto'];
+        };
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformIntegrationsController_detail: {
+    parameters: {
+      query?: {
+        /** @description Desde (ISO 8601). Por omisión, 24 horas antes de `to` */
+        from?: string;
+        /** @description Hasta (ISO 8601). Por omisión, ahora */
+        to?: string;
+        /** @description Sólo lo de esa empresa */
+        distributorId?: string;
+      };
+      header?: never;
+      path: {
+        integration:
+          'mercadopago' | 'firebase_auth' | 'fcm' | 's3' | 'osrm' | 'resend' | 'document_reader' | 'redis' | 'postgres';
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IntegrationDetailDto'];
+        };
+      };
+      /** @description Servicio externo que no existe (`INTEGRATION_UNKNOWN`); `from` o `to` que no son fechas ISO 8601; `distributorId` que no es un UUID; rango al revés o de más de 31 días (`INVALID_RANGE`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformIntegrationsController_events: {
+    parameters: {
+      query?: {
+        /** @description Desde (ISO 8601). Por omisión, 24 horas antes de `to` */
+        from?: string;
+        /** @description Hasta (ISO 8601). Por omisión, ahora */
+        to?: string;
+        /** @description Sólo lo de esa empresa */
+        distributorId?: string;
+        outcome?: 'ok' | 'invalid_signature' | 'duplicate' | 'ignored' | 'error' | 'timeout';
+        /** @description `false`: los eventos que no se pudieron vincular a ninguna empresa (p. ej. un webhook con firma que no coincide con ninguna cuenta) */
+        linked?: boolean;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        integration:
+          'mercadopago' | 'firebase_auth' | 'fcm' | 's3' | 'osrm' | 'resend' | 'document_reader' | 'redis' | 'postgres';
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IntegrationEventsResponseDto'];
+        };
+      };
+      /** @description Servicio externo que no existe (`INTEGRATION_UNKNOWN`); `outcome` fuera de la lista; `linked` que no es booleano; `limit` fuera de 1 a 100 u `offset` negativo; `from` o `to` que no son fechas ISO 8601; `distributorId` que no es un UUID; rango al revés o de más de 31 días (`INVALID_RANGE`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformIntegrationsController_probe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        integration:
+          'mercadopago' | 'firebase_auth' | 'fcm' | 's3' | 'osrm' | 'resend' | 'document_reader' | 'redis' | 'postgres';
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IntegrationProbeResultDto'];
+        };
+      };
+      /** @description Servicio externo que no existe (`INTEGRATION_UNKNOWN`); el servicio no tiene sondeo propio (`INTEGRATION_NOT_PROBEABLE`) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Se sondeó hace menos de un minuto (`INTEGRATION_PROBE_COOLDOWN`) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlatformCompanyIntegrationsController_company: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Distributor UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CompanyIntegrationsDto'];
+        };
+      };
+      /** @description El identificador de la empresa no es un UUID */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sin token o token inválido */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Requiere rol: super_admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description La empresa no existe o está dada de baja (`COMPANY_NOT_FOUND`) */
       404: {
         headers: {
           [name: string]: unknown;
