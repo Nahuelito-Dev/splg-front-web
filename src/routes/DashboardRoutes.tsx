@@ -9,6 +9,7 @@ import { RequireCompanyAdmin, RequireCompanyScope } from '../common/components/R
 import { RequireModule } from '../common/components/RequireModule';
 import { RequirePermiso } from '../common/components/RequirePermiso';
 import { RequireSuperAdmin } from '../common/components/RequireSuperAdmin';
+import { LeadLink } from '../pages/Platform/Leads/LeadLink';
 import { lazyPage } from './lazyPage';
 import { CheckingAuth } from '../common/components/Spinner';
 import { useAppSelector, useSupportSession } from '../hooks';
@@ -72,9 +73,9 @@ const Appearance = lazyPage(() => import('../pages/Configuration/Appearance'), '
 const AutomaticProcesses = lazyPage(() => import('../pages/Configuration/AutomaticProcesses'), 'AutomaticProcesses');
 const PlatformMonitoring = lazyPage(() => import('../pages/Platform/PlatformMonitoring'), 'PlatformMonitoring');
 const ProcessDetailPage = lazyPage(() => import('../pages/Platform/Monitoring/ProcessDetailPage'), 'ProcessDetailPage');
-const PlatformScheduledTasks = lazyPage(
-  () => import('../pages/Platform/PlatformScheduledTasks'),
-  'PlatformScheduledTasks',
+const PlatformTechnicalSettings = lazyPage(
+  () => import('../pages/Platform/TechnicalSettings/PlatformTechnicalSettings'),
+  'PlatformTechnicalSettings',
 );
 const ServiceUsage = lazyPage(() => import('../pages/Platform/ServiceUsage'), 'ServiceUsage');
 const PlatformModules = lazyPage(() => import('../pages/Platform/Modules/PlatformModules'), 'PlatformModules');
@@ -249,6 +250,8 @@ export const DashboardRoutes = () => {
             <Route path="platform/modules" element={<PlatformModules />} />
             <Route path="platform/onboarding" element={<OnboardingWizard />} />
             <Route path="platform/leads" element={<PlatformLeads />} />
+            {/* El enlace de los correos de leads. */}
+            <Route path="platform/leads/:id" element={<LeadLink />} />
             <Route path="platform/templates" element={<PlatformTemplates />} />
             <Route path="platform/support-sessions" element={<SupportSessions />} />
             <Route path="platform/chats" element={<PlatformChats />} />
@@ -258,7 +261,7 @@ export const DashboardRoutes = () => {
             <Route path="platform/support-metrics" element={<SupportMetrics />} />
             <Route path="platform/monitoring" element={<PlatformMonitoring />} />
             <Route path="platform/monitoring/processes/:process" element={<ProcessDetailPage />} />
-            <Route path="platform/scheduled-tasks" element={<PlatformScheduledTasks />} />
+            <Route path="platform/technical-settings" element={<PlatformTechnicalSettings />} />
             <Route path="platform/service-usage" element={<ServiceUsage />} />
             <Route path="platform/activity" element={<PlatformActivity />} />
             <Route path="platform/assistant" element={<PlatformAssistantFaqs />} />

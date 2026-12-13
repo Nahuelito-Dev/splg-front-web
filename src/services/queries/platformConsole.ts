@@ -1,8 +1,9 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import {
+  blockCompanyAdmin,
   changeCompanyStatus,
-  getCompanyScheduledTasks,
+  createCompanyAdmin,
   getCompanyStatusHistory,
   getDocumentReadingUsage,
   getPlatformCompany,
@@ -10,13 +11,13 @@ import {
   getPlatformProcesses,
   listPlatformActivity,
   listPlatformCompanies,
-  putCompanyScheduledTasks,
+  sendCompanyAdminAccessLink,
   setCompanyOwnedByPlatform,
   type PlatformActivityParams,
   type PlatformCompaniesParams,
   type PlatformRangeParams,
 } from '../api/platformConsole';
-import type { ChangeCompanyStatusBody, PlatformScheduledTasksBody } from '../api/types';
+import type { ChangeCompanyStatusBody, CreateCompanyAdminBody } from '../api/types';
 import { queryKeys } from './queryKeys';
 
 const keys = queryKeys.platformConsole;
@@ -38,7 +39,7 @@ export const usePlatformCompanies = (params: PlatformCompaniesParams, { enabled 
     enabled,
   });
 
-/** El tope de página de `GET /v2/platform/companies`. */
+/** El tope de página de `GET /v3/platform/companies`. */
 const COMPANIES_PAGE = 100;
 
 /**
@@ -84,23 +85,6 @@ export const useSetCompanyOwnedByPlatform = () => {
     mutationFn: ({ id, ownedByPlatform }: { id: string; ownedByPlatform: boolean }) =>
       setCompanyOwnedByPlatform(id, ownedByPlatform),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
-  });
-};
-
-export const useCompanyScheduledTasks = (id: string | undefined) =>
-  useQuery({
-    queryKey: [...keys.detail(id ?? ''), 'scheduled-tasks'] as const,
-    queryFn: () => getCompanyScheduledTasks(id ?? ''),
-    enabled: Boolean(id),
-  });
-
-export const useUpdateCompanyScheduledTasks = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: PlatformScheduledTasksBody }) => putCompanyScheduledTasks(id, body),
-    onSuccess: (saved, { id }) => {
-      queryClient.setQueryData([...keys.detail(id), 'scheduled-tasks'], saved);
-    },
   });
 };
 
@@ -152,6 +136,26 @@ export const useChangeCompanyStatus = () => {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.distributors.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.navCounters.all }),
       ]),
   });
 };
+
+/** Lo que se hace sobre los administradores de una empresa desde su ficha; también en el error se relee la ficha. */
+const useCompanyAdminMutation = <V>(mutationFn: (variables: V) => Promise<unknown>) => {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn, onSettled: () => queryClient.invalidateQueries({ queryKey: keys.all }) });
+};
+
+export const useCreateCompanyAdmin = (companyId: string) =>
+  useCompanyAdminMutation((body: CreateCompanyAdminBody) => createCompanyAdmin(companyId, body));
+
+export const useSendCompanyAdminAccessLink = (companyId: string) =>
+  useCompanyAdminMutation(({ userId, reason }: { userId: string; reason: string }) =>
+    sendCompanyAdminAccessLink(companyId, userId, reason),
+  );
+
+export const useBlockCompanyAdmin = (companyId: string) =>
+  useCompanyAdminMutation(({ userId, ...body }: { userId: string; blocked: boolean; reason: string }) =>
+    blockCompanyAdmin(companyId, userId, body),
+  );

@@ -35,7 +35,6 @@ import type { MessagesQuery } from './supportChat';
  * escribe por HTTP y se recibe por el socket del panel (`useInboxBridge`). Todo con la empresa del perfil y el módulo
  * `chat`: apagado, la API responde 403 `MODULE_DISABLED`.
  */
-const V2 = { baseURL: env.apiUrlV2 } as const;
 const V3 = { baseURL: env.apiUrlV3 } as const;
 
 export type InboxChannel = InboxConversation['channel'];
@@ -112,18 +111,18 @@ export interface InboxQuery {
 
 const id = (value: string) => encodeURIComponent(value);
 
-/** GET /v2/conversations: las de los canales que atiende quien pide, por el último mensaje, con los contadores. */
+/** GET /v3/conversations: las de los canales que atiende quien pide, por el último mensaje, con los contadores. */
 export const listConversations = async (params: InboxQuery): Promise<InboxList> => {
-  const { data } = await http.get<InboxList>('/conversations', { ...V2, params });
+  const { data } = await http.get<InboxList>('/conversations', { ...V3, params });
   return data;
 };
 
 /**
- * GET /v2/conversations/summary: de las abiertas de los canales que atiende quien pide, cuántas están sin asignar, son
+ * GET /v3/conversations/summary: de las abiertas de los canales que atiende quien pide, cuántas están sin asignar, son
  * suyas, esperan a una persona y tienen algo sin leer para él (conversaciones, no mensajes). Las insignias.
  */
 export const getInboxSummary = async (): Promise<InboxSummary> => {
-  const { data } = await http.get<InboxSummary>('/conversations/summary', V2);
+  const { data } = await http.get<InboxSummary>('/conversations/summary', V3);
   return data;
 };
 
@@ -136,24 +135,24 @@ export const listConversationAssignees = async (conversationId: string): Promise
   return data;
 };
 
-/** GET /v2/conversations/:id: 404 si es de otra empresa o de un canal que quien pide no atiende. */
+/** GET /v3/conversations/:id: 404 si es de otra empresa o de un canal que quien pide no atiende. */
 export const getConversation = async (conversationId: string): Promise<InboxConversation> => {
-  const { data } = await http.get<InboxConversation>(`/conversations/${id(conversationId)}`, V2);
+  const { data } = await http.get<InboxConversation>(`/conversations/${id(conversationId)}`, V3);
   return data;
 };
 
 /**
- * POST /v2/conversations: escribirle a un cliente o a un chofer (general o por un pedido). Si ya hay una abierta del
+ * POST /v3/conversations: escribirle a un cliente o a un chofer (general o por un pedido). Si ya hay una abierta del
  * mismo tema, el mensaje va ahí (200). El mismo `clientMessageId` no duplica.
  */
 export const openConversation = async (body: OpenStaffConversationBody): Promise<OpenConversation> => {
-  const { data } = await http.post<OpenConversation>('/conversations', body, V2);
+  const { data } = await http.post<OpenConversation>('/conversations', body, V3);
   return data;
 };
 
-/** POST /v2/conversations/broadcast-drivers: el mismo mensaje en la general de cada chofer (1–50). */
+/** POST /v3/conversations/broadcast-drivers: el mismo mensaje en la general de cada chofer (1–50). */
 export const broadcastDrivers = async (body: BroadcastDriversBody): Promise<Broadcast> => {
-  const { data } = await http.post<Broadcast>('/conversations/broadcast-drivers', body, V2);
+  const { data } = await http.post<Broadcast>('/conversations/broadcast-drivers', body, V3);
   return data;
 };
 
@@ -162,7 +161,7 @@ export const listConversationMessages = async (
   params: MessagesQuery,
 ): Promise<InboxMessageList> => {
   const { data } = await http.get<InboxMessageList>(`/conversations/${id(conversationId)}/messages`, {
-    ...V2,
+    ...V3,
     params,
   });
   return data;
@@ -172,7 +171,7 @@ export const sendConversationMessage = async (
   conversationId: string,
   body: SendStaffMessageBody,
 ): Promise<InboxMessage> => {
-  const { data } = await http.post<InboxMessage>(`/conversations/${id(conversationId)}/messages`, body, V2);
+  const { data } = await http.post<InboxMessage>(`/conversations/${id(conversationId)}/messages`, body, V3);
   return data;
 };
 
@@ -184,7 +183,7 @@ export const sendConversationNote = async (
   conversationId: string,
   body: SendInternalNoteBody,
 ): Promise<InboxMessage> => {
-  const { data } = await http.post<InboxMessage>(`/conversations/${id(conversationId)}/notes`, body, V2);
+  const { data } = await http.post<InboxMessage>(`/conversations/${id(conversationId)}/notes`, body, V3);
   return data;
 };
 
@@ -193,16 +192,16 @@ export const markMentionsRead = async (
   conversationId: string,
   body: MarkMentionsReadBody = {},
 ): Promise<MentionsRead> => {
-  const { data } = await http.post<MentionsRead>(`/conversations/${id(conversationId)}/mentions/read`, body, V2);
+  const { data } = await http.post<MentionsRead>(`/conversations/${id(conversationId)}/mentions/read`, body, V3);
   return data;
 };
 
 /**
- * GET /v2/conversations/csat: el resumen de la encuesta de satisfacción del período (sin `from`, los últimos 30 días):
+ * GET /v3/conversations/csat: el resumen de la encuesta de satisfacción del período (sin `from`, los últimos 30 días):
  * pedidas, respondidas, vencidas, promedio, CSAT y lo mismo del asistente y del equipo.
  */
 export const getCsatSummary = async (params: { from?: string; to?: string } = {}): Promise<CsatSummary> => {
-  const { data } = await http.get<CsatSummary>('/conversations/csat', { ...V2, params });
+  const { data } = await http.get<CsatSummary>('/conversations/csat', { ...V3, params });
   return data;
 };
 
@@ -215,38 +214,38 @@ export const editConversationMessage = async (
   const { data } = await http.patch<InboxMessage>(
     `/conversations/${id(conversationId)}/messages/${id(messageId)}`,
     { body },
-    V2,
+    V3,
   );
   return data;
 };
 
 /**
- * GET /v2/conversations/:id/suggestions: hasta 3 respuestas guardadas parecidas al último mensaje del cliente o del
+ * GET /v3/conversations/:id/suggestions: hasta 3 respuestas guardadas parecidas al último mensaje del cliente o del
  * chofer (`basedOnSeq`), con las variables ya completadas. Vacía si nada se parece. No manda nada.
  */
 export const getConversationSuggestions = async (conversationId: string): Promise<InboxSuggestions> => {
-  const { data } = await http.get<InboxSuggestions>(`/conversations/${id(conversationId)}/suggestions`, V2);
+  const { data } = await http.get<InboxSuggestions>(`/conversations/${id(conversationId)}/suggestions`, V3);
   return data;
 };
 
 /** POST …/assign: a alguien que atienda el canal; `null` la devuelve a la cola. Tomarla es asignársela a uno. */
 export const assignConversation = async (conversationId: string, userId: string | null): Promise<InboxConversation> => {
-  const { data } = await http.post<InboxConversation>(`/conversations/${id(conversationId)}/assign`, { userId }, V2);
+  const { data } = await http.post<InboxConversation>(`/conversations/${id(conversationId)}/assign`, { userId }, V3);
   return data;
 };
 
 export const closeConversation = async (conversationId: string): Promise<InboxConversation> => {
-  const { data } = await http.post<InboxConversation>(`/conversations/${id(conversationId)}/close`, undefined, V2);
+  const { data } = await http.post<InboxConversation>(`/conversations/${id(conversationId)}/close`, undefined, V3);
   return data;
 };
 
 export const reopenConversation = async (conversationId: string): Promise<InboxConversation> => {
-  const { data } = await http.post<InboxConversation>(`/conversations/${id(conversationId)}/reopen`, undefined, V2);
+  const { data } = await http.post<InboxConversation>(`/conversations/${id(conversationId)}/reopen`, undefined, V3);
   return data;
 };
 
 export const readConversation = async (conversationId: string, seq: number): Promise<void> => {
-  await http.post(`/conversations/${id(conversationId)}/read`, { seq }, V2);
+  await http.post(`/conversations/${id(conversationId)}/read`, { seq }, V3);
 };
 
 /** POST …/claim: el reclamo desde el hilo (sólo clientes). Repetir el mismo devuelve el ya creado (200). */
@@ -254,42 +253,42 @@ export const createClaimFromConversation = async (
   conversationId: string,
   body: CreateClaimFromConversationBody,
 ): Promise<ClaimFromConversation> => {
-  const { data } = await http.post<ClaimFromConversation>(`/conversations/${id(conversationId)}/claim`, body, V2);
+  const { data } = await http.post<ClaimFromConversation>(`/conversations/${id(conversationId)}/claim`, body, V3);
   return data;
 };
 
 // ── Configuración ─────────────────────────────────────────────────────────────
 
 export const getChatSettings = async (): Promise<ChatSettings> => {
-  const { data } = await http.get<ChatSettings>('/chat/settings', V2);
+  const { data } = await http.get<ChatSettings>('/chat/settings', V3);
   return data;
 };
 
 export const updateChatSettings = async (body: UpdateChatSettingsBody): Promise<ChatSettings> => {
-  const { data } = await http.put<ChatSettings>('/chat/settings', body, V2);
+  const { data } = await http.put<ChatSettings>('/chat/settings', body, V3);
   return data;
 };
 
 export const getBusinessHours = async (): Promise<ChatBusinessHours> => {
-  const { data } = await http.get<ChatBusinessHours>('/chat/business-hours', V2);
+  const { data } = await http.get<ChatBusinessHours>('/chat/business-hours', V3);
   return data;
 };
 
 export const updateBusinessHours = async (body: UpdateChatBusinessHoursBody): Promise<ChatBusinessHours> => {
-  const { data } = await http.put<ChatBusinessHours>('/chat/business-hours', body, V2);
+  const { data } = await http.put<ChatBusinessHours>('/chat/business-hours', body, V3);
   return data;
 };
 
-/** GET /v2/chat/templates: con `channel`, las de ese canal y las de los dos. */
+/** GET /v3/chat/templates: con `channel`, las de ese canal y las de los dos. */
 export const listCompanyTemplates = async (
   params: { channel?: InboxChannel; active?: boolean } = {},
 ): Promise<CompanyTemplateList> => {
-  const { data } = await http.get<CompanyTemplateList>('/chat/templates', { ...V2, params });
+  const { data } = await http.get<CompanyTemplateList>('/chat/templates', { ...V3, params });
   return data;
 };
 
 export const createCompanyTemplate = async (body: CreateCompanyTemplateBody): Promise<CompanyTemplate> => {
-  const { data } = await http.post<CompanyTemplate>('/chat/templates', body, V2);
+  const { data } = await http.post<CompanyTemplate>('/chat/templates', body, V3);
   return data;
 };
 
@@ -297,11 +296,11 @@ export const updateCompanyTemplate = async (
   templateId: string,
   body: UpdateCompanyTemplateBody,
 ): Promise<CompanyTemplate> => {
-  const { data } = await http.patch<CompanyTemplate>(`/chat/templates/${id(templateId)}`, body, V2);
+  const { data } = await http.patch<CompanyTemplate>(`/chat/templates/${id(templateId)}`, body, V3);
   return data;
 };
 
 /** DELETE: baja lógica de la respuesta guardada (deja de ofrecerse; la clave se puede volver a usar). */
 export const deleteCompanyTemplate = async (templateId: string): Promise<void> => {
-  await http.delete(`/chat/templates/${id(templateId)}`, V2);
+  await http.delete(`/chat/templates/${id(templateId)}`, V3);
 };

@@ -18,7 +18,7 @@ export const SUPPORT_ENDED_MESSAGE =
   'La sesión de soporte terminó (la empresa la revocó o venció). Volviste a la vista de plataforma.';
 
 export interface SupportModeState {
-  /** Ya se preguntó a la API (`GET /v2/support-sessions/current`) al menos una vez. */
+  /** Ya se preguntó a la API (`GET /v3/support-sessions/current`) al menos una vez. */
   loaded: boolean;
   /** La sesión activa o el pedido pendiente del administrador general; `null` si no hay. */
   session: SupportSession | null;

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clock, LifeBuoy, LogOut } from 'lucide-react';
+import { Clock, LifeBuoy, Lock, LogOut } from 'lucide-react';
 import { useSupportSession } from '../../hooks';
+import { PERSONAL_DATA_HINT } from '../../hooks/useSupportSession';
 import { toApiError } from '../../services/api/errors';
 import { supportMode } from '../../services/api/supportMode';
 import type { SupportSession } from '../../services/api/types';
@@ -74,9 +75,16 @@ const ActiveBanner = ({ session }: { session: SupportSession }) => {
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <LifeBuoy aria-hidden="true" className="h-4 w-4 shrink-0" />
-        <p className="min-w-0 flex-1 leading-snug">
+        <p className="min-w-[200px] flex-1 leading-snug">
           <span className="font-semibold">Modo soporte · {session.distributorName}</span>
           <span> · Sólo lectura</span>
+          {!session.scope.includes('personal_data') && (
+            <span title={PERSONAL_DATA_HINT}>
+              {' '}
+              · <Lock aria-hidden="true" className="inline h-3.5 w-3.5 align-[-2px]" /> Datos personales ocultos
+              <span className="sr-only">: {PERSONAL_DATA_HINT}</span>
+            </span>
+          )}
           {remaining !== null && (
             <span className="whitespace-nowrap">
               {' '}

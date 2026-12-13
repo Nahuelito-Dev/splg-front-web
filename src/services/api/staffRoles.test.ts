@@ -4,7 +4,7 @@ import { assignStaffRole, createStaffRole, deleteStaffRole, listStaffRoles, upda
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 vi.mock('./httpClient', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), http }));
 
-const V2 = expect.objectContaining({ baseURL: expect.stringContaining('/v2') as string }) as unknown;
+const V2 = expect.objectContaining({ baseURL: expect.stringContaining('/v3') as string }) as unknown;
 const ROLE_ID = 'b1b1b1b1-0000-4000-8000-000000000001';
 const ADMIN_ID = 'a1a1a1a1-0000-4000-8000-000000000002';
 

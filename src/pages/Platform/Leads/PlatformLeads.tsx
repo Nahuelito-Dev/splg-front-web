@@ -12,7 +12,7 @@ import {
   type FilterChip,
 } from '../../../common/components/ui';
 import { useUrlPagedParams, useUrlParams } from '../../../hooks';
-import type { LeadSource, LeadStatus } from '../../../services/api/leads';
+import type { LeadSource } from '../../../services/api/leads';
 import { useLeadAssignees, useLeads } from '../../../services/queries/leads';
 import { CreateLeadModal } from './components/CreateLeadModal';
 import { LeadDetailDrawer } from './components/LeadDetailDrawer';
@@ -20,6 +20,7 @@ import { LeadsTable } from './components/LeadsTable';
 import { SOURCE_LABEL, STATUSES, STATUS_LABEL } from './leadRules';
 
 const PAGE_SIZE = 20;
+const SOURCES = Object.keys(SOURCE_LABEL) as LeadSource[];
 const sourceOptions = [
   { value: '', label: 'Todos los orígenes' },
   ...Object.entries(SOURCE_LABEL).map(([value, label]) => ({ value, label })),
@@ -37,16 +38,19 @@ export const PlatformLeads = () => {
   );
   const [{ lead }, setSelection] = useUrlParams({ lead: '' });
   const [creating, setCreating] = useState(false);
+  // La dirección la puede escribir cualquiera: un estado u origen que no existe es como no filtrar.
+  const status = STATUSES.find((value) => value === filters.status);
+  const source = SOURCES.find((value) => value === filters.source);
   const queryFilters = useMemo(
     () => ({
-      status: filters.status ? [filters.status as LeadStatus] : undefined,
-      source: filters.source ? [filters.source as LeadSource] : undefined,
+      status: status && [status],
+      source: source && [source],
       assignedTo: filters.assignedTo || undefined,
       q: filters.q || undefined,
       limit: pagination.pageSize,
       offset: pagination.page * pagination.pageSize,
     }),
-    [filters, pagination],
+    [status, source, filters, pagination],
   );
   const { data, error, isPending, isFetching, refetch } = useLeads(queryFilters);
   const team = useLeadAssignees().data ?? [];
@@ -56,10 +60,13 @@ export const PlatformLeads = () => {
   ];
   const rows = data?.items ?? [];
   const total = data?.total ?? 0;
-  const counts = { all: total, ...(data?.counts ?? {}) };
+  // `total` ya viene con el estado elegido: «Todos» es la suma de las pestañas.
+  const byStatus = data?.counts;
+  const all = byStatus ? Object.values(byStatus).reduce((sum, count) => sum + count, 0) : null;
+  const counts = { all, ...byStatus };
   const chips: FilterChip[] = [
-    ...(filters.status ? [{ key: 'status', label: STATUS_LABEL[filters.status as LeadStatus] }] : []),
-    ...(filters.source ? [{ key: 'source', label: SOURCE_LABEL[filters.source as LeadSource] }] : []),
+    ...(status ? [{ key: 'status', label: STATUS_LABEL[status] }] : []),
+    ...(source ? [{ key: 'source', label: SOURCE_LABEL[source] }] : []),
     ...(filters.assignedTo
       ? [
           {
@@ -101,7 +108,7 @@ export const PlatformLeads = () => {
       <Card>
         <StatusFilterTabs
           options={STATUSES.map((value) => ({ value, label: STATUS_LABEL[value] }))}
-          value={filters.status}
+          value={status ?? ''}
           onChange={(status) => setFilters({ status })}
           counts={counts}
           label="Filtrar leads por estado"
@@ -119,7 +126,7 @@ export const PlatformLeads = () => {
                 <Select
                   label="Origen"
                   options={sourceOptions}
-                  value={filters.source}
+                  value={source ?? ''}
                   onChange={(event) => setFilters({ source: event.target.value })}
                 />
                 <Select

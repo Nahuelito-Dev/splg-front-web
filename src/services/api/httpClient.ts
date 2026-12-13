@@ -41,7 +41,7 @@ const CLIENT_SOURCE = 'panel-app';
 
 /** Cliente HTTP autenticado del panel. Todas las llamadas a la API pasan por acá. */
 export const http = axios.create({
-  baseURL: env.apiUrl,
+  baseURL: env.apiUrlV3,
   headers: { 'Content-Type': 'application/json', 'X-Client-Source': CLIENT_SOURCE },
 });
 

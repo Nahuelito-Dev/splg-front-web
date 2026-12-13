@@ -86,26 +86,26 @@ describe('API de pedidos: historial', () => {
   });
 });
 
-describe('API de pedidos: estado del pago de Mercado Pago (v2)', () => {
-  it('el detalle lee /v2/orders/:id/payment', async () => {
+describe('API de pedidos: estado del pago de Mercado Pago (v3)', () => {
+  it('el detalle lee /v3/orders/:id/payment', async () => {
     http.get.mockResolvedValue({ data: { orderId: 'o-1', paymentStatus: 'rejected' } });
     const state = await getOrderPaymentState('o-1');
     expect(state.paymentStatus).toBe('rejected');
-    expect(http.get).toHaveBeenCalledWith('/orders/o-1/payment', { baseURL: expect.stringMatching(/\/v2$/) as string });
+    expect(http.get).toHaveBeenCalledWith('/orders/o-1/payment', { baseURL: expect.stringMatching(/\/v3$/) as string });
   });
 
-  it('la lista manda los ids separados por coma a /v2/orders/payments', async () => {
+  it('la lista manda los ids separados por coma a /v3/orders/payments', async () => {
     http.get.mockResolvedValue({ data: [] });
     await listOrderPaymentStates(['o-1', 'o-2']);
     const [url, config] = http.get.mock.calls[0] as [string, { baseURL: string; params: { ids: string } }];
     expect(url).toBe('/orders/payments');
-    expect(config.baseURL).toMatch(/\/v2$/);
+    expect(config.baseURL).toMatch(/\/v3$/);
     expect(config.params).toEqual({ ids: 'o-1,o-2' });
   });
 });
 
-describe('API de pedidos: liberar la retención por fraude (v2)', () => {
-  it('PATCH /v2/orders/:id/payment/fraud-hold/release con el motivo y la clave de idempotencia', async () => {
+describe('API de pedidos: liberar la retención por fraude (v3)', () => {
+  it('PATCH /v3/orders/:id/payment/fraud-hold/release con el motivo y la clave de idempotencia', async () => {
     await releaseFraudHold('o-1', 'Verifiqué el pago', 'k-1');
     const [url, body, config] = http.patch.mock.calls[0] as [
       string,
@@ -114,7 +114,7 @@ describe('API de pedidos: liberar la retención por fraude (v2)', () => {
     ];
     expect(url).toBe('/orders/o-1/payment/fraud-hold/release');
     expect(body).toEqual({ reason: 'Verifiqué el pago' });
-    expect(config.baseURL).toMatch(/\/v2$/);
+    expect(config.baseURL).toMatch(/\/v3$/);
     expect(config.headers).toEqual({ 'Idempotency-Key': 'k-1' });
   });
 });

@@ -93,9 +93,9 @@ const NO_SON_PLATA: Excepcion[] = [
     motivo: 'recargo express: porcentaje de la regla de configuración, no un monto',
   },
   {
-    ruta: 'src/pages/Configuration/scheduledTasksRules.ts',
+    ruta: 'src/pages/Platform/TechnicalSettings/technicalSettingRules.ts',
     fragmento: 'amount) *',
-    motivo: 'unidad de tiempo de una tarea programada',
+    motivo: 'unidad de tiempo de un ajuste técnico',
   },
   {
     ruta: 'src/pages/Home/views/StackedBar.tsx',

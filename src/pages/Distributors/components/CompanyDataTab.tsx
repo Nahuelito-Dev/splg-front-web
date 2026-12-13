@@ -1,5 +1,5 @@
 import { Card, DetailList } from '../../../common/components/ui';
-import type { CompanyDetail } from '../../../services/api/types';
+import type { CompanyDetailV3 } from '../../../services/api/types';
 import { formatDateTime } from '../../../utils/format';
 import { stateLabel } from '../companyStatus';
 
@@ -9,7 +9,7 @@ const yesNo = (value: boolean) => (value ? 'Sí' : 'No');
  * Datos de la empresa como cliente de la plataforma: sólo lo que trae su ficha (sin teléfono, banco ni credenciales).
  * El logo vuelve con la pestaña Tema.
  */
-export const CompanyDataTab = ({ detail }: { detail: CompanyDetail }) => {
+export const CompanyDataTab = ({ detail }: { detail: CompanyDetailV3 }) => {
   const { company } = detail;
   return (
     <Card className="min-w-0 p-6">

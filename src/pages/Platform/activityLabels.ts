@@ -10,6 +10,8 @@ import type { ActivityItem } from '../../services/api/types';
 const ACTIONS: Record<string, string> = {
   'PUT /platform/companies/:id/owned-by-platform': 'Marcó o desmarcó la empresa propia',
   'PUT /platform/companies/:id/scheduled-tasks': 'Cambió las frecuencias de las tareas programadas',
+  'PUT /platform/technical-settings/:key': 'Cambió un ajuste técnico para todas las empresas',
+  'PUT /platform/technical-settings/:key/companies/:distributorId': 'Cambió un ajuste técnico de una empresa',
   'PUT /module-config/scheduled_tasks': 'Cambió la hora del aviso de vencimientos de flota',
   'POST /support-sessions': 'Pidió acceso de soporte',
   'DELETE /support-sessions/:id': 'Salió del modo soporte o retiró el pedido',
@@ -76,6 +78,11 @@ const RESOURCES: Record<string, string> = {
   people: 'Fotos de personas',
   imports: 'Importaciones',
   email: 'Correo',
+  company: 'Configuración de la empresa',
+  reports: 'Reportes',
+  graphql: 'Reportes',
+  'time-slot': 'Franjas horarias',
+  'process-runs': 'Procesos automáticos',
 };
 
 const VERBS: Record<string, string> = {
@@ -109,6 +116,9 @@ export const activityAction = (item: Pick<ActivityItem, 'kind' | 'method' | 'pat
   return `${verb} · ${activityArea(item)}`;
 };
 
+/** El recurso con que la API marca los archivos entregados en modo soporte. */
+export const SUPPORT_FILE_RESOURCE = 'file';
+
 /** Lo que miró el soporte (`SupportAccessEntry`): una consulta por registro, con el método y la ruta que dio la API. */
 interface SupportAccessLike {
   httpMethod: string;
@@ -117,11 +127,20 @@ interface SupportAccessLike {
 }
 
 /**
+ * POST que sólo leen: GraphQL (reportes, sólo lectura) y las fotos firmadas de personas (`POST /people/photos` pide
+ * las URLs de varias fotos juntas). En el registro de soporte se muestran como consultas, no como acciones.
+ */
+const isReadOnlyPost = (path: string): boolean => /\/graphql$|\/people\/photos$/.test(routeOf(path));
+
+/**
  * Una consulta del soporte en castellano: «Consultó · Pedidos». Nunca el método ni la ruta de la API; lo que no es una
  * lectura (no debería pasar: el modo soporte es de sólo lectura) se lee como en la auditoría de plataforma.
  */
 export const supportAccessAction = (entry: SupportAccessLike): string => {
   const item = { kind: 'request' as const, path: entry.path, resource: entry.resource ?? '' };
-  if (entry.httpMethod === 'GET' || entry.httpMethod === 'HEAD') return `Consultó · ${activityArea(item)}`;
+  // La API asienta aparte los archivos que entregó junto con la respuesta (fotos, adjuntos).
+  if (entry.resource === SUPPORT_FILE_RESOURCE) return `Recibió archivos · ${activityArea(item)}`;
+  if (entry.httpMethod === 'GET' || entry.httpMethod === 'HEAD' || isReadOnlyPost(entry.path))
+    return `Consultó · ${activityArea(item)}`;
   return activityAction({ ...item, method: entry.httpMethod });
 };

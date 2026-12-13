@@ -44,15 +44,15 @@ describe('rutas de las fotos', () => {
     ['truckLoad', '/truck-loads/x1/photo'],
   ];
 
-  it.each(V2)('%s (foto nueva de la v2) va a /api/v2%s', async (kind, path) => {
+  it.each(V2)('%s (foto con base propia) va a /api/v3%s', async (kind, path) => {
     http.get.mockResolvedValue({ data: { url: null, expiresAt: null, requiresAuth: false } });
     http.request.mockResolvedValue({ data: {} });
     await getPhotoLink(kind, 'x1');
-    expect(http.get).toHaveBeenCalledWith(path, { params: { modo: 'url' }, baseURL: env.apiUrlV2 });
+    expect(http.get).toHaveBeenCalledWith(path, { params: { modo: 'url' }, baseURL: env.apiUrlV3 });
     await uploadPhoto(kind, 'x1', new File(['x'], 'f.jpg', { type: 'image/jpeg' }));
-    expect(http.request.mock.calls[0][0]).toMatchObject({ url: path, method: 'put', baseURL: env.apiUrlV2 });
+    expect(http.request.mock.calls[0][0]).toMatchObject({ url: path, method: 'put', baseURL: env.apiUrlV3 });
     await removePhoto(kind, 'x1');
-    expect(http.delete).toHaveBeenCalledWith(path, { baseURL: env.apiUrlV2 });
+    expect(http.delete).toHaveBeenCalledWith(path, { baseURL: env.apiUrlV3 });
     expect(photoRemovable(kind)).toBe(true);
   });
 

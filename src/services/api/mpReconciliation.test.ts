@@ -12,13 +12,13 @@ import {
   listMpReconciliations,
 } from './mpReconciliation';
 
-const v2 = { baseURL: env.apiUrlV2 };
+const v2 = { baseURL: env.apiUrlV3 };
 
 beforeEach(() => {
   Object.values(http).forEach((fn) => fn.mockReset());
 });
 
-describe('API de conciliación con Mercado Pago (v2)', () => {
+describe('API de conciliación con Mercado Pago (v3)', () => {
   it('lista con la página desde 1 y el estado', async () => {
     http.get.mockResolvedValue({ data: { data: [], total: 0 } });
     await listMpReconciliations({ page: 1, pageSize: 10 }, { status: 'ready' });

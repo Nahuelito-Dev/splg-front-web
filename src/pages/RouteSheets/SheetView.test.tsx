@@ -19,11 +19,12 @@ const state = vi.hoisted(() => ({
   reopen: {} as Record<string, unknown>,
   start: {} as Record<string, unknown>,
   pdf: vi.fn(),
+  pdfBlocked: undefined as string | undefined,
 }));
 
 vi.mock('../../hooks', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  usePdfDownload: () => ({ download: state.pdf, pending: false }),
+  usePdfDownload: () => ({ download: state.pdf, pending: false, blockedReason: state.pdfBlocked }),
 }));
 vi.mock('../../services/queries/routeSheets', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -316,6 +317,16 @@ describe('SheetView: acciones de la hoja', () => {
     draw();
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar hoja' }));
     await vi.waitFor(() => expect(state.cancel.mutate).toHaveBeenCalled());
+  });
+
+  it('en modo soporte sin «Archivos», el PDF se ve apagado y con el motivo', () => {
+    state.pdfBlocked = 'Este acceso de soporte no incluye archivos ni PDF';
+    draw(sheet({ status: 'confirmed' }));
+    const button = screen.getByRole('button', { name: /Descargar PDF/ });
+    state.pdfBlocked = undefined;
+    expect(button).toHaveAttribute('title', 'Este acceso de soporte no incluye archivos ni PDF');
+    fireEvent.click(button);
+    expect(state.pdf).not.toHaveBeenCalled();
   });
 
   it('el PDF se pide con el número o como borrador', () => {

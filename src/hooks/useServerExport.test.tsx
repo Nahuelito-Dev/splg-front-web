@@ -65,9 +65,9 @@ describe('useServerExport', () => {
     expect(items({ resource: 'pedidos', blockedReason: 'Quitá la búsqueda' })[0].blockedReason).toBe(
       'Quitá la búsqueda',
     );
-    state.exportHint = 'Este acceso de soporte no incluye exportes ni PDF: pedí otro con ese alcance';
+    state.exportHint = 'Este acceso de soporte no incluye exportes: pedí otro con ese alcance';
     expect(items({ resource: 'pedidos' })[1].blockedReason).toBe(
-      'Este acceso de soporte no incluye exportes ni PDF: pedí otro con ese alcance',
+      'Este acceso de soporte no incluye exportes: pedí otro con ese alcance',
     );
     state.exportHint = undefined;
     state.pending = true;

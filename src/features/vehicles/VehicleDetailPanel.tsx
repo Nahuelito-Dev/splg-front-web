@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Badge, Button, PersonAvatar, Tabs, cx, tabPanelProps } from '../../common/components/ui';
 import { LIVE_VEHICLE_STATUS, vehicleName } from '../../common/components/vehicle/vehicleLabels';
 import { usePermiso } from '../../hooks';
+import { useSupportScopeHint } from '../../hooks/useSupportSession';
 import type { LiveVehicle } from '../../services/api/types';
 import { NewConversationModal } from '../chat/inbox/MessageButton';
 import { useInboxAccess } from '../chat/useInboxAccess';
@@ -57,6 +58,7 @@ export const VehicleDetailPanel = ({
   const inbox = useInboxAccess();
   const { driver } = vehicle;
   const driverName = driver.name ?? 'Chofer';
+  const phoneHint = useSupportScopeHint('personal_data');
 
   return (
     <section
@@ -81,7 +83,7 @@ export const VehicleDetailPanel = ({
           <span className="min-w-0 truncate">{driverName}</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          {driver.phone ? (
+          {driver.phone && !phoneHint ? (
             <a href={`tel:${driver.phone}`} className={CALL_LINK} aria-label={`Llamar al chofer ${driverName}`}>
               <Phone aria-hidden="true" className="h-3.5 w-3.5" />
               Llamar al chofer
@@ -91,7 +93,7 @@ export const VehicleDetailPanel = ({
               variant="secondary"
               size="sm"
               icon={<Phone />}
-              blockedReason="El chofer no tiene un teléfono cargado"
+              blockedReason={phoneHint ?? 'El chofer no tiene un teléfono cargado'}
             >
               Llamar al chofer
             </Button>

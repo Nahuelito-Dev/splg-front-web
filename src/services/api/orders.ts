@@ -76,24 +76,23 @@ export const getOrder = async (id: string): Promise<Order> => {
   return data;
 };
 
-/** Base de la v2 de la API (el estado del pago de Mercado Pago sólo existe ahí). */
-const v2 = { baseURL: env.apiUrlV2 };
+/** Base de los pagos del pedido. */
 
 /**
- * GET /v2/orders/:id/payment: el estado del pago de Mercado Pago del pedido (uno de los nueve de la pasarela), su
+ * GET /v3/orders/:id/payment: el estado del pago de Mercado Pago del pedido (uno de los nueve de la pasarela), su
  * motivo, el texto en castellano que arma el back, si se puede reintentar y el historial de cambios.
  */
 export const getOrderPaymentState = async (id: string): Promise<OrderPaymentState> => {
-  const { data } = await http.get<OrderPaymentState>(`/orders/${id}/payment`, v2);
+  const { data } = await http.get<OrderPaymentState>(`/orders/${id}/payment`, V3);
   return data;
 };
 
 /**
- * PATCH /v2/orders/:id/payment/fraud-hold/release: el administrador libera un pedido retenido por una alerta de
+ * PATCH /v3/orders/:id/payment/fraud-hold/release: el administrador libera un pedido retenido por una alerta de
  * fraude de Mercado Pago, con un motivo obligatorio (queda auditado). Con `Idempotency-Key`.
  */
 export const releaseFraudHold = async (id: string, reason: string, key: string): Promise<void> => {
-  await http.patch(`/orders/${id}/payment/fraud-hold/release`, { reason }, { ...v2, headers: idempotencyHeaders(key) });
+  await http.patch(`/orders/${id}/payment/fraud-hold/release`, { reason }, { ...V3, headers: idempotencyHeaders(key) });
 };
 
 /**
@@ -109,9 +108,9 @@ export const createOrderPaymentCheckout = async (id: string): Promise<OrderPayme
   return data;
 };
 
-/** GET /v2/orders/payments?ids=…: el estado del pago de varios pedidos (la lista), hasta 50 por consulta. */
+/** GET /v3/orders/payments?ids=…: el estado del pago de varios pedidos (la lista), hasta 50 por consulta. */
 export const listOrderPaymentStates = async (ids: string[]): Promise<OrderPaymentState[]> => {
-  const { data } = await http.get<OrderPaymentState[]>('/orders/payments', { ...v2, params: { ids: ids.join(',') } });
+  const { data } = await http.get<OrderPaymentState[]>('/orders/payments', { ...V3, params: { ids: ids.join(',') } });
   return data;
 };
 
@@ -218,11 +217,11 @@ export const listCustomerOrders = async (userId: string, params: PageParams): Pr
 };
 
 /**
- * GET /v2/orders/customer/:userId/stats: lo que el cliente le compró a la distribuidora (total comprado, pedidos,
+ * GET /v3/orders/customer/:userId/stats: lo que el cliente le compró a la distribuidora (total comprado, pedidos,
  * ticket promedio, última entrega), calculado por el back sobre todos sus pedidos.
  */
 export const getCustomerPurchaseStats = async (userId: string): Promise<CustomerPurchaseStats> => {
-  const { data } = await http.get<CustomerPurchaseStats>(`/orders/customer/${userId}/stats`, { baseURL: env.apiUrlV2 });
+  const { data } = await http.get<CustomerPurchaseStats>(`/orders/customer/${userId}/stats`, { baseURL: env.apiUrlV3 });
   return data;
 };
 

@@ -21,14 +21,14 @@ import {
   updatePlatformFaq,
 } from './assistant';
 
-const V2 = { baseURL: env.apiUrlV2 };
+const V2 = { baseURL: env.apiUrlV3 };
 
 beforeEach(() => {
   Object.values(http).forEach((fn) => fn.mockReset().mockResolvedValue({ data: { ok: true } }));
 });
 
-describe('base de conocimiento de la empresa (v2)', () => {
-  it('lista, crea, edita y da de baja en /v2/company/assistant/faqs', async () => {
+describe('base de conocimiento de la empresa (v3)', () => {
+  it('lista, crea, edita y da de baja en /v3/company/assistant/faqs', async () => {
     await expect(listCompanyFaqs()).resolves.toEqual({ ok: true });
     expect(http.get).toHaveBeenCalledWith('/company/assistant/faqs', V2);
 
@@ -53,8 +53,8 @@ describe('base de conocimiento de la empresa (v2)', () => {
   });
 });
 
-describe('base de conocimiento de la plataforma (v2)', () => {
-  it('lista, crea, edita y da de baja en /v2/platform/assistant/faqs', async () => {
+describe('base de conocimiento de la plataforma (v3)', () => {
+  it('lista, crea, edita y da de baja en /v3/platform/assistant/faqs', async () => {
     await listPlatformFaqs();
     expect(http.get).toHaveBeenCalledWith('/platform/assistant/faqs', V2);
 
@@ -70,13 +70,13 @@ describe('base de conocimiento de la plataforma (v2)', () => {
   });
 });
 
-describe('preguntas de ejemplo (v2)', () => {
+describe('preguntas de ejemplo (v3)', () => {
   it('la empresa ve el catálogo con lo que ya tiene', async () => {
     await listCompanyTemplates();
     expect(http.get).toHaveBeenCalledWith('/company/assistant/templates', V2);
   });
 
-  it('la plataforma lista, crea, edita y da de baja en /v2/platform/assistant/templates', async () => {
+  it('la plataforma lista, crea, edita y da de baja en /v3/platform/assistant/templates', async () => {
     await listPlatformTemplates();
     expect(http.get).toHaveBeenCalledWith('/platform/assistant/templates', V2);
 

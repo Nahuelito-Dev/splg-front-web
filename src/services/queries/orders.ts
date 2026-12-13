@@ -411,7 +411,7 @@ export const useRegisterCashPayment = () => {
   });
 };
 
-/** PATCH /v2/orders/:id/payment/fraud-hold/release: libera la retención por fraude (motivo obligatorio). */
+/** PATCH /v3/orders/:id/payment/fraud-hold/release: libera la retención por fraude (motivo obligatorio). */
 export const useReleaseFraudHold = () => {
   const queryClient = useQueryClient();
   return useMutation({

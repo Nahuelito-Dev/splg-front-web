@@ -36,9 +36,9 @@ import type {
  */
 export type FleetTaskUpdateBody = { [K in keyof UpdateFleetTaskBody]: UpdateFleetTaskBody[K] | null };
 
-/** GET /cars/:carId/documents: la documentación de un vehículo (seguro, VTV, service) y si está inhabilitado. */
+/** GET /cars/:carId/documentation: la documentación de un vehículo (seguro, VTV, service) y si está inhabilitado. */
 export const getCarDocuments = async (carId: string): Promise<FleetVehicleDocuments> => {
-  const { data } = await http.get<FleetVehicleDocuments>(`/cars/${carId}/documents`);
+  const { data } = await http.get<FleetVehicleDocuments>(`/cars/${carId}/documentation`);
   return data;
 };
 
@@ -93,27 +93,27 @@ export const listFleetTasks = async (params: PageParams, filters: FleetTaskFilte
 
 /** GET /fleet/tasks/:id: la ficha de una tarea puntual, con sus adjuntos. */
 export const getFleetTask = async (id: string): Promise<FleetTaskV2> => {
-  const { data } = await http.get<FleetTaskV2>(`/fleet/tasks/${id}`, { baseURL: env.apiUrlV2 });
+  const { data } = await http.get<FleetTaskV2>(`/fleet/tasks/${id}`, { baseURL: env.apiUrlV3 });
   return data;
 };
 
-/** POST /v2/fleet/tasks/:id/pay: el costo de la tarea hecha sale de una caja de efectivo, banco o billetera. */
+/** POST /v3/fleet/tasks/:id/pay: el costo de la tarea hecha sale de una caja de efectivo, banco o billetera. */
 export const payFleetTask = async (id: string, body: PayFleetTaskBody, key: string): Promise<FleetTaskV2> => {
   const { data } = await http.post<FleetTaskV2>(`/fleet/tasks/${id}/pay`, body, {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
     headers: idempotencyHeaders(key),
   });
   return data;
 };
 
-/** POST /v2/fleet/tasks/:id/close: cierra la tarea y, con `payment`, la paga en el mismo acto. */
+/** POST /v3/fleet/tasks/:id/close: cierra la tarea y, con `payment`, la paga en el mismo acto. */
 export const closeFleetTaskAndPay = async (
   id: string,
   body: CloseFleetTaskV2Body,
   key: string,
 ): Promise<FleetTaskV2> => {
   const { data } = await http.post<FleetTaskV2>(`/fleet/tasks/${id}/close`, body, {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
     headers: idempotencyHeaders(key),
   });
   return data;
@@ -286,14 +286,14 @@ export interface FleetTaskBoardFilters {
   doneSince?: string;
 }
 
-/** GET /v2/fleet/tasks/board: las tarjetas por columna (`flota.ver`). */
+/** GET /v3/fleet/tasks/board: las tarjetas por columna (`flota.ver`). */
 export const getFleetTaskBoard = async (filters: FleetTaskBoardFilters = {}): Promise<FleetTaskBoard> => {
-  const { data } = await http.get<FleetTaskBoard>('/fleet/tasks/board', { params: filters, baseURL: env.apiUrlV2 });
+  const { data } = await http.get<FleetTaskBoard>('/fleet/tasks/board', { params: filters, baseURL: env.apiUrlV3 });
   return data;
 };
 
-/** POST /v2/fleet/tasks/:id/move: cambia de columna o de lugar una tarjeta (`flota.gestionar`). */
+/** POST /v3/fleet/tasks/:id/move: cambia de columna o de lugar una tarjeta (`flota.gestionar`). */
 export const moveFleetTask = async (id: string, body: MoveFleetTaskBody): Promise<FleetTaskBoardCard> => {
-  const { data } = await http.post<FleetTaskBoardCard>(`/fleet/tasks/${id}/move`, body, { baseURL: env.apiUrlV2 });
+  const { data } = await http.post<FleetTaskBoardCard>(`/fleet/tasks/${id}/move`, body, { baseURL: env.apiUrlV3 });
   return data;
 };

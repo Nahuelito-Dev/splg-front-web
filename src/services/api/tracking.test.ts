@@ -12,14 +12,14 @@ describe('tracking API', () => {
     http.get.mockReset();
   });
 
-  it('GET /v2/tracking/vehicles: pide a la v2 y devuelve la respuesta tal cual', async () => {
+  it('GET /v3/tracking/vehicles: pide a la v2 y devuelve la respuesta tal cual', async () => {
     const fleet = { generatedAt: '2026-11-21T16:00:00.000Z', vehicles: [] };
     http.get.mockResolvedValue({ data: fleet });
     await expect(getLiveFleet()).resolves.toBe(fleet);
     expect(http.get).toHaveBeenCalledTimes(1);
     const [url, config] = http.get.mock.calls[0] as [string, { baseURL: string }];
     expect(url).toBe('/tracking/vehicles');
-    expect(config.baseURL).toMatch(/\/api\/v2$/);
+    expect(config.baseURL).toMatch(/\/api\/v3$/);
   });
 
   it('un error del back (403, 400) se propaga: no se asume una lista vacía', async () => {

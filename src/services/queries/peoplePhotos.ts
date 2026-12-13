@@ -48,7 +48,7 @@ const flush = async () => {
 };
 
 /**
- * Junta en un solo `POST /v2/people/photos` todas las fotos pedidas en la misma ventana de tiempo (una pantalla con
+ * Junta en un solo `POST /v3/people/photos` todas las fotos pedidas en la misma ventana de tiempo (una pantalla con
  * 40 filas hace una llamada, no 40) y reparte cada resultado a quien lo pidió.
  */
 export const loadPersonPhoto = (ref: PersonRef): Promise<PersonPhoto | null> =>

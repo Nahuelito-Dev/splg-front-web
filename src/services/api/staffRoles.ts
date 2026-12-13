@@ -10,22 +10,22 @@ import type {
 } from './types';
 
 export const listStaffRoles = async (): Promise<StaffRole[]> => {
-  const { data } = await http.get<StaffRole[]>('/staff-roles', { baseURL: env.apiUrlV2 });
+  const { data } = await http.get<StaffRole[]>('/staff-roles', { baseURL: env.apiUrlV3 });
   return data;
 };
 
 export const createStaffRole = async (body: CreateStaffRoleBody): Promise<StaffRole> => {
-  const { data } = await http.post<StaffRole>('/staff-roles', body, { baseURL: env.apiUrlV2 });
+  const { data } = await http.post<StaffRole>('/staff-roles', body, { baseURL: env.apiUrlV3 });
   return data;
 };
 
 export const updateStaffRole = async (id: string, body: UpdateStaffRoleBody): Promise<StaffRole> => {
-  const { data } = await http.patch<StaffRole>(`/staff-roles/${id}`, body, { baseURL: env.apiUrlV2 });
+  const { data } = await http.patch<StaffRole>(`/staff-roles/${id}`, body, { baseURL: env.apiUrlV3 });
   return data;
 };
 
 export const deleteStaffRole = async (id: string): Promise<Message> => {
-  const { data } = await http.delete<Message>(`/staff-roles/${id}`, { baseURL: env.apiUrlV2 });
+  const { data } = await http.delete<Message>(`/staff-roles/${id}`, { baseURL: env.apiUrlV3 });
   return data;
 };
 
@@ -34,7 +34,7 @@ export const assignStaffRole = async (
   body: AssignStaffRoleBody,
 ): Promise<AdminStaffRoleResponseDto> => {
   const { data } = await http.put<AdminStaffRoleResponseDto>(`/admins/${adminId}/staff-role`, body, {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
   });
   return data;
 };

@@ -34,21 +34,21 @@ export interface ListParams {
 
 const paging = ({ page, pageSize }: ListParams) => ({ page: page + 1, limit: pageSize });
 
-/** GET /v2/warehouses: los galpones con su ubicación; los inactivos sólo con `includeInactive`. */
+/** GET /v3/warehouses: los galpones con su ubicación; los inactivos sólo con `includeInactive`. */
 export const listWarehouses = async (includeInactive = false): Promise<WarehouseV2[]> => {
-  const { data } = await http.get<WarehouseV2[]>('/warehouses', { params: { includeInactive }, baseURL: env.apiUrlV2 });
+  const { data } = await http.get<WarehouseV2[]>('/warehouses', { params: { includeInactive }, baseURL: env.apiUrlV3 });
   return data;
 };
 
-/** GET /v2/warehouses/:id: la ficha con la ubicación y los saldos por garrafa y condición. */
+/** GET /v3/warehouses/:id: la ficha con la ubicación y los saldos por garrafa y condición. */
 export const getWarehouse = async (id: string): Promise<WarehouseV2Detail> => {
-  const { data } = await http.get<WarehouseV2Detail>(`/warehouses/${id}`, { baseURL: env.apiUrlV2 });
+  const { data } = await http.get<WarehouseV2Detail>(`/warehouses/${id}`, { baseURL: env.apiUrlV3 });
   return data;
 };
 
-/** POST /v2/warehouses: `latitude` y `longitude` van las dos o ninguna. */
+/** POST /v3/warehouses: `latitude` y `longitude` van las dos o ninguna. */
 export const createWarehouse = async (body: CreateWarehouseV2Body): Promise<WarehouseV2> => {
-  const { data } = await http.post<WarehouseV2>('/warehouses', body, { baseURL: env.apiUrlV2 });
+  const { data } = await http.post<WarehouseV2>('/warehouses', body, { baseURL: env.apiUrlV3 });
   return data;
 };
 
@@ -58,9 +58,9 @@ export const createWarehouse = async (body: CreateWarehouseV2Body): Promise<Ware
  */
 export type WarehousePatch = Partial<Omit<UpdateWarehouseV2Body, 'address'>> & { address?: string | null };
 
-/** PATCH /v2/warehouses/:id: editar (también la ubicación), marcar predeterminado (`isDefault`) o dar de alta/baja (`isActive`). */
+/** PATCH /v3/warehouses/:id: editar (también la ubicación), marcar predeterminado (`isDefault`) o dar de alta/baja (`isActive`). */
 export const updateWarehouse = async (id: string, body: WarehousePatch): Promise<WarehouseV2> => {
-  const { data } = await http.patch<WarehouseV2>(`/warehouses/${id}`, body, { baseURL: env.apiUrlV2 });
+  const { data } = await http.patch<WarehouseV2>(`/warehouses/${id}`, body, { baseURL: env.apiUrlV3 });
   return data;
 };
 

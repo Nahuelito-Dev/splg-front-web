@@ -15,6 +15,11 @@ vi.mock('../services/queries/supportSessions', async (importOriginal) => ({
   useSupportModeSync: (enabled: boolean) => sync(enabled) as unknown,
 }));
 
+vi.mock('../pages/Platform/Leads/components/LeadDetailDrawer', () => ({
+  LeadDetailDrawer: ({ open, leadId }: { open: boolean; leadId: string | null }) =>
+    open ? <p>Ficha del lead {leadId}</p> : null,
+}));
+
 import { store } from '../store/store';
 import { companyReactivated, companySuspended, login } from '../store/auth';
 import { supportMode } from '../services/api/supportMode';
@@ -51,6 +56,14 @@ describe('DashboardRoutes', () => {
     act(() => supportMode.update(null));
     expect(screen.getByText('Es una pantalla de una empresa')).toBeInTheDocument();
   });
+
+  it('el enlace del correo de un lead abre el listado con su ficha', async () => {
+    supportMode.reset();
+    store.dispatch(login({ uid: 'u', email: 's@b.c', fullName: 'Sol', role: 'super_admin' }));
+    renderAt('/platform/leads/l-1');
+    act(() => supportMode.update(null));
+    expect(await screen.findByText('Ficha del lead l-1', undefined, { timeout: 10_000 })).toBeInTheDocument();
+  }, 15_000);
 
   describe('empresa suspendida', () => {
     afterEach(() => {

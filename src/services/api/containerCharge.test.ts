@@ -11,11 +11,11 @@ beforeEach(() => {
   http.put.mockReset();
 });
 
-describe('API del cobro de envases (v2)', () => {
+describe('API del cobro de envases (v3)', () => {
   it('lee el interruptor por la v2', async () => {
     http.get.mockResolvedValue({ data: { enabled: false } });
     expect(await getContainerCharge()).toEqual({ enabled: false });
-    expect(http.get).toHaveBeenCalledWith('/container-charge', { baseURL: env.apiUrlV2 });
+    expect(http.get).toHaveBeenCalledWith('/container-charge', { baseURL: env.apiUrlV3 });
   });
 
   it('lo guarda con PUT e Idempotency-Key', async () => {
@@ -24,7 +24,7 @@ describe('API del cobro de envases (v2)', () => {
     expect(http.put).toHaveBeenCalledWith(
       '/container-charge',
       { enabled: true },
-      { baseURL: env.apiUrlV2, headers: { 'Idempotency-Key': 'k-1' } },
+      { baseURL: env.apiUrlV3, headers: { 'Idempotency-Key': 'k-1' } },
     );
   });
 });

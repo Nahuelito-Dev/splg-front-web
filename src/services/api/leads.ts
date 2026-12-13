@@ -46,8 +46,14 @@ export interface LeadFilters {
 
 const V3 = { baseURL: env.apiUrlV3 };
 const path = (id: string) => `/platform/leads/${id}`;
+/** La API recibe las listas separadas por coma; axios las mandaría como `status[]` y respondería 400. */
+const withLists = ({ status, source, ...filters }: Partial<LeadFilters>) => ({
+  ...filters,
+  status: status?.length ? status.join(',') : undefined,
+  source: source?.length ? source.join(',') : undefined,
+});
 export const listLeads = async (params: LeadFilters): Promise<LeadList> =>
-  (await http.get<LeadList>('/platform/leads', { ...V3, params })).data;
+  (await http.get<LeadList>('/platform/leads', { ...V3, params: withLists(params) })).data;
 export const listLeadAssignees = async (): Promise<LeadAssignee[]> =>
   (await http.get<LeadAssignee[]>('/platform/leads/assignees', V3)).data;
 export const getLead = async (id: string): Promise<LeadDetail> => (await http.get<LeadDetail>(path(id), V3)).data;
@@ -74,7 +80,7 @@ export const exportLeads = async (
   (
     await http.get<Blob>('/platform/leads/export', {
       ...V3,
-      params: { ...filters, format },
+      params: { ...withLists(filters), format },
       responseType: 'blob',
     })
   ).data;

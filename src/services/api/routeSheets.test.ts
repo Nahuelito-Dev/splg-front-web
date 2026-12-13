@@ -42,7 +42,7 @@ vi.mock('./httpClient', async (importOriginal) => {
   return { ...original, http };
 });
 
-const V2 = expect.objectContaining({ baseURL: expect.stringContaining('/v2') as string }) as unknown;
+const V2 = expect.objectContaining({ baseURL: expect.stringContaining('/v3') as string }) as unknown;
 const V3 = expect.objectContaining({ baseURL: expect.stringContaining('/v3') as string }) as unknown;
 const ID = 'b1b1b1b1-0000-4000-8000-000000000001';
 const ORDER = 'a1a1a1a1-0000-4000-8000-000000000002';
@@ -56,7 +56,7 @@ const axiosError = (status: number, data: unknown) =>
     config: { headers: new AxiosHeaders() },
   } as AxiosResponse);
 
-describe('API de hojas de ruta (v2)', () => {
+describe('API de hojas de ruta (v3)', () => {
   beforeEach(() => {
     for (const fn of Object.values(http)) fn.mockReset().mockResolvedValue({ data: {} });
   });

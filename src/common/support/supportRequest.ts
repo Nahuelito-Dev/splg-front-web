@@ -16,10 +16,18 @@ export const SCOPE_OPTIONS: { value: SupportScope; label: string; hint: string }
   {
     value: 'personal_data',
     label: 'Datos personales',
-    hint: 'Teléfonos, correos y documentos de clientes, choferes y empleados sin ocultar.',
+    hint: 'Teléfonos, correos, documentos y direcciones de clientes, choferes y empleados sin ocultar. Los datos bancarios salen siempre ocultos.',
   },
-  { value: 'files', label: 'Archivos', hint: 'Fotos y documentos subidos (vehículos, legajos, comprobantes).' },
-  { value: 'exports', label: 'Exportes', hint: 'Descargar planillas y PDF de la empresa.' },
+  {
+    value: 'files',
+    label: 'Archivos',
+    hint: 'Fotos, documentos subidos y PDF (legajos, comprobantes, remitos). Salen completos: pueden traer datos personales.',
+  },
+  {
+    value: 'exports',
+    label: 'Exportes',
+    hint: 'Descargar planillas de la empresa. Sin «Datos personales», salen con esos datos tapados.',
+  },
 ];
 
 /** Las mismas reglas que valida la API (`CreateSupportSessionDto`). */

@@ -21,14 +21,14 @@ import {
   updateRegressionCase,
 } from './assistantLab';
 
-const V2 = { baseURL: env.apiUrlV2 };
+const V2 = { baseURL: env.apiUrlV3 };
 const GROUP = '3f2a9c0d1b7e4a5f8c6d2e1f0a9b8c7d';
 
 beforeEach(() => {
   Object.values(http).forEach((fn) => fn.mockReset().mockResolvedValue({ data: { ok: true } }));
 });
 
-describe('probador (v2)', () => {
+describe('probador (v3)', () => {
   it('empresa con cliente y plataforma sin él', async () => {
     await expect(previewCompanyAssistant({ question: '¿Mi pedido?', customerId: 'c-1' })).resolves.toEqual({
       ok: true,
@@ -43,7 +43,7 @@ describe('probador (v2)', () => {
   });
 });
 
-describe('preguntas sin respuesta (v2)', () => {
+describe('preguntas sin respuesta (v3)', () => {
   it('lista con el período sólo si viene, y sin fechas no manda parámetros', async () => {
     await listCompanyUnanswered({ from: '2026-11-01', to: '2026-11-16' });
     expect(http.get).toHaveBeenCalledWith('/company/assistant/unanswered', {
@@ -74,7 +74,7 @@ describe('preguntas sin respuesta (v2)', () => {
   });
 });
 
-describe('lote de pruebas (v2)', () => {
+describe('lote de pruebas (v3)', () => {
   it('ABM de casos, corrida y última corrida', async () => {
     await listRegressionCases();
     expect(http.get).toHaveBeenCalledWith('/company/assistant/regression/cases', V2);

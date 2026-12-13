@@ -67,7 +67,7 @@ export const useModuleGate = (key: ModuleKey): { ready: boolean; off: boolean } 
   return { ready: !loading && !off, off };
 };
 
-/** `GET /v2/platform/companies/:id/modules`: los módulos de una empresa para el administrador general. */
+/** `GET /v3/platform/companies/:id/modules`: los módulos de una empresa para el administrador general. */
 export const usePlatformCompanyModules = (companyId: string | undefined) =>
   useQuery({
     queryKey: platformKeys.detail(companyId ?? ''),

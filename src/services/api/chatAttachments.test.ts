@@ -41,7 +41,7 @@ describe('adjuntos del chat: subida', () => {
     await upload('c 1', input({ caption: '  El de octubre ' }));
     const [url, form, config] = sent();
     expect(url).toBe(path);
-    expect(config.baseURL).toMatch(/\/v2$/);
+    expect(config.baseURL).toMatch(/\/v3$/);
     expect(config.headers).toEqual({ 'Content-Type': 'multipart/form-data' });
     expect((form.get('file') as File).name).toBe('remito.pdf');
     expect(form.get('clientMessageId')).toBe('6f1c2f43-3a5e-4b8e-9d55-0a0d7e1c2b11');
@@ -85,7 +85,7 @@ describe('adjuntos del chat: enlace', () => {
     });
     expect(http.get).toHaveBeenCalledWith(
       path,
-      expect.objectContaining({ baseURL: expect.stringMatching(/\/v2$/) as string }),
+      expect.objectContaining({ baseURL: expect.stringMatching(/\/v3$/) as string }),
     );
   });
 });

@@ -78,6 +78,7 @@ const useRefreshMonitor = () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.processRuns.all });
     void queryClient.invalidateQueries({ queryKey: queryKeys.platformModules.all });
     void queryClient.invalidateQueries({ queryKey: queryKeys.companyModules.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.navCounters.all });
   };
 };
 

@@ -7,7 +7,6 @@ import { env } from '../../config/env';
 import {
   changeCompanyStatus,
   getCompanyStatusHistory,
-  getCompanyScheduledTasks,
   getDocumentReadingUsage,
   getPlatformCompany,
   getPlatformOverview,
@@ -15,11 +14,10 @@ import {
   listPlatformActivity,
   listPlatformCompanies,
   platformActivityQuery,
-  putCompanyScheduledTasks,
   setCompanyOwnedByPlatform,
 } from './platformConsole';
 
-const v2 = { baseURL: env.apiUrlV2 };
+const v2 = { baseURL: env.apiUrlV3 };
 
 beforeEach(() => {
   http.get.mockReset().mockResolvedValue({ data: 'ok' });
@@ -72,13 +70,6 @@ describe('panel de plataforma: una función por endpoint de la v2', () => {
       baseURL: env.apiUrlV3,
       params: { limit: 10, offset: 20 },
     });
-  });
-
-  it('tareas programadas de una empresa: GET y PUT de la plataforma', async () => {
-    await getCompanyScheduledTasks('c1');
-    expect(http.get).toHaveBeenCalledWith('/platform/companies/c1/scheduled-tasks', v2);
-    await putCompanyScheduledTasks('c1', { dispatchRetrySeconds: 30 });
-    expect(http.put).toHaveBeenCalledWith('/platform/companies/c1/scheduled-tasks', { dispatchRetrySeconds: 30 }, v2);
   });
 
   it('procesos y uso del lector por mes', async () => {

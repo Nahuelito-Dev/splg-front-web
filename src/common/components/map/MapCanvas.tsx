@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { env } from '../../../config/env';
 import { useMapTheme } from '../../../theme/mapTheme';
 import { cx } from '../ui';
+import { ApproximateLocationBadge } from './ApproximateLocation';
 import { FitBounds } from './FitBounds';
 import { DEFAULT_MAP_CENTER, type LatLng } from './latLng';
 import { MapNotice } from './MapNotice';
@@ -37,6 +38,8 @@ interface Props {
   children?: ReactNode;
   /** Lo que flota encima (avisos, ayudas); se dibuja también cuando el mapa no está disponible. */
   overlay?: ReactNode;
+  /** El mapa no muestra ubicaciones de personas (zonas de cobertura): nunca salen redondeadas. */
+  exact?: boolean;
 }
 
 const pointOf = (event: MapMouseEvent): LatLng | null => event.detail.latLng;
@@ -61,6 +64,7 @@ export const MapCanvas = ({
   cursor,
   children,
   overlay,
+  exact = false,
 }: Props) => {
   const theme = useMapTheme();
   const status = useMapsStatus();
@@ -109,6 +113,7 @@ export const MapCanvas = ({
           </Map>
         </APIProvider>
       )}
+      {!exact && !reason && <ApproximateLocationBadge />}
       {overlay}
     </div>
   );

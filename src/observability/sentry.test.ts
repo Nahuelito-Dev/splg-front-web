@@ -16,7 +16,7 @@ const env = (over: Partial<Parameters<typeof buildSentryOptions>[0]> = {}) => ({
   dsn: 'https://clave@o1.ingest.us.sentry.io/2',
   mode: 'development',
   production: false,
-  apiUrl: 'http://localhost:3000/api',
+  apiBaseUrl: 'http://localhost:3000/api',
   version: '1.4.0',
   pageOrigin: 'http://localhost:3001',
   replay: false,

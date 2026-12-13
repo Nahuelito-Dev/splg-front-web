@@ -10,7 +10,7 @@ export const listReservations = async (): Promise<Reserva[]> => {
 };
 
 /**
- * PATCH /v2/orders/:id/confirm-deposit: confirma la seña recibida en efectivo y la asienta en la
+ * PATCH /v3/orders/:id/confirm-deposit: confirma la seña recibida en efectivo y la asienta en la
  * caja elegida en `cashBoxId`. Habilita la activación automática.
  */
 export const confirmReservationDeposit = async (
@@ -19,7 +19,7 @@ export const confirmReservationDeposit = async (
   key: string,
 ): Promise<Order> => {
   const { data } = await http.patch<Order>(`/orders/${orderId}/confirm-deposit`, body, {
-    baseURL: env.apiUrlV2,
+    baseURL: env.apiUrlV3,
     headers: idempotencyHeaders(key),
   });
   return data;

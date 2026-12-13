@@ -5,12 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   list: vi.fn(),
   count: 2,
+  byCategory: {} as Record<string, number>,
+  platform: false,
   markRead: vi.fn(),
   markAll: vi.fn(),
 }));
 vi.mock('../../services/queries/adminNotifications', () => ({
   useAdminNotifications: (params: unknown) => state.list(params) as unknown,
-  useAdminUnreadCount: () => ({ data: { count: state.count } }),
+  useAdminUnreadCount: () => ({ data: { count: state.count, byCategory: state.byCategory } }),
   useMarkAdminNotificationRead: () => ({ mutate: state.markRead, isPending: false }),
   useMarkAllAdminNotificationsRead: () => ({ mutate: state.markAll, isPending: false }),
 }));
@@ -34,7 +36,7 @@ vi.mock('../../utils/notifications', async (importOriginal) => ({
 }));
 vi.mock('../../hooks', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  usePermissions: () => ({ canWrite: true, writeHint: undefined }),
+  usePermissions: () => ({ canWrite: true, writeHint: undefined, needsDistributor: state.platform }),
   usePermiso: () => insurance.permiso,
 }));
 
@@ -66,6 +68,8 @@ const setup = (url = '/notifications') =>
 
 beforeEach(() => {
   state.count = 2;
+  state.byCategory = {};
+  state.platform = false;
   state.markRead.mockReset();
   state.markAll.mockReset();
   state.list.mockReset();
@@ -212,5 +216,38 @@ describe('Notifications', () => {
     expect(screen.getByText('No se pudo cargar')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(refetch).toHaveBeenCalled();
+  });
+});
+
+describe('Notifications: la bandeja de la plataforma', () => {
+  beforeEach(() => {
+    state.platform = true;
+    state.byCategory = { processes: 0, companies: 2, leads: 0, support: 0, integrations: 0, operations: 0 };
+  });
+
+  it('filtra por tema contra la API y lo deja en la URL', () => {
+    setup();
+    fireEvent.change(screen.getByLabelText('Tema'), { target: { value: 'companies' } });
+    expect(state.list).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'companies', offset: 0 }));
+    expect(screen.getByTestId('where')).toHaveTextContent('category=companies');
+    expect(screen.getByRole('option', { name: 'Empresas (2 sin leer)' })).toBeInTheDocument();
+  });
+
+  it('con un tema elegido marca leídos sólo los de ese tema', () => {
+    setup('/notifications?category=companies');
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar leídas: Empresas' }));
+    expect(state.markAll).toHaveBeenCalledWith('companies');
+  });
+
+  it('un tema desconocido en la URL se ignora', () => {
+    setup('/notifications?category=__proto__');
+    expect(state.list).toHaveBeenLastCalledWith(expect.objectContaining({ category: undefined }));
+  });
+
+  it('en el panel de una empresa no hay temas ni se filtra por la URL', () => {
+    state.platform = false;
+    setup('/notifications?category=companies');
+    expect(screen.queryByLabelText('Tema')).not.toBeInTheDocument();
+    expect(state.list).toHaveBeenLastCalledWith(expect.objectContaining({ category: undefined }));
   });
 });

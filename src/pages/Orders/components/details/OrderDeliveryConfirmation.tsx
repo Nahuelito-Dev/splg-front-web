@@ -1,3 +1,4 @@
+import { ApproximateLocationText } from '../../../../common/components/map/ApproximateLocation';
 import { ExternalLink, ShieldAlert } from 'lucide-react';
 import type { Order } from '../../../../services/api/types';
 import { useOrderStatusHistory } from '../../../../services/queries/orders';
@@ -53,6 +54,7 @@ export const OrderDeliveryConfirmation = ({ order }: { order: Order }) => {
               Ver en Google Maps
               <ExternalLink aria-hidden className="h-3 w-3" />
             </a>
+            <ApproximateLocationText />
           </>
         )}
       </p>

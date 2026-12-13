@@ -6,7 +6,7 @@ import type { SupportAccessEntry, SupportSession } from '../../../services/api/t
 import { useSupportAccessEntries } from '../../../services/queries/supportSessions';
 import { formatDateTime, formatNumber } from '../../../utils/format';
 import { labelOf, SUPPORT_SCOPE, SUPPORT_SESSION_STATUS } from '../../../utils/statusLabels';
-import { supportAccessAction } from '../../Platform/activityLabels';
+import { SUPPORT_FILE_RESOURCE, supportAccessAction } from '../../Platform/activityLabels';
 
 const ACCESS_PAGE_SIZE = 20;
 
@@ -22,6 +22,11 @@ export type UseSupportEntries = (
   id: string | undefined,
   pagination: PageParams,
 ) => UseQueryResult<Page<SupportAccessEntry>>;
+
+const countOf = (items: number, resource: string | null): string => {
+  const noun = resource === SUPPORT_FILE_RESOURCE ? 'archivo' : 'registro';
+  return `${formatNumber(items)} ${noun}${items === 1 ? '' : 's'}`;
+};
 
 /** Qué miró el soporte en esa sesión: cada consulta que hizo, la más nueva primero. */
 const Accesses = ({ id, useEntries }: { id: string; useEntries: UseSupportEntries }) => {
@@ -46,7 +51,7 @@ const Accesses = ({ id, useEntries }: { id: string; useEntries: UseSupportEntrie
             </span>
             <span className="text-xs text-muted">
               {entry.statusCode < 400 ? 'Vio los datos' : 'No pudo verlos'}
-              {entry.items !== null ? ` · ${formatNumber(entry.items)} registros` : ''}
+              {entry.items !== null ? ` · ${countOf(entry.items, entry.resource)}` : ''}
               {entry.masked ? ' · con datos ocultos' : ''}
             </span>
           </li>

@@ -15,7 +15,7 @@ import type { DownloadLink, InboxMessage, MessageDto } from './types';
  * Enlace: 409 `ATTACHMENT_SCAN_PENDING` / `ATTACHMENT_SCAN_FAILED` (todavía no se puede bajar), 404 (no existe o
  * quedó bloqueado).
  */
-const V2 = { baseURL: env.apiUrlV2 } as const;
+const V3 = { baseURL: env.apiUrlV3 } as const;
 
 export interface ChatAttachmentInput {
   file: File;
@@ -39,7 +39,7 @@ const formOf = ({ file, clientMessageId, caption }: ChatAttachmentInput): FormDa
 
 const upload = async <T>(path: string, input: ChatAttachmentInput, onProgress?: OnUploadProgress): Promise<T> => {
   const { data } = await http.post<T>(path, formOf(input), {
-    ...V2,
+    ...V3,
     // Sin esto axios manda el FormData como JSON.
     headers: { 'Content-Type': 'multipart/form-data' },
     onUploadProgress: ({ loaded, total: bytes }: AxiosProgressEvent) => {
@@ -50,67 +50,67 @@ const upload = async <T>(path: string, input: ChatAttachmentInput, onProgress?: 
 };
 
 const link = async (path: string): Promise<DownloadLink> => {
-  const { data } = await http.get<DownloadLink>(path, V2);
+  const { data } = await http.get<DownloadLink>(path, V3);
   return data;
 };
 
 // ── Bandeja de la empresa (clientes y choferes) ───────────────────────────────
 
-/** POST /v2/conversations/:id/attachments */
+/** POST /v3/conversations/:id/attachments */
 export const uploadConversationAttachment = (
   conversationId: string,
   input: ChatAttachmentInput,
   onProgress?: OnUploadProgress,
 ) => upload<InboxMessage>(`/conversations/${id(conversationId)}/attachments`, input, onProgress);
 
-/** GET /v2/conversations/:id/messages/:messageId/attachment */
+/** GET /v3/conversations/:id/messages/:messageId/attachment */
 export const getConversationAttachmentLink = (conversationId: string, messageId: string) =>
   link(`/conversations/${id(conversationId)}/messages/${id(messageId)}/attachment`);
 
 // ── Empresa: chat con la plataforma y tickets ─────────────────────────────────
 
-/** POST /v2/company/platform-chat/:conversationId/attachments */
+/** POST /v3/company/platform-chat/:conversationId/attachments */
 export const uploadCompanyChatAttachment = (
   conversationId: string,
   input: ChatAttachmentInput,
   onProgress?: OnUploadProgress,
 ) => upload<MessageDto>(`/company/platform-chat/${id(conversationId)}/attachments`, input, onProgress);
 
-/** GET /v2/company/platform-chat/:conversationId/messages/:messageId/attachment */
+/** GET /v3/company/platform-chat/:conversationId/messages/:messageId/attachment */
 export const getCompanyChatAttachmentLink = (conversationId: string, messageId: string) =>
   link(`/company/platform-chat/${id(conversationId)}/messages/${id(messageId)}/attachment`);
 
-/** POST /v2/company/tickets/:id/attachments (es una respuesta: el ticket pasa a «en curso»). */
+/** POST /v3/company/tickets/:id/attachments (es una respuesta: el ticket pasa a «en curso»). */
 export const uploadCompanyTicketAttachment = (
   ticketId: string,
   input: ChatAttachmentInput,
   onProgress?: OnUploadProgress,
 ) => upload<MessageDto>(`/company/tickets/${id(ticketId)}/attachments`, input, onProgress);
 
-/** GET /v2/company/tickets/:id/messages/:messageId/attachment */
+/** GET /v3/company/tickets/:id/messages/:messageId/attachment */
 export const getCompanyTicketAttachmentLink = (ticketId: string, messageId: string) =>
   link(`/company/tickets/${id(ticketId)}/messages/${id(messageId)}/attachment`);
 
 // ── Plataforma: chats y tickets con las empresas ──────────────────────────────
 
-/** POST /v2/platform/chats/:id/attachments */
+/** POST /v3/platform/chats/:id/attachments */
 export const uploadPlatformChatAttachment = (
   conversationId: string,
   input: ChatAttachmentInput,
   onProgress?: OnUploadProgress,
 ) => upload<MessageDto>(`/platform/chats/${id(conversationId)}/attachments`, input, onProgress);
 
-/** GET /v2/platform/chats/:id/messages/:messageId/attachment */
+/** GET /v3/platform/chats/:id/messages/:messageId/attachment */
 export const getPlatformChatAttachmentLink = (conversationId: string, messageId: string) =>
   link(`/platform/chats/${id(conversationId)}/messages/${id(messageId)}/attachment`);
 
-/** POST /v2/platform/tickets/:id/attachments (deja el ticket esperando a la empresa). */
+/** POST /v3/platform/tickets/:id/attachments (deja el ticket esperando a la empresa). */
 export const uploadPlatformTicketAttachment = (
   ticketId: string,
   input: ChatAttachmentInput,
   onProgress?: OnUploadProgress,
 ) => upload<MessageDto>(`/platform/tickets/${id(ticketId)}/attachments`, input, onProgress);
 
-/** GET /v2/platform/tickets/:id/messages/:messageId/attachment */
+/** GET /v3/platform/tickets/:id/messages/:messageId/attachment */
 export const getPlatformTicketAttachmentLink = (ticketId: string, messageId: string) =>
   link(`/platform/tickets/${id(ticketId)}/messages/${id(messageId)}/attachment`);

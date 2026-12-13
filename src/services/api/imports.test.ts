@@ -21,7 +21,7 @@ describe('downloadImportTemplate', () => {
     const file = await downloadImportTemplate('precios', 'xlsx');
 
     expect(http.get).toHaveBeenCalledWith('/imports/precios/template', {
-      baseURL: env.apiUrlV2,
+      baseURL: env.apiUrlV3,
       params: { format: 'xlsx' },
       responseType: 'blob',
     });
@@ -51,7 +51,7 @@ describe('previewImport', () => {
     expect(url).toBe('/imports/garrafas/preview');
     expect(body).toBeInstanceOf(FormData);
     expect(body.get('file')).toBe(file);
-    expect(config).toEqual({ baseURL: env.apiUrlV2, headers: { 'Content-Type': undefined } });
+    expect(config).toEqual({ baseURL: env.apiUrlV3, headers: { 'Content-Type': undefined } });
   });
 
   it('el rechazo del back (encabezado, tamaño, formato) sube tal cual', async () => {
@@ -73,6 +73,6 @@ describe('confirmImport', () => {
     const result = { estado: 'confirmed', yaConfirmada: false };
     http.post.mockResolvedValue({ data: result });
     await expect(confirmImport('i-1')).resolves.toBe(result);
-    expect(http.post).toHaveBeenCalledWith('/imports/i-1/confirm', undefined, { baseURL: env.apiUrlV2 });
+    expect(http.post).toHaveBeenCalledWith('/imports/i-1/confirm', undefined, { baseURL: env.apiUrlV3 });
   });
 });

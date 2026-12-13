@@ -280,7 +280,7 @@ export const useFleetTask = (id: string | undefined) =>
 /** Clave del tablero: cuelga de `fleet`, así cualquier cambio de tareas (alta, cierre, cancelación) lo refresca. */
 export const boardKey = (filters: FleetTaskBoardFilters = {}) => [...keys.all, 'board', filters] as const;
 
-/** El tablero de tareas (`GET /v2/fleet/tasks/board`). */
+/** El tablero de tareas (`GET /v3/fleet/tasks/board`). */
 export const useFleetTaskBoard = (filters: FleetTaskBoardFilters, enabled = true) =>
   useQuery({
     queryKey: boardKey(filters),

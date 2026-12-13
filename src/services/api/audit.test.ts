@@ -32,7 +32,7 @@ describe('auditoría de datos por la v2', () => {
     const page = await listAuditEntries({ origin: 'direct', entity: '', page: 2, limit: 25 });
     expect(page).toEqual({ rows: [{ auditId: 'a-1' }], total: 1 });
     expect(http.get).toHaveBeenCalledWith('/audit/entries', {
-      baseURL: env.apiUrlV2,
+      baseURL: env.apiUrlV3,
       params: { origin: 'direct', page: 2, limit: 25 },
     });
   });
@@ -40,9 +40,9 @@ describe('auditoría de datos por la v2', () => {
   it('pide el detalle y el catálogo de acciones a la v2', async () => {
     http.get.mockResolvedValue({ data: [] });
     await getAuditEntry('a-1');
-    expect(http.get).toHaveBeenCalledWith('/audit/entries/a-1', { baseURL: env.apiUrlV2 });
+    expect(http.get).toHaveBeenCalledWith('/audit/entries/a-1', { baseURL: env.apiUrlV3 });
     await listAuditActionTypes();
-    expect(http.get).toHaveBeenCalledWith('/audit/action-types', { baseURL: env.apiUrlV2 });
+    expect(http.get).toHaveBeenCalledWith('/audit/action-types', { baseURL: env.apiUrlV3 });
   });
 
   it('el exporte lleva el origen y no la paginación', () => {

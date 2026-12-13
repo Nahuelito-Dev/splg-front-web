@@ -5,7 +5,7 @@ const http = vi.hoisted(() => ({
   post: vi.fn<unknown[], Promise<unknown>>(),
   delete: vi.fn<unknown[], Promise<unknown>>(),
 }));
-const V2 = { baseURL: expect.stringMatching(/\/v2$/) as unknown };
+const V2 = { baseURL: expect.stringMatching(/\/v3$/) as unknown };
 vi.mock('./httpClient', () => ({ http }));
 
 import {
@@ -20,8 +20,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('carDocuments (API v2)', () => {
-  it('lista, baja la URL firmada y da de baja contra /v2/cars/:carId/documents', async () => {
+describe('carDocuments', () => {
+  it('lista, baja la URL firmada y da de baja contra /v3/cars/:carId/documents', async () => {
     http.get.mockResolvedValue({ data: [] });
     http.delete.mockResolvedValue({});
     await listCarDocuments('car-1');

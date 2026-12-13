@@ -13,7 +13,7 @@ import { queryKeys } from './queryKeys';
 const keys = queryKeys.carDocuments;
 const listKey = (carId: string) => keys.list({ carId });
 
-/** Los documentos escaneados del vehículo (API v2). */
+/** Los documentos escaneados del vehículo (API v3). */
 export const useScannedCarDocuments = (carId: string, { enabled = true }: { enabled?: boolean } = {}) =>
   useQuery({ queryKey: listKey(carId), queryFn: () => listCarDocuments(carId), enabled });
 

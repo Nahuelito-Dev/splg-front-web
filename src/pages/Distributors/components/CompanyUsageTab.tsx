@@ -1,14 +1,14 @@
 import { Link } from 'react-router-dom';
 import { HardHat, ReceiptText, ScanText, ShoppingBag, Users, Wallet } from 'lucide-react';
 import { Badge, Card, CardHeader, DateRangeFilter, EmptyState, KpiCard, KpiGrid } from '../../../common/components/ui';
-import type { CompanyDetail } from '../../../services/api/types';
+import type { CompanyDetailV3 } from '../../../services/api/types';
 import { formatCurrency, formatDateTime, formatNumber, formatUsd } from '../../../utils/format';
 import { PROCESS_HEALTH, labelOf } from '../../../utils/statusLabels';
 import { formatMonth, formatRange } from '../../Platform/platformRules';
 import { sortByAttention } from '../../Configuration/processMonitorRules';
 
 interface Props {
-  detail: CompanyDetail;
+  detail: CompanyDetailV3;
   range: { from: string; to: string };
   onRangeChange: (range: { from: string; to: string }) => void;
 }

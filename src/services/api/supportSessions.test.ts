@@ -15,7 +15,7 @@ import {
   supportSessionsQuery,
 } from './supportSessions';
 
-const V2 = { baseURL: env.apiUrlV2, skipSupportSession: true };
+const V2 = { baseURL: env.apiUrlV3, skipSupportSession: true };
 
 beforeEach(() => {
   http.get.mockReset();

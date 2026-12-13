@@ -30,7 +30,7 @@ describe('downloadPdf', () => {
   it.each(casos)('%j pide %s a la v2 como blob', async (request, path, params) => {
     const file = await downloadPdf(request);
     expect(get).toHaveBeenCalledWith(path, {
-      baseURL: env.apiUrlV2,
+      baseURL: env.apiUrlV3,
       params: { ...params, disposicion: 'inline' },
       responseType: 'blob',
     });

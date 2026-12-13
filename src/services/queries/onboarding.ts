@@ -51,6 +51,7 @@ export const useCreateOnboarding = () => {
       void queryClient.invalidateQueries({ queryKey: onboardingKeys.lists() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.platformConsole.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.distributors.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.navCounters.all });
     },
   });
 };
