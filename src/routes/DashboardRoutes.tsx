@@ -73,6 +73,10 @@ const Appearance = lazyPage(() => import('../pages/Configuration/Appearance'), '
 const AutomaticProcesses = lazyPage(() => import('../pages/Configuration/AutomaticProcesses'), 'AutomaticProcesses');
 const PlatformMonitoring = lazyPage(() => import('../pages/Platform/PlatformMonitoring'), 'PlatformMonitoring');
 const ProcessDetailPage = lazyPage(() => import('../pages/Platform/Monitoring/ProcessDetailPage'), 'ProcessDetailPage');
+const IntegrationDetailPage = lazyPage(
+  () => import('../pages/Platform/Monitoring/IntegrationDetailPage'),
+  'IntegrationDetailPage',
+);
 const PlatformTechnicalSettings = lazyPage(
   () => import('../pages/Platform/TechnicalSettings/PlatformTechnicalSettings'),
   'PlatformTechnicalSettings',
@@ -261,6 +265,7 @@ export const DashboardRoutes = () => {
             <Route path="platform/support-metrics" element={<SupportMetrics />} />
             <Route path="platform/monitoring" element={<PlatformMonitoring />} />
             <Route path="platform/monitoring/processes/:process" element={<ProcessDetailPage />} />
+            <Route path="platform/monitoring/integrations/:integration" element={<IntegrationDetailPage />} />
             <Route path="platform/technical-settings" element={<PlatformTechnicalSettings />} />
             <Route path="platform/service-usage" element={<ServiceUsage />} />
             <Route path="platform/activity" element={<PlatformActivity />} />

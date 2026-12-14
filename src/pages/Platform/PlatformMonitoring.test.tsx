@@ -6,6 +6,7 @@ import { companyItem, platformProcesses } from '../../test/platformFixtures';
 
 const state = vi.hoisted(() => ({
   processes: undefined as unknown,
+  integrations: undefined as unknown,
   summary: undefined as unknown,
   summaryFor: vi.fn(),
   runs: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock('../../services/queries/platformConsole', () => ({
     error: null,
   }),
 }));
+vi.mock('../../services/queries/platformIntegrations', () => ({ useIntegrations: () => state.integrations }));
 vi.mock('../../services/queries/processRuns', () => ({
   useProcessSummary: (id: unknown) => {
     state.summaryFor(id);
@@ -50,9 +52,40 @@ const summaryItem = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+const integration = (over: Record<string, unknown> = {}) => ({
+  integration: 'osrm',
+  label: 'Cálculo de rutas (OSRM)',
+  state: 'ok',
+  probeable: true,
+  lastOkAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+  lastErrorAt: null,
+  lastError: null,
+  calls15m: 120,
+  errorRate15m: 0.02,
+  p95Ms15m: 420,
+  fallbacks15m: 0,
+  companiesWithErrors: 0,
+  ...over,
+});
+
 const render = (url = '/platform/monitoring?tab=processes') => renderPage(<PlatformMonitoring />, { url });
 
 beforeEach(() => {
+  state.integrations = ok({
+    items: [
+      integration(),
+      integration({
+        integration: 'mercadopago',
+        label: 'Mercado Pago',
+        state: 'down',
+        lastErrorAt: '2026-12-12T10:00:00.000Z',
+        lastError: 'Mercado Pago no respondió',
+        errorRate15m: 0.6,
+        companiesWithErrors: 3,
+      }),
+      integration({ integration: 'resend', label: 'Correo (Resend)', state: 'not_configured', probeable: false }),
+    ],
+  });
   state.processes = ok(platformProcesses());
   state.summary = ok({ items: [summaryItem()], alerts: 0, generatedAt: '2026-11-14T17:00:00.000Z' });
   state.runs.mockReturnValue(ok({ items: [], total: 0 }));
@@ -231,5 +264,69 @@ describe('Monitoreo (plataforma)', () => {
     render('/platform/monitoring?tab=trace&trace=nada');
     expect(screen.getByText('No hay nada con esa traza')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+  });
+
+  describe('pestaña Integraciones', () => {
+    const url = '/platform/monitoring?tab=integrations';
+
+    it('el contador cuenta las caídas y las que tienen problemas', () => {
+      render(url);
+      expect(screen.getByRole('tab', { name: /Integraciones/ })).toHaveTextContent('1');
+      cleanup();
+      state.integrations = ok({ items: [integration({ state: 'degraded' }), integration({ integration: 's3' })] });
+      render(url);
+      expect(screen.getByRole('tab', { name: /Integraciones/ })).toHaveTextContent('1');
+      cleanup();
+      state.integrations = ok({ items: [integration()] });
+      render(url);
+      expect(screen.getByRole('tab', { name: /Integraciones/ })).toHaveTextContent('0');
+    });
+
+    it('lista las caídas primero, con estado, última buena y falla, error y números de 15 minutos', () => {
+      render(url);
+      const links = screen.getAllByRole('link', { name: /Ver la ficha de/ });
+      expect(links.map((l) => l.getAttribute('aria-label'))).toEqual([
+        'Ver la ficha de Mercado Pago',
+        'Ver la ficha de Cálculo de rutas (OSRM)',
+        'Ver la ficha de Correo (Resend)',
+      ]);
+      const mp = links[0];
+      expect(mp).toHaveAttribute('href', '/platform/monitoring/integrations/mercadopago');
+      expect(within(mp).getByText('Caída')).toBeInTheDocument();
+      expect(within(mp).getByText('Mercado Pago no respondió')).toBeInTheDocument();
+      expect(within(mp).getByText('60 %')).toBeInTheDocument();
+      expect(within(mp).getByText('3')).toBeInTheDocument();
+      const [, lastFailure] = Array.from(mp.querySelectorAll('time[title]'));
+      expect(lastFailure).toHaveAttribute('datetime', '2026-12-12T10:00:00.000Z');
+      const osrm = links[1];
+      expect(within(osrm).getByText('Funciona')).toBeInTheDocument();
+      expect(within(osrm).getByText('420 ms')).toBeInTheDocument();
+      expect(within(osrm).getByText(/Última falla:/)).toHaveTextContent('ninguna');
+      expect(within(links[2]).getByText('Sin configurar')).toBeInTheDocument();
+      expect(within(links[2]).getByText(/Falta cargar su configuración/)).toBeInTheDocument();
+    });
+
+    it('un servicio sin llamadas ni sondeos dice «Sin datos»', () => {
+      state.integrations = ok({ items: [integration({ state: 'unknown', calls15m: 0, p95Ms15m: null })] });
+      render(url);
+      expect(screen.getByText('Sin datos')).toBeInTheDocument();
+      expect(screen.getByText('Todavía no hubo llamadas ni sondeos.')).toBeInTheDocument();
+    });
+
+    it('sin servicios muestra el vacío; carga y error con reintento', () => {
+      state.integrations = ok({ items: [] });
+      render(url);
+      expect(screen.getByText('Sin servicios')).toBeInTheDocument();
+      cleanup();
+      state.integrations = loading();
+      render(url);
+      expect(screen.getByText('Cargando los servicios…')).toBeInTheDocument();
+      cleanup();
+      const refetch = vi.fn();
+      state.integrations = failed(refetch);
+      render(url);
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+      expect(refetch).toHaveBeenCalled();
+    });
   });
 });

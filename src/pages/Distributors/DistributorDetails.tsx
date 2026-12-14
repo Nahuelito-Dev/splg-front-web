@@ -25,6 +25,7 @@ import { confirm, notify } from '../../utils/notifications';
 import { OwnedBadge } from '../Platform/components/OwnedBadge';
 import { CompanyAdminsTab } from './components/CompanyAdminsTab';
 import { CompanyDataTab } from './components/CompanyDataTab';
+import { CompanyIntegrationsTab } from './components/CompanyIntegrationsTab';
 import { CompanyStatusTab } from './components/CompanyStatusTab';
 import { CompanySupportTab } from './components/CompanySupportTab';
 import { CompanyUsageTab } from './components/CompanyUsageTab';
@@ -35,7 +36,7 @@ import { useEnterOwnedCompany } from '../Platform/useEnterOwnedCompany';
 import { CompanyModulesList } from '../Platform/Modules/CompanyModulesList';
 
 const TABS_ID = 'company';
-const TAB_KEYS = ['data', 'status', 'modules', 'usage', 'admins', 'support'];
+const TAB_KEYS = ['data', 'status', 'modules', 'usage', 'integrations', 'admins', 'support'];
 
 const STATUS_ICON = { suspended: <Ban />, active: <CircleCheck />, trial: <FlaskConical /> } as const;
 
@@ -137,6 +138,7 @@ export const DistributorDetails = () => {
         { id: 'status', label: 'Estados' },
         { id: 'modules', label: 'Plan y módulos' },
         { id: 'usage', label: 'Uso' },
+        { id: 'integrations', label: 'Integraciones' },
         { id: 'admins', label: 'Admins', count: detail.admins.length },
         { id: 'support', label: 'Soporte', count: detail.supportSessions.length },
       ]
@@ -189,6 +191,8 @@ export const DistributorDetails = () => {
               <CompanyStatusTab companyId={detail.company.id} />
             ) : tab === 'usage' ? (
               <CompanyUsageTab detail={detail} range={range} onRangeChange={setRange} />
+            ) : tab === 'integrations' ? (
+              <CompanyIntegrationsTab companyId={detail.company.id} />
             ) : tab === 'admins' ? (
               <CompanyAdminsTab
                 companyId={detail.company.id}

@@ -98,6 +98,11 @@ const NO_SON_PLATA: Excepcion[] = [
     motivo: 'unidad de tiempo de un ajuste técnico',
   },
   {
+    ruta: 'src/pages/Platform/Monitoring/components/IntegrationChart.tsx',
+    fragmento: 'total = points.reduce(',
+    motivo: 'llamadas y fallas a un servicio externo en el período (conteos)',
+  },
+  {
     ruta: 'src/pages/Home/views/StackedBar.tsx',
     fragmento: 'total = segments.reduce(',
     motivo: 'suma de segmentos de una barra de conteos',
